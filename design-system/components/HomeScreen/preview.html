@@ -1,0 +1,80 @@
+<!-- @dsCard group="Skärmar" height=940 subtitle="Startsidan, version 1 – allt ihop" -->
+<div class="sk-stage" style="justify-content:center">
+  <style>
+    .phone { width: 390px; height: 860px; border-radius: 44px; background: var(--bg); box-shadow: 0 0 0 10px var(--ink), 0 30px 60px rgba(28,27,25,.25); position: relative; overflow: hidden; }
+    .phone__scroll { height: 100%; overflow-y: auto; padding: 56px 20px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; }
+    .hs-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .hs-date { margin: 0 0 2px; }
+    .hs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hs-place { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; box-sizing: border-box; }
+    .hs-place--tall { grid-row: span 2; }
+    .hs-place p { margin: 0; }
+    .hs-place .n { font-size: 17px; font-weight: 800; line-height: 22px; }
+    .hs-place .s { font-size: 13px; font-weight: 700; line-height: 18px; }
+    .hs-row { display: flex; align-items: center; gap: 12px; }
+    .hs-row p { margin: 0; flex: 1; font-weight: 700; }
+    .hs-list { display: flex; align-items: center; gap: 14px; }
+    .hs-list .big { font-size: 34px; font-weight: 800; line-height: 1; }
+    .phone .sk-nav { position: absolute; left: 16px; right: 16px; bottom: 18px; }
+  </style>
+
+  <div class="phone">
+    <div class="phone__scroll">
+      <div class="hs-head">
+        <div><p class="sk-small hs-date">Måndag 30 november</p><h1 class="sk-title-1">God kväll</h1></div>
+        <button class="sk-btn sk-btn--secondary sk-btn--icon" aria-label="Sök i lagret"><i class="ph-bold ph-magnifying-glass"></i></button>
+      </div>
+
+      <div class="sk-input">
+        <i class="ph-bold ph-plus-circle"></i>
+        <input placeholder="Lägg till… mjölk, 6 ägg" aria-label="Lägg till varor">
+        <button class="sk-btn sk-btn--soft sk-btn--icon" aria-label="Scanna streckkod"><i class="ph-bold ph-barcode"></i></button>
+      </div>
+
+      <div class="sk-card" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h2 class="sk-title-2">Ät snart</h2><span class="sk-small" style="color:var(--ink)">Visa alla</span></div>
+        <div class="hs-row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-meat)"><i class="ph-bold ph-fish"></i></span><p>Laxfilé</p><span class="sk-pill sk-pill--soon">Imorgon</span></div>
+        <div class="hs-row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="ph-bold ph-cheese"></i></span><p>Crème fraiche</p><span class="sk-pill sk-pill--soon">Om 2 dagar</span></div>
+      </div>
+
+      <div class="hs-grid">
+        <div class="sk-card sk-card--place hs-place hs-place--tall" style="background:var(--place-fridge)">
+          <span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-thermometer-cold"></i></span>
+          <div><span class="sk-display">18</span><p class="n">Kyl</p><p class="s">3 går ut snart</p></div>
+        </div>
+        <div class="sk-card sk-card--place hs-place" style="background:var(--place-freezer)">
+          <span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-snowflake"></i></span>
+          <div><span class="sk-display" style="font-size:34px;line-height:38px">9</span><p class="n">Frys</p></div>
+        </div>
+        <div class="sk-card sk-card--place hs-place" style="background:var(--place-pantry)">
+          <span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-package"></i></span>
+          <div><span class="sk-display" style="font-size:34px;line-height:38px">24</span><p class="n">Skafferi</p></div>
+        </div>
+        <div class="sk-card sk-card--place hs-place" style="background:var(--place-spice);min-height:110px">
+          <span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-pepper"></i></span>
+          <p class="n">Kryddhylla · 31</p>
+        </div>
+        <div class="sk-card sk-card--place hs-place" style="background:var(--place-fruit);min-height:110px">
+          <span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-orange-slice"></i></span>
+          <p class="n">Fruktskål · 6</p>
+        </div>
+      </div>
+
+      <div class="sk-card" style="padding:18px">
+        <div class="hs-list">
+          <span class="big">7</span>
+          <div style="flex:1"><p class="sk-title-3">På inköpslistan</p><p class="sk-small">2 nya förslag att godkänna</p></div>
+          <button class="sk-btn sk-btn--primary" style="height:40px;padding:0 16px">Öppna</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sk-nav" aria-label="Huvudmeny">
+      <a class="active" href="#"><i class="ph-fill ph-house"></i>Hem</a>
+      <a href="#"><i class="ph-bold ph-squares-four"></i>Lager</a>
+      <button class="sk-nav__plus" aria-label="Lägg till vara"><i class="ph-bold ph-plus"></i></button>
+      <a href="#"><i class="ph-bold ph-shopping-cart"></i>Lista</a>
+      <a href="#"><i class="ph-bold ph-storefront"></i>Butik</a>
+    </nav>
+  </div>
+</div>

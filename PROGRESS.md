@@ -1,0 +1,29 @@
+# Progress – Skafferiappen
+
+## 📍 Var vi är nu
+Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsinbjudan). Det som är kvar är manuell test på riktig adress och uppföljning av öppna punkter.
+
+## ✅ Klart
+- Lager, platser, varor med nivå/antal/vikt – `src/features/inventory/`
+- Inköpslista med godkännande av inläggning i skafferiet – `src/features/shopping/PutAwayPanel.tsx`
+- Recept via Edge Function och avdrag vid tillagning – `src/features/recipes/`
+- Alltid hemma (grundvaror) – `src/features/inventory/pages/StaplesPage.tsx`
+- Tydligare felmeddelanden vid inloggning och registrering – `src/features/auth/LoginPage.tsx`
+- Hushållsinbjudan med engångskod (7 dagar), testad i databasen och i appen – `supabase/migrations/0005_invites.sql`, `src/features/inventory/pages/HouseholdPage.tsx`
+- Testat: tsc, 26 vitest-tester, build, Hem på 375 px, receptavdrag i appen
+
+## 🔄 Pågår
+- Inget just nu
+
+## ⏭️ Nästa
+1. Testa PWA-installation och service worker på en riktig https-adress
+2. Testa att gå med via kod med ett riktigt andra konto
+3. Första commit (när Lucas säger till)
+
+## ⚠️ Öppna frågor
+- Lucas sätter själv en kostnadsgräns hos Anthropic
+- Ingen kvittosida finns i appen (behöver kollas om den ska byggas)
+- Nivåindikatorn har 36 px tryckyta på smala skärmar (avvägning, kan återställas till 44 px)
+
+## 📓 Logg
+- 2026-11-30 – Testade resterande flöden, förbättrade felmeddelanden vid inloggning och byggde hushållsinbjudan. Inget är committat.

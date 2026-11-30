@@ -1,0 +1,23 @@
+<!-- @dsCard group="Startsida" height=380 subtitle="Varor som går ut inom 3 dagar" -->
+<div class="sk-stage">
+  <style>
+    .es { width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
+    .es__head { display: flex; align-items: center; justify-content: space-between; }
+    .es__count { min-width: 28px; height: 28px; padding: 0 8px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); display: inline-grid; place-items: center; font-size: 14px; font-weight: 800; }
+    .es__row { display: flex; align-items: center; gap: 12px; }
+    .es__row p { flex: 1; margin: 0; font-size: 16px; font-weight: 700; }
+    .es__list { display: flex; flex-direction: column; gap: 10px; }
+  </style>
+  <div class="sk-card es">
+    <div class="es__head">
+      <div style="display:flex;align-items:center;gap:10px"><h2 class="sk-title-2">Ät snart</h2><span class="es__count">3</span></div>
+      <a class="sk-small" style="text-decoration:none;color:var(--ink)">Visa alla</a>
+    </div>
+    <div class="es__list">
+      <div class="es__row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-meat)"><i class="ph-bold ph-fish"></i></span><p>Laxfilé</p><span class="sk-pill sk-pill--soon">Imorgon</span></div>
+      <div class="es__row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="ph-bold ph-cheese"></i></span><p>Crème fraiche</p><span class="sk-pill sk-pill--soon">Om 2 dagar</span></div>
+      <div class="es__row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-produce)"><i class="ph-bold ph-leaf"></i></span><p>Spenat</p><span class="sk-pill sk-pill--soon">Om 3 dagar</span></div>
+    </div>
+    <button class="sk-btn sk-btn--primary" style="width:100%"><i class="ph-bold ph-cooking-pot"></i>Recept med dessa</button>
+  </div>
+</div>

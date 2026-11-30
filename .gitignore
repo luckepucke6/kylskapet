@@ -1,0 +1,8 @@
+# Beroenden och byggfiler
+node_modules
+dist
+
+# Miljövariabler (behåll exempelfilen)
+.env*
+!.env.example
+deno.lock

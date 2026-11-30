@@ -1,0 +1,98 @@
+import { useState, type FormEvent } from 'react';
+import { Copy, UserPlus } from '@phosphor-icons/react';
+import { Button } from '../../../components/Button';
+import { supabase } from '../../../lib/supabase';
+import { useHousehold } from '../../auth/useHousehold';
+import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
+
+function inviteError(reason: unknown): string {
+  const text = reason && typeof reason === 'object' && 'message' in reason ? String((reason as { message: unknown }).message) : '';
+  const code = reason && typeof reason === 'object' && 'code' in reason ? String((reason as { code: unknown }).code) : '';
+  if (code === 'P0002' || text.includes('invalid or expired')) return 'Koden är fel, utgången eller redan använd.';
+  if (code === 'P0003' || text.includes('not empty')) {
+    return 'Du har redan varor eller medlemmar i ditt eget hushåll, så du kan inte byta just nu.';
+  }
+  if (code === '54000') return 'Du har för många aktiva koder. Vänta tills några gått ut eller använts.';
+  return 'Något gick fel. Försök igen.';
+}
+
+export function HouseholdPage() {
+  const { householdId } = useHousehold();
+  const [invite, setInvite] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [joinCode, setJoinCode] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function createInvite() {
+    setError(null);
+    setCopied(false);
+    setCreating(true);
+    const { data, error: rpcError } = await supabase.rpc('create_invite');
+    setCreating(false);
+    if (rpcError) setError(inviteError(rpcError));
+    else setInvite(data as string);
+  }
+
+  async function copy() {
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  async function join(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setJoining(true);
+    const { error: rpcError } = await supabase.rpc('accept_invite', { invite_code: joinCode });
+    setJoining(false);
+    if (rpcError) {
+      setError(inviteError(rpcError));
+      return;
+    }
+    window.location.assign('/');
+  }
+
+  return (
+    <InventoryFrame title="Hushåll" active="home">
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <section className="sk-card flex flex-col gap-3">
+        <h2 className="sk-title-2">Bjud in någon</h2>
+        <p className="m-0 text-ink-muted">Skapa en kod och ge den till personen. Koden gäller i 7 dagar och kan användas en gång.</p>
+        {invite && (
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
+            <strong className="text-2xl tracking-widest" aria-label="Inbjudningskod">{invite}</strong>
+            <button type="button" onClick={() => void copy()} className="grid h-11 w-11 place-items-center rounded-pill bg-surface" aria-label="Kopiera kod">
+              <Copy weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {copied && <p role="status" className="sk-pill sk-pill--ok self-start">Kopierad</p>}
+        <Button variant="soft" onClick={() => void createInvite()} disabled={creating || !householdId}>
+          <UserPlus weight="bold" aria-hidden="true" />
+          {creating ? 'Skapar…' : 'Skapa kod'}
+        </Button>
+      </section>
+      <form className="sk-card flex flex-col gap-3" onSubmit={(event) => void join(event)}>
+        <h2 className="sk-title-2">Gå med i ett hushåll</h2>
+        <p className="m-0 text-ink-muted">Har du fått en kod? Skriv in den här. Ditt eget hushåll måste vara tomt.</p>
+        <input
+          required
+          aria-label="Kod"
+          placeholder="Kod"
+          maxLength={8}
+          autoCapitalize="characters"
+          value={joinCode}
+          onChange={(event) => setJoinCode(event.target.value)}
+          className="min-h-14 rounded-lg border border-border bg-surface px-4 uppercase text-ink"
+        />
+        <Button type="submit" disabled={joining}>{joining ? 'Går med…' : 'Gå med'}</Button>
+      </form>
+    </InventoryFrame>
+  );
+}

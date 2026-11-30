@@ -1,0 +1,63 @@
+<!-- @dsCard group="Lager" height=420 subtitle="Tre varianter att välja mellan" -->
+<div class="sk-stage" style="flex-direction:column;gap:20px">
+  <style>
+    .lv-row { display:flex; align-items:center; gap:28px; flex-wrap:wrap; }
+    .lv-cell { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:84px; }
+    .lv-head { display:flex; align-items:baseline; gap:10px; }
+  </style>
+
+  <div>
+    <div class="lv-head"><p class="sk-caption">A · Stapel</p></div>
+    <div class="lv-row">
+      <div class="lv-cell"><div class="sk-bar"><span style="width:100%"></span></div><span class="sk-small">Full</span></div>
+      <div class="lv-cell"><div class="sk-bar"><span style="width:75%"></span></div><span class="sk-small">¾ kvar</span></div>
+      <div class="lv-cell"><div class="sk-bar"><span style="width:50%"></span></div><span class="sk-small">½ kvar</span></div>
+      <div class="lv-cell"><div class="sk-bar"><span style="width:25%"></span></div><span class="sk-small">¼ kvar</span></div>
+      <div class="lv-cell"><div class="sk-bar"><span style="width:0"></span></div><span class="sk-small">Slut</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="lv-head"><p class="sk-caption">B · Fyra segment (tryck för att ändra)</p></div>
+    <div class="lv-row" id="segRow"></div>
+  </div>
+
+  <div>
+    <div class="lv-head"><p class="sk-caption">C · Bara färgstyrka</p></div>
+    <div class="lv-row">
+      <div class="lv-cell"><span class="sk-icon" style="--cat:var(--cat-dairy);--lvl:var(--level-full)"><i class="ph-bold ph-cheese"></i></span><span class="sk-small">Full</span></div>
+      <div class="lv-cell"><span class="sk-icon" style="--cat:var(--cat-dairy);--lvl:var(--level-3q)"><i class="ph-bold ph-cheese"></i></span><span class="sk-small">¾ kvar</span></div>
+      <div class="lv-cell"><span class="sk-icon" style="--cat:var(--cat-dairy);--lvl:var(--level-half)"><i class="ph-bold ph-cheese"></i></span><span class="sk-small">½ kvar</span></div>
+      <div class="lv-cell"><span class="sk-icon" style="--cat:var(--cat-dairy);--lvl:var(--level-quarter)"><i class="ph-bold ph-cheese"></i></span><span class="sk-small">¼ kvar</span></div>
+      <div class="lv-cell"><span class="sk-icon" style="--cat:var(--cat-other);--lvl:var(--level-out);color:var(--ink-muted)"><i class="ph-bold ph-cheese"></i></span><span class="sk-small">Slut</span></div>
+    </div>
+  </div>
+
+  <script>
+    // Bygger fem exempel av segmentvarianten. Ett tryck på ett segment sätter nivån dit.
+    const labels = ["Slut", "¼ kvar", "½ kvar", "¾ kvar", "Full"];
+    const row = document.getElementById("segRow");
+    [4, 3, 2, 1, 0].forEach(start => {
+      const cell = document.createElement("div");
+      cell.className = "lv-cell";
+      const seg = document.createElement("div");
+      seg.className = "sk-seg";
+      const label = document.createElement("span");
+      label.className = "sk-small";
+      const set = n => {
+        [...seg.children].forEach((b, i) => b.classList.toggle("on", i < n));
+        label.textContent = labels[n];
+      };
+      for (let i = 0; i < 4; i++) {
+        const b = document.createElement("button");
+        b.setAttribute("aria-label", "Sätt nivå " + labels[i + 1]);
+        // Trycker man på det högsta fyllda segmentet igen går nivån ner ett steg
+        b.onclick = () => { const cur = seg.querySelectorAll(".on").length; set(cur === i + 1 ? i : i + 1); };
+        seg.appendChild(b);
+      }
+      set(start);
+      cell.append(seg, label);
+      row.appendChild(cell);
+    });
+  </script>
+</div>

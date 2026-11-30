@@ -1,0 +1,265 @@
+import { useEffect, useState } from 'react';
+import { BookOpen, CookingPot, ShoppingCart } from '@phosphor-icons/react';
+import { Button } from '../../components/Button';
+import { DateStatusPill } from '../../components/DateStatusPill';
+import { useAuth } from '../auth/AuthProvider';
+import { useHousehold } from '../auth/useHousehold';
+import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { useItems } from '../inventory/hooks';
+import type { Item } from '../inventory/types';
+import { useShoppingItems } from '../shopping/hooks';
+import { cookRecipe, fetchRecipes } from './api';
+import type { Recipe } from './usage';
+
+function isRecipe(value: unknown): value is Recipe {
+  if (!value || typeof value !== 'object') return false;
+  const recipe = value as Partial<Recipe>;
+  return typeof recipe.title === 'string'
+    && typeof recipe.minutes === 'number'
+    && Array.isArray(recipe.uses)
+    && Array.isArray(recipe.missing)
+    && Array.isArray(recipe.steps)
+    && (recipe.cooked === undefined || typeof recipe.cooked === 'boolean');
+}
+
+function readSavedRecipes(storageKey: string): Recipe[] {
+  try {
+    const saved = sessionStorage.getItem(storageKey);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter(isRecipe) : [];
+  } catch {
+    return [];
+  }
+}
+
+function RecipeCard({
+  recipe,
+  items,
+  refreshItems,
+  addMissingFromRecipe,
+  onCooked,
+  itemsLoading,
+}: {
+  recipe: Recipe;
+  items: Item[];
+  refreshItems: () => Promise<void>;
+  addMissingFromRecipe: (names: string[], title: string) => Promise<void>;
+  onCooked: () => void;
+  itemsLoading: boolean;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [cooking, setCooking] = useState(false);
+  const [addingMissing, setAddingMissing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [shoppingMessage, setShoppingMessage] = useState<string | null>(null);
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const affectedNames = Array.from(new Set(
+    recipe.uses
+      .filter(({ item_id }) => itemById.has(item_id))
+      .map(({ item_id }) => itemById.get(item_id)!.name),
+  ));
+  const missing = recipe.missing.slice(0, 3);
+
+  async function addMissing() {
+    setActionError(null);
+    setShoppingMessage(null);
+    setAddingMissing(true);
+    try {
+      await addMissingFromRecipe(missing, recipe.title);
+      setShoppingMessage('Inköpslistan har uppdaterats.');
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera inköpslistan.');
+    } finally {
+      setAddingMissing(false);
+    }
+  }
+
+  async function confirmCook() {
+    setActionError(null);
+    setCooking(true);
+    try {
+      await cookRecipe(recipe, items);
+      await refreshItems();
+      setConfirming(false);
+      onCooked();
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
+    } finally {
+      setCooking(false);
+    }
+  }
+
+  return (
+    <article className="sk-card flex flex-col gap-4">
+      <header className="flex items-start justify-between gap-3">
+        <h2 className="sk-title-2">{recipe.title}</h2>
+        <span className="sk-pill shrink-0">{recipe.minutes} min</span>
+      </header>
+
+      <section aria-label="Varor som används" className="flex flex-col gap-2">
+        <h3 className="sk-title-3">Använder:</h3>
+        {recipe.uses.length ? (
+          <ul className="flex list-disc flex-col gap-2 pl-5">
+            {recipe.uses.map((use, index) => {
+              const item = itemById.get(use.item_id);
+              return (
+                <li key={`${use.item_id}-${index}`}>
+                  <span>{item?.name ?? use.name}</span>
+                  {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
+                  {item?.expires_on && <span className="ml-2 inline-flex align-middle"><DateStatusPill date={item.expires_on} /></span>}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="sk-small">Inga varor angivna.</p>
+        )}
+      </section>
+
+      <section aria-label="Saknade varor" className="flex flex-col gap-3 rounded-lg bg-status-soon-bg p-4">
+        <h3 className="sk-title-3">SAKNADE VAROR</h3>
+        {missing.length ? (
+          <>
+            <p className="m-0 font-bold">Saknas: {missing.join(', ')}</p>
+            <Button variant="soft" onClick={() => void addMissing()} disabled={addingMissing}>
+              <ShoppingCart weight="bold" aria-hidden="true" />
+              {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
+            </Button>
+          </>
+        ) : (
+          <p className="m-0">Inget saknas.</p>
+        )}
+      </section>
+
+      {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
+      {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
+
+      <details className="rounded-lg bg-surface-muted p-4">
+        <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa steg</summary>
+        <ol className="flex list-decimal flex-col gap-2 pl-5">
+          {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+        </ol>
+      </details>
+
+      {recipe.cooked ? (
+        <p role="status" className="sk-pill sk-pill--ok self-start">Lagret har uppdaterats.</p>
+      ) : (
+        <Button variant="large" onClick={() => setConfirming(true)} disabled={cooking || itemsLoading}>
+          <CookingPot weight="bold" aria-hidden="true" />
+          Jag lagade det här
+        </Button>
+      )}
+
+      {confirming && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-ink/50 p-5">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`cook-title-${recipe.title}`}
+            className="w-full max-w-md rounded-lg bg-bg p-5 shadow-card"
+          >
+            <h2 id={`cook-title-${recipe.title}`} className="sk-title-2">Bekräfta tillagning</h2>
+            <p>
+              Det här sänker mängden på {affectedNames.length ? affectedNames.join(', ') : 'inga lagervaror'}.
+            </p>
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button variant="secondary" onClick={() => setConfirming(false)} disabled={cooking}>Avbryt</Button>
+              <Button onClick={() => void confirmCook()} disabled={cooking || itemsLoading}>
+                {cooking ? 'Uppdaterar lagret…' : 'Bekräfta'}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
+    </article>
+  );
+}
+
+export function RecipesPage() {
+  const { session } = useAuth();
+  const { householdId, error: householdError } = useHousehold();
+  const { items, loading: itemsLoading, error: itemsError, refresh } = useItems(householdId);
+  const { addMissingFromRecipe } = useShoppingItems(householdId);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const storageKey = session?.user.id && householdId
+    ? `skafferi-recipes:${session.user.id}:${householdId}`
+    : null;
+
+  useEffect(() => {
+    if (!storageKey) {
+      setRecipes([]);
+      setLoadedStorageKey(null);
+      return;
+    }
+    setRecipes(readSavedRecipes(storageKey));
+    setLoadedStorageKey(storageKey);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!storageKey || loadedStorageKey !== storageKey) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(recipes));
+      setStorageError(null);
+    } catch {
+      setStorageError('Recepten kunde inte sparas för den här sessionen.');
+    }
+  }, [loadedStorageKey, recipes, storageKey]);
+
+  async function loadRecipes() {
+    setLoading(true);
+    setError(null);
+    try {
+      const fetched = await fetchRecipes();
+      setRecipes((current) => fetched.map((recipe) => (
+        current.some((saved) => saved.title === recipe.title && saved.cooked)
+          ? { ...recipe, cooked: true }
+          : recipe
+      )));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Kunde inte hämta recept');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <InventoryFrame title="Recept" active="recipe">
+      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
+      {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
+      {storageError && <p role="alert" className="sk-small">{storageError}</p>}
+      <Button variant="large" onClick={() => void loadRecipes()} disabled={loading}>
+        <BookOpen weight="bold" aria-hidden="true" />
+        {loading ? 'Hämtar recept…' : 'Vad kan jag laga?'}
+      </Button>
+
+      {loading && <p role="status" className="sk-small">Vi hämtar tre recept utifrån ditt lager…</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {itemsLoading && <p className="sk-small">Hämtar lagret…</p>}
+
+      {recipes.length ? (
+        <div className="flex flex-col gap-5">
+          {recipes.map((recipe, index) => (
+            <RecipeCard
+              key={`${recipe.title}-${index}`}
+              recipe={recipe}
+              items={items}
+              refreshItems={refresh}
+              addMissingFromRecipe={addMissingFromRecipe}
+              onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
+                candidateIndex === index ? { ...candidate, cooked: true } : candidate
+              )))}
+              itemsLoading={itemsLoading}
+            />
+          ))}
+        </div>
+      ) : !loading && (
+        <EmptyMessage>Hämta recept utifrån varorna du har hemma.</EmptyMessage>
+      )}
+    </InventoryFrame>
+  );
+}

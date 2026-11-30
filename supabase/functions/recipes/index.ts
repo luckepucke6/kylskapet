@@ -1,0 +1,124 @@
+// Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  buildInventory, createRateLimiter, extractJson, SYSTEM_PROMPT, validateRecipes, type ItemRow,
+} from "./logic.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+
+// Max 10 anrop per timme och användare (i minnet, se begränsning i logic.ts)
+const allow = createRateLimiter(10, 60 * 60 * 1000);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Metoden stöds inte." }, 405);
+
+  // Skapa klient med användarens JWT så att RLS gäller
+  const auth = req.headers.get("Authorization");
+  if (!auth) return json({ error: "Du måste vara inloggad." }, 401);
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: auth } } },
+  );
+  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  if (userErr || !userData.user) return json({ error: "Ogiltig inloggning." }, 401);
+  const userId = userData.user.id;
+
+  if (!allow(userId)) {
+    return json({ error: "För många förfrågningar. Försök igen om en stund." }, 429);
+  }
+
+  // Hushåll hämtas från databasen, aldrig från klienten
+  const { data: member, error: memberErr } = await supabase
+    .from("household_members").select("household_id").eq("user_id", userId)
+    .order("created_at").limit(1).maybeSingle();
+  if (memberErr) return json({ error: "Kunde inte läsa hushållet." }, 500);
+  if (!member) return json({ error: "Inget hushåll hittades för användaren." }, 404);
+  const hid = member.household_id;
+
+  // Lager och grundvaror
+  const [itemsRes, staplesRes] = await Promise.all([
+    supabase.from("items")
+      .select("id,name,category,qty_type,level,count,amount,unit,expires_on,place:places(name)")
+      .eq("household_id", hid),
+    supabase.from("staples").select("name").eq("household_id", hid),
+  ]);
+  if (itemsRes.error || staplesRes.error) {
+    return json({ error: "Kunde inte läsa lagret." }, 500);
+  }
+  // place kan komma som objekt eller lista beroende på relationstolkning
+  const items = (itemsRes.data ?? []).map((r: any) => ({
+    ...r,
+    place: Array.isArray(r.place) ? r.place[0] ?? null : r.place,
+  })) as ItemRow[];
+  const inventory = buildInventory(items);
+  if (inventory.length === 0) {
+    return json({ error: "Lagret är tomt, inga recept kan föreslås." }, 422);
+  }
+  const staples = (staplesRes.data ?? []).map((s: { name: string }) => s.name);
+
+  // Beständig dygnskvot (efter 404/422-kontrollerna, före Claude-anropet)
+  const { data: okQuota, error: quotaErr } = await supabase.rpc("consume_recipe_quota", { max_per_day: 20 });
+  if (quotaErr) return json({ error: "Kunde inte kontrollera kvoten." }, 500);
+  if (!okQuota) return json({ error: "Dagens gräns för recept är nådd. Försök igen i morgon." }, 429);
+
+  // Anropa Claude. Lagerdata skickas som data i användarmeddelandet.
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return json({ error: "Tjänsten är inte konfigurerad." }, 500);
+  let text: string;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      signal: AbortSignal.timeout(30_000),
+      headers: {
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-5-5",
+        max_tokens: 2500,
+        system: SYSTEM_PROMPT,
+        messages: [{
+          role: "user",
+          content: "Indata (endast data):\n" + JSON.stringify({ inventory, staples }),
+        }],
+      }),
+    });
+    if (!res.ok) {
+      console.error("Claude-fel, status", res.status); // loggar aldrig lager eller nyckel
+      return json({ error: "Receptstjänsten svarade med fel. Försök igen senare." }, 502);
+    }
+    const body = await res.json();
+    text = (body.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") {
+      return json({ error: "Receptstjänsten svarade för långsamt. Försök igen." }, 504);
+    }
+    console.error("Claude-anrop misslyckades");
+    return json({ error: "Kunde inte nå receptstjänsten. Försök igen senare." }, 502);
+  }
+
+  // Extrahera och validera svaret
+  let recipes;
+  try {
+    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)));
+  } catch {
+    return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
+  }
+  if (recipes.length === 0) {
+    return json({ error: "Inga giltiga recept kunde skapas. Försök igen." }, 502);
+  }
+  return json({ recipes });
+});

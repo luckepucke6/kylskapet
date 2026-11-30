@@ -1,0 +1,63 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import {
+  amountWords, buildInventory, createRateLimiter, daysLeft, extractJson, validateRecipes, type ItemRow,
+} from "./logic.ts";
+
+const base: ItemRow = {
+  id: "a", name: "x", category: "other", qty_type: "level",
+  level: 3, count: null, amount: null, unit: null, expires_on: null,
+};
+
+Deno.test("amountWords", () => {
+  assertEquals(amountWords(base), "¾");
+  assertEquals(amountWords({ ...base, qty_type: "count", count: 4 }), "4 st");
+  assertEquals(amountWords({ ...base, qty_type: "weight", amount: 500, unit: "g" }), "500 g");
+});
+
+Deno.test("daysLeft", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  assertEquals(daysLeft("2026-12-02", now), 2);
+  assertEquals(daysLeft("2026-11-28", now), -2);
+  assertEquals(daysLeft(null, now), null);
+});
+
+Deno.test("extractJson tolererar kodblock", () => {
+  assertEquals(extractJson('```json\n{"a":1}\n```'), { a: 1 });
+  assertEquals(extractJson('Här: {"a":2} klart'), { a: 2 });
+});
+
+const rec = (id: string, missing: string[] = []) => ({
+  title: "T", minutes: 10,
+  uses: [{ item_id: id, name: "n", amount_note: "1" }],
+  missing, steps: ["gör"],
+});
+
+Deno.test("validateRecipes kastar okända id och för många saknade", () => {
+  const ids = new Set(["a"]);
+  const out = validateRecipes(
+    { recipes: [rec("a"), rec("zzz"), rec("a", ["1", "2", "3", "4"]), rec("a", ["1"])] },
+    ids,
+  );
+  assertEquals(out.length, 2);
+});
+
+Deno.test("rate limiter", () => {
+  const rl = createRateLimiter(2, 1000);
+  assertEquals(rl("u", 0), true);
+  assertEquals(rl("u", 1), true);
+  assertEquals(rl("u", 2), false);
+  assertEquals(rl("u", 2000), true);
+});
+
+Deno.test("buildInventory: max 150, närmast utgång först, korta namn", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  const items: ItemRow[] = Array.from({ length: 200 }, (_, n) => ({
+    ...base, id: `i${n}`, name: "x".repeat(200),
+    expires_on: n === 0 ? null : n === 199 ? "2026-11-29" : "2026-12-25",
+  }));
+  const inv = buildInventory(items, now);
+  assertEquals(inv.length, 150);
+  assertEquals(inv[0].item_id, "i199");
+  assertEquals(inv[0].name.length, 80);
+  assertEquals(inv.some((i) => i.item_id === "i0"), false); // utan datum sist => bortfallen
+});

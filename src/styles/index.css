@@ -1,0 +1,81 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./components.css";
+
+/* Mappar Tailwind v4-temat till CSS-variablerna från tokens.css */
+@theme inline {
+  /* Färger */
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-border: var(--color-border);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-on-ink: var(--color-on-ink);
+  --color-on-ink-muted: var(--color-on-ink-muted);
+
+  --color-place-fridge: var(--color-place-fridge);
+  --color-place-fridge-soft: var(--color-place-fridge-soft);
+  --color-place-freezer: var(--color-place-freezer);
+  --color-place-freezer-soft: var(--color-place-freezer-soft);
+  --color-place-pantry: var(--color-place-pantry);
+  --color-place-pantry-soft: var(--color-place-pantry-soft);
+  --color-place-spice: var(--color-place-spice);
+  --color-place-spice-soft: var(--color-place-spice-soft);
+  --color-place-fruit: var(--color-place-fruit);
+  --color-place-fruit-soft: var(--color-place-fruit-soft);
+  --color-place-custom-1: var(--color-place-custom-1);
+  --color-place-custom-1-soft: var(--color-place-custom-1-soft);
+  --color-place-custom-2: var(--color-place-custom-2);
+  --color-place-custom-2-soft: var(--color-place-custom-2-soft);
+
+  --color-cat-dairy: var(--color-cat-dairy);
+  --color-cat-meat: var(--color-cat-meat);
+  --color-cat-produce: var(--color-cat-produce);
+  --color-cat-dry: var(--color-cat-dry);
+  --color-cat-spice: var(--color-cat-spice);
+  --color-cat-frozen: var(--color-cat-frozen);
+  --color-cat-bread: var(--color-cat-bread);
+  --color-cat-drink: var(--color-cat-drink);
+  --color-cat-other: var(--color-cat-other);
+
+  --color-status-soon: var(--color-status-soon);
+  --color-status-soon-bg: var(--color-status-soon-bg);
+  --color-status-expired: var(--color-status-expired);
+  --color-status-expired-bg: var(--color-status-expired-bg);
+  --color-status-ok: var(--color-status-ok);
+  --color-status-ok-bg: var(--color-status-ok-bg);
+
+  /* Avstånd */
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+
+  /* Hörnradie */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  /* Skuggor */
+  --shadow-card: var(--shadow-card);
+  --shadow-nav: var(--shadow-nav);
+
+  /* Typsnitt */
+  --font-sans: var(--font-sans);
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
