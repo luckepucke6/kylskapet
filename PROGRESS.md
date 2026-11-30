@@ -73,3 +73,24 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
   - Streckkodskedja: OFF → egen cache → manuell inmatning → valfritt förpackningsfoto via AI som sista utväg.
 - **Modellval per funktion (idag allt `claude-sonnet-5-5`):** receptförslag Sonnet (ev. prova Opus), länkimport Haiku (testa), fotoimport/kvitto Sonnet, förpackningsfoto Haiku, matsedel Sonnet. Modeller: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`.
 - **Senare (inte nu):** litet jämförelseskript som kör 3–4 receptlänkar/foton mot Haiku och Sonnet och visar resultaten sida vid sida (hör ihop med "Jämför AI-modeller").
+
+## 🛒 Önskemål: inköpslista och butiksläge (2026-12-01, ej planerat än)
+**1. Lägg in avbockade varor i skafferiet (från inköpslistan)**
+- Man bockar av varor i butiken. Man ska själv välja när de läggs in i skafferiet:
+  - **direkt** när man bockar av (t.ex. skanna varan på plats), eller
+  - **efteråt**, när man är klar med listan (t.ex. hemma). Listan fungerar då bara som snabbt avbockningsstöd.
+- **Avbockning genom skanning:** skanna streckkoden vid inköpslistan för att bocka av varan (går inte idag).
+- Vid inläggning ska man kunna fylla i **bäst före-datum** m.m. direkt, så man slipper göra det i efterhand.
+
+**2. Butiksläge: sökförslag med bild och kategori**
+- När man skriver i sökrutan i butiksläget ska **förslag** komma upp, **med bild** om produkten har en registrerad.
+- Varor ska sökas på **vad de är**, inte bara på märket. Exempel: "Findus korv kabanos" ska komma upp när man söker "kabanos", och läggas i rätt kategori (korv/kabanos). Kräver kategorisering eller nyckelord per vara (OFF-kategori, egen cache, ev. AI som reserv, se AI-anteckningen ovan).
+
+## 🍳 Önskemål: receptsidan (2026-12-01, ej planerat än)
+- **Kolla först:** Lucas säger att det inte går att klicka i kategorierna på receptsidan (och "max saknade varor"). Kan vara en bugg (testa på mobil/PWA, chip-knapparna) eller att han vill ha rullistor. Undersök innan nytt byggs.
+- **Rullistor (väljare) i stället för chips:** kategori, max antal saknade varor.
+- **Antal receptidéer:** egen rullväljare för hur många förslag man vill ha (idag fast antal).
+- **Välj från skafferiet:** kunna bocka i varor från sitt lager och få recept baserade på just dem ("gör recept på det här").
+- **Importerade recept: ingredienser som data, inte bara text.** Vid import från länk/foto ska ingredienserna delas upp (namn, mängd, enhet) så de kan matchas mot det som finns hemma (samma matchning som inköpslistan, `match.ts`). Idag sparas de som fria textrader. Kräver ändrad datamodell (`saved_recipes.ingredients`) och ändrad `recipe-import`-prompt/schema.
+- **Nyttighetsnivå på recept (2026-12-01):** väljare för hur hälsosamt receptet ska vara, t.ex. "hälsosam veckolunch" till "lyxigare, mindre nyttig helgmiddag". Skickas med i prompten till `recipes` (som `maxMissing`/`portions`) och visas på receptkortet.
+- **Ny kategori "Efterrätt" (2026-12-01):** läggs till i `CATEGORIES` (recipes och recipe-import), i `RecipeCategory`, i kategorilistan i appen och i databasens kategoriregel (kolla check-constraint i `saved_recipes`, migration behövs troligen).
