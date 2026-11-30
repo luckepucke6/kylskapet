@@ -6,7 +6,11 @@ import { getColorTokens } from './scripts/build-tokens.mjs';
 
 const colors = getColorTokens();
 
+// På GitHub Pages ligger appen under /<repo>/ (sätts av Actions-flödet)
+const base = process.env.VITE_BASE ?? '/';
+
 export default defineConfig({
+  base,
   test: {
     // Deno-testerna under supabase/ körs med `deno test`, inte vitest
     exclude: ['node_modules/**', 'dist/**', 'supabase/**'],
@@ -22,7 +26,8 @@ export default defineConfig({
         short_name: 'Skafferiappen',
         lang: 'sv',
         display: 'standalone',
-        start_url: '/',
+        start_url: base,
+        scope: base,
         theme_color: colors.bg,
         background_color: colors.bg,
         icons: [

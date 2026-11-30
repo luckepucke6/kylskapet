@@ -13,7 +13,7 @@ import { Gallery } from './routes/Gallery';
 
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
         <Routes>
           {import.meta.env.DEV && <Route path="/dev/gallery" element={<Gallery />} />}

@@ -55,7 +55,7 @@ export function HouseholdPage() {
       setError(inviteError(rpcError));
       return;
     }
-    window.location.assign('/');
+    window.location.assign(import.meta.env.BASE_URL);
   }
 
   return (
