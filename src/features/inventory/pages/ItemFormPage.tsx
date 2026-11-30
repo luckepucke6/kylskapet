@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BarcodeScanner } from '../../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../../components/Button';
@@ -44,6 +44,7 @@ export function ItemFormPage() {
   const [scanning, setScanning] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
+  const expiresRef = useRef<HTMLInputElement>(null);
   const [initialized, setInitialized] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +118,11 @@ export function ItemFormPage() {
       setName(product.name);
       setCategory(product.category);
       setImageUrl(product.imageUrl);
-      setLookupMessage(`Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}`);
+      setLookupMessage(
+        `Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i bäst före-datum själv.`,
+      );
+      expiresRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      expiresRef.current?.focus({ preventScroll: true });
     } catch (reason) {
       setLookupMessage(reason instanceof Error ? reason.message : 'Uppslaget misslyckades.');
     } finally {
@@ -257,6 +262,7 @@ export function ItemFormPage() {
         <label className="flex flex-col gap-2 font-bold">
           Bäst före (valfritt)
           <input
+            ref={expiresRef}
             type="date"
             value={expiresOn}
             onChange={(event) => setExpiresOn(event.target.value)}

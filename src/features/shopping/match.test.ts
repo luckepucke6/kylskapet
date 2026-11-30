@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, Staple } from '../inventory/types';
-import { matchPantry } from './match';
+import { matchPantry, suggestRestock } from './match';
 
 const item = (name: string, values: Partial<Item> = {}): Item => ({
   id: name,
@@ -66,5 +66,69 @@ describe('matchPantry', () => {
   it('prefers an exact name before a longer partial match', () => {
     expect(matchPantry('äpple', [item('äppelmos'), item('äpple')], []))
       .toMatchObject({ type: 'item', item: { name: 'äpple' } });
+  });
+});
+
+describe('suggestRestock', () => {
+  it('suggests items that are out of stock', () => {
+    const milk = item('Mjölk', { level: 0 });
+    const eggs = item('Ägg', { qty_type: 'count', count: 0, level: null });
+    const flour = item('Mjöl', { qty_type: 'weight', amount: 0, unit: 'g', level: null });
+
+    expect(suggestRestock([milk, eggs, flour], [], [])).toEqual([flour, milk, eggs]);
+  });
+
+  it('ignores items that are still available', () => {
+    const items = [
+      item('Mjölk', { level: 2 }),
+      item('Ägg', { qty_type: 'count', count: 2, level: null }),
+      item('Ost', { qty_type: 'weight', amount: 120, unit: 'g', level: null }),
+    ];
+
+    expect(suggestRestock(items, [], [])).toEqual([]);
+  });
+
+  it('ignores out-of-stock items that match a staple', () => {
+    // Staples are assumed to always be kept at home, so they should not be suggested.
+    const items = [item('Olivolja', { level: 0 })];
+
+    expect(suggestRestock(items, [staple('olivolja')], [])).toEqual([]);
+  });
+
+  it('ignores out-of-stock items already on the shopping list', () => {
+    const items = [item('Havremjölk', { level: 0 })];
+
+    expect(suggestRestock(items, [], ['havremjölk'])).toEqual([]);
+  });
+
+  it('deduplicates out-of-stock items with the same normalized name', () => {
+    // Case, accent, and punctuation differences normalize to the same token string.
+    const first = item('Crème fraîche', { id: 'first', level: 0 });
+    const duplicate = item('CREME FRAICHE!', { id: 'second', level: 0 });
+
+    const result = suggestRestock([first, duplicate], [], []);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toEqual(first);
+  });
+
+  it('ignores an out-of-stock item when another matching item is available', () => {
+    // E.g. an empty package next to an opened/full one means the item is not out overall.
+    const emptyMilk = item('Mjölk', { id: 'empty', level: 0 });
+    const fullMilk = item('Mjölk', { id: 'full', level: 2 });
+
+    expect(suggestRestock([emptyMilk, fullMilk], [], [])).toEqual([]);
+  });
+
+  it('sorts suggestions by name using Swedish locale order (å, ä, ö last)', () => {
+    const items = [
+      item('Ägg', { level: 0 }),
+      item('Ål', { level: 0 }),
+      item('Öl', { level: 0 }),
+      item('Banan', { level: 0 }),
+      item('Smör', { level: 0 }),
+    ];
+
+    const names = suggestRestock(items, [], []).map((entry) => entry.name);
+    expect(names).toEqual(['Banan', 'Smör', 'Ål', 'Ägg', 'Öl']);
   });
 });

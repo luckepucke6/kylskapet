@@ -5,6 +5,7 @@ const defaultPlaces = [
   { name: 'Kyl', kind: 'fridge', sort_order: 0 },
   { name: 'Frys', kind: 'freezer', sort_order: 1 },
   { name: 'Skafferi', kind: 'pantry', sort_order: 2 },
+  { name: 'Kryddor', kind: 'spice', sort_order: 3 },
 ] as const;
 
 const placeRequests = new Map<string, Promise<Place[]>>();

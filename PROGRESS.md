@@ -11,7 +11,9 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 - Tydligare felmeddelanden vid inloggning och registrering – `src/features/auth/LoginPage.tsx`
 - Hushållsinbjudan med engångskod (7 dagar), testad i databasen och i appen – `supabase/migrations/0005_invites.sql`, `src/features/inventory/pages/HouseholdPage.tsx`
 - Streckkodsskanner (kamera) + Open Food Facts-uppslag i varuformuläret (namn, kategori, streckkod, bild) – `src/components/BarcodeScanner/`, `src/features/inventory/openfoodfacts.ts` – testad på mobil, fungerar
-- Testat: tsc, 38 vitest-tester, build, Hem på 375 px, receptavdrag i appen
+- Kryddor som egen standardplats (migration 0006, körd i databasen), bäst före fylls i för hand efter skanning
+- Butiksläge: gruppering efter kategori, sökfältet "Har jag…?", förslag "Slut hemma – lägg till?" – `src/features/shopping/`
+- Testat: tsc, 45 vitest-tester, build, Hem på 375 px, receptavdrag i appen
 
 ## 🔄 Pågår
 - Inget just nu
@@ -20,7 +22,7 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
 3. Commit av skanner-ändringarna (när Lucas säger till)
-4. Kryddor-plats, AI-bäst-före, näringsvärden
+4. Näringsvärden/hälsomotivering (Open Food Facts)
 
 ## ⚠️ Öppna frågor
 - Lucas sätter själv en kostnadsgräns hos Anthropic
@@ -31,3 +33,4 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 - 2026-11-30 – Testade resterande flöden, förbättrade felmeddelanden vid inloggning och byggde hushållsinbjudan. Inget är committat.
 - 2026-11-30 – Byggde streckkodsskanner och Open Food Facts-uppslag. Ej committat.
 - 2026-11-30 – Publicerad på GitHub Pages (publikt repo luckepucke6/kylskapet). Skannern testad på mobil.
+- 2026-11-30 – Kryddor-plats, bäst före manuellt efter skanning, butiksläge med sök och förslag. Ej committat.

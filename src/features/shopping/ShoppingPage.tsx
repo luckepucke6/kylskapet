@@ -4,12 +4,35 @@ import { Button } from '../../components/Button';
 import { ShoppingListRow } from '../../components/ShoppingListRow';
 import { useHousehold } from '../auth/useHousehold';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
-import type { Item } from '../inventory/types';
+import type { Item, ItemCategory } from '../inventory/types';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { getLevelLabel } from '../../lib/levels';
-import { matchPantry } from './match';
+import { matchPantry, suggestRestock } from './match';
 import { useShoppingItems } from './hooks';
 import { PutAwayPanel } from './PutAwayPanel';
+
+const storeCategoryLabels: Record<ItemCategory, string> = {
+  produce: 'Frukt & grönt',
+  bread: 'Bröd & bakat',
+  dairy: 'Mejeri',
+  meat: 'Kött & fisk',
+  frozen: 'Fryst',
+  dry: 'Torrvaror',
+  spice: 'Kryddor & såser',
+  drink: 'Dryck',
+  other: 'Övrigt',
+};
+const storeCategoryOrder: ItemCategory[] = [
+  'produce',
+  'bread',
+  'dairy',
+  'meat',
+  'frozen',
+  'dry',
+  'spice',
+  'drink',
+  'other',
+];
 
 function quantityLeft(item: Item): string {
   if (item.qty_type === 'level') return getLevelLabel(item.level ?? 0).toLocaleLowerCase('sv');
@@ -33,8 +56,66 @@ export function ShoppingPage() {
   const { staples, error: staplesError } = useStaples(householdId);
   const [name, setName] = useState('');
   const [storeMode, setStoreMode] = useState(false);
+  const [pantryQuery, setPantryQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const doneCount = shoppingItems.filter((item) => item.done).length;
+  const restockSuggestions = !loading && !itemsLoading
+    ? suggestRestock(items, staples, shoppingItems.map(({ name: shoppingName }) => shoppingName))
+    : [];
+  const searchMatch = pantryQuery.trim() ? matchPantry(pantryQuery.trim(), items, staples) : null;
+  let searchResult = '';
+  if (searchMatch?.type === 'staple') {
+    searchResult = 'Alltid hemma';
+  } else if (searchMatch?.type === 'item') {
+    const place = places.find(({ id }) => id === searchMatch.item.place_id);
+    searchResult = `${place?.name ?? 'Lager'} · ${quantityLeft(searchMatch.item)}`;
+  } else if (pantryQuery.trim()) {
+    searchResult = 'Nej, inte hemma';
+  }
+  const shoppingRows = shoppingItems.map((shoppingItem) => {
+    const match = matchPantry(shoppingItem.name, items, staples);
+    let hemmaText = 'inte hemma';
+    if (match?.type === 'staple') {
+      hemmaText = 'Alltid hemma';
+    } else if (match?.type === 'item') {
+      const place = places.find(({ id }) => id === match.item.place_id);
+      hemmaText = `${place?.name ?? 'Lager'} · ${quantityLeft(match.item)}`;
+    }
+    // Items without a pantry match are collected under Övrigt in store mode.
+    const category: ItemCategory = match?.type === 'item' ? match.item.category : 'other';
+    return {
+      shoppingItem,
+      hemmaText,
+      category,
+    };
+  });
+
+  function renderShoppingRow({
+    shoppingItem,
+    hemmaText,
+  }: (typeof shoppingRows)[number]) {
+    return (
+      <li key={shoppingItem.id} className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <ShoppingListRow
+            namn={shoppingItem.name}
+            hemmaText={hemmaText}
+            checked={shoppingItem.done}
+            storeMode={storeMode}
+            onToggle={() => void runAction(() => toggleDone(shoppingItem.id))}
+          />
+        </div>
+        <Button
+          variant="icon"
+          className="sk-btn--soft"
+          aria-label={`Ta bort ${shoppingItem.name}`}
+          onClick={() => void runAction(() => removeItem(shoppingItem.id))}
+        >
+          <Trash weight="bold" aria-hidden="true" />
+        </Button>
+      </li>
+    );
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,6 +177,20 @@ export function ShoppingPage() {
         )}
       </div>
 
+      {storeMode && (
+        <div>
+          <div className="sk-input">
+            <input
+              aria-label="Sök i hemmalagret"
+              placeholder="Har jag…?"
+              value={pantryQuery}
+              onChange={(event) => setPantryQuery(event.target.value)}
+            />
+          </div>
+          {!itemsLoading && pantryQuery.trim() && <p className="sk-small">{searchResult}</p>}
+        </div>
+      )}
+
       {doneCount > 0 && householdId && !loading && !itemsLoading && (
         <PutAwayPanel
           householdId={householdId}
@@ -110,42 +205,47 @@ export function ShoppingPage() {
         />
       )}
 
+      {!loading && !itemsLoading && restockSuggestions.length > 0 && (
+        <section>
+          <h2 className="text-base font-semibold">Slut hemma – lägg till?</h2>
+          <div className="flex flex-wrap gap-2">
+            {restockSuggestions.map((item) => (
+              <button
+                key={`${item.id}-${item.name}`}
+                type="button"
+                className="sk-quick-chip"
+                onClick={() => void runAction(() => addShoppingItem(item.name))}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {loading || itemsLoading ? (
         <p className="sk-small">Hämtar inköpslistan…</p>
       ) : shoppingItems.length ? (
-        <ul className="flex list-none flex-col gap-3 p-0">
-          {shoppingItems.map((shoppingItem) => {
-            const match = matchPantry(shoppingItem.name, items, staples);
-            let hemmaText = 'inte hemma';
-            if (match?.type === 'staple') {
-              hemmaText = 'Alltid hemma';
-            } else if (match?.type === 'item') {
-              const place = places.find(({ id }) => id === match.item.place_id);
-              hemmaText = `${place?.name ?? 'Lager'} · ${quantityLeft(match.item)}`;
-            }
-            return (
-              <li key={shoppingItem.id} className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <ShoppingListRow
-                    namn={shoppingItem.name}
-                    hemmaText={hemmaText}
-                    checked={shoppingItem.done}
-                    storeMode={storeMode}
-                    onToggle={() => void runAction(() => toggleDone(shoppingItem.id))}
-                  />
-                </div>
-                <Button
-                  variant="icon"
-                  className="sk-btn--soft"
-                  aria-label={`Ta bort ${shoppingItem.name}`}
-                  onClick={() => void runAction(() => removeItem(shoppingItem.id))}
-                >
-                  <Trash weight="bold" aria-hidden="true" />
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+        storeMode ? (
+          <div className="flex flex-col gap-4">
+            {storeCategoryOrder.map((category) => {
+              const rows = shoppingRows.filter((row) => row.category === category);
+              if (!rows.length) return null;
+              return (
+                <section key={category}>
+                  <h2 className="text-base font-semibold">{storeCategoryLabels[category]}</h2>
+                  <ul className="flex list-none flex-col gap-3 p-0">
+                    {rows.map(renderShoppingRow)}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {shoppingRows.map(renderShoppingRow)}
+          </ul>
+        )
       ) : (
         <EmptyMessage>Inköpslistan är tom. Lägg till varor du behöver handla.</EmptyMessage>
       )}

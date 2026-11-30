@@ -48,6 +48,28 @@ function namesMatch(shoppingName: string, pantryName: string): boolean {
   return matchScore(shoppingName, pantryName) !== null;
 }
 
+function normalizedName(name: string): string {
+  // Use the same token normalization as matching so spelling and punctuation variants deduplicate.
+  return words(name).join(' ');
+}
+
+export function suggestRestock(items: Item[], staples: Staple[], shoppingNames: string[]): Item[] {
+  const knownNames = [...staples.map(({ name }) => name), ...shoppingNames];
+  const seen = new Set<string>();
+  return items
+    .filter((item) => !isAvailable(item))
+    .filter((item) => !knownNames.some((name) => namesMatch(item.name, name)))
+    // Finns samma sak kvar i en annan vara (t.ex. ett öppnat paket) är den inte slut.
+    .filter((item) => !items.some((other) => isAvailable(other) && namesMatch(item.name, other.name)))
+    .filter((item) => {
+      const normalized = normalizedName(item.name);
+      if (!normalized || seen.has(normalized)) return false;
+      seen.add(normalized);
+      return true;
+    })
+    .sort((left, right) => left.name.localeCompare(right.name, 'sv'));
+}
+
 export function matchPantry(
   shoppingName: string,
   items: Item[],
