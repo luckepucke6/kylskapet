@@ -16,6 +16,8 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 - Näringsvärden från Open Food Facts sparas på varan (migration 0007, körd) med omdöme Bra/Okej/Mindre bra och skäl, regelbaserat – `nutrition.ts`, `NutritionPanel.tsx`
 - Testat: tsc, 58 vitest-tester, build, Hem på 375 px, receptavdrag i appen
 
+- Receptkategorier, portioner och max antal saknade varor (Edge Function `recipes` v3 deployad, 9 Deno-tester, ej provkörd mot Claude i webbläsaren)
+
 ## 🔄 Pågår
 - Inget just nu
 
@@ -23,7 +25,7 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
 3. Commit av skanner-ändringarna (när Lucas säger till)
-4. Receptkategorier, filter, portioner, egna recept
+4. Egna recept (länk/foto/manuellt) och favoriter
 
 ## ⚠️ Öppna frågor
 - Lucas sätter själv en kostnadsgräns hos Anthropic

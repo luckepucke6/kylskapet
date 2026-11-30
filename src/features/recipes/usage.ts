@@ -9,6 +9,8 @@ export interface RecipeUse {
 export interface Recipe {
   title: string;
   minutes: number;
+  category: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'lunchbox';
+  portions: number;
   uses: RecipeUse[];
   missing: string[];
   steps: string[];

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, CookingPot, ShoppingCart } from '@phosphor-icons/react';
+import { BookOpen, CookingPot, Minus, Plus, ShoppingCart } from '@phosphor-icons/react';
 import { Button } from '../../components/Button';
 import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
@@ -8,14 +8,37 @@ import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/compone
 import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { useShoppingItems } from '../shopping/hooks';
-import { cookRecipe, fetchRecipes } from './api';
+import { cookRecipe, fetchRecipes, type RecipeCategory } from './api';
 import type { Recipe } from './usage';
+
+const recipeCategoryLabels: Record<RecipeCategory, string> = {
+  breakfast: 'Frukost',
+  lunch: 'Lunch',
+  dinner: 'Middag',
+  snack: 'Mellanmål',
+  lunchbox: 'Matlådor',
+};
+
+const recipeCategoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
+  { value: 'any', label: 'Alla' },
+  { value: 'breakfast', label: 'Frukost' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Middag' },
+  { value: 'snack', label: 'Mellanmål' },
+  { value: 'lunchbox', label: 'Matlådor' },
+];
 
 function isRecipe(value: unknown): value is Recipe {
   if (!value || typeof value !== 'object') return false;
   const recipe = value as Partial<Recipe>;
   return typeof recipe.title === 'string'
     && typeof recipe.minutes === 'number'
+    && (recipe.category === 'breakfast'
+      || recipe.category === 'lunch'
+      || recipe.category === 'dinner'
+      || recipe.category === 'snack'
+      || recipe.category === 'lunchbox')
+    && typeof recipe.portions === 'number'
     && Array.isArray(recipe.uses)
     && Array.isArray(recipe.missing)
     && Array.isArray(recipe.steps)
@@ -94,7 +117,10 @@ function RecipeCard({
     <article className="sk-card flex flex-col gap-4">
       <header className="flex items-start justify-between gap-3">
         <h2 className="sk-title-2">{recipe.title}</h2>
-        <span className="sk-pill shrink-0">{recipe.minutes} min</span>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className="sk-small">{recipeCategoryLabels[recipe.category]} · {recipe.portions} portioner</span>
+          <span className="sk-pill shrink-0">{recipe.minutes} min</span>
+        </div>
       </header>
 
       <section aria-label="Varor som används" className="flex flex-col gap-2">
@@ -186,6 +212,9 @@ export function RecipesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
+  const [portions, setPortions] = useState(2);
+  const [maxMissing, setMaxMissing] = useState(2);
   const storageKey = session?.user.id && householdId
     ? `skafferi-recipes:${session.user.id}:${householdId}`
     : null;
@@ -214,7 +243,7 @@ export function RecipesPage() {
     setLoading(true);
     setError(null);
     try {
-      const fetched = await fetchRecipes();
+      const fetched = await fetchRecipes({ category, portions, maxMissing });
       setRecipes((current) => fetched.map((recipe) => (
         current.some((saved) => saved.title === recipe.title && saved.cooked)
           ? { ...recipe, cooked: true }
@@ -232,6 +261,62 @@ export function RecipesPage() {
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
+      <section aria-label="Receptfilter" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <p className="m-0 font-bold">Kategori</p>
+          <div className="flex flex-wrap gap-2">
+            {recipeCategoryOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="sk-quick-chip"
+                aria-pressed={category === option.value}
+                onClick={() => setCategory(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 font-bold">Portioner</p>
+          <Button
+            variant="icon"
+            aria-label="Färre portioner"
+            disabled={portions <= 1}
+            onClick={() => setPortions((current) => Math.max(1, current - 1))}
+          >
+            <Minus weight="bold" aria-hidden="true" />
+          </Button>
+          <span aria-live="polite">{portions} portioner</span>
+          <Button
+            variant="icon"
+            aria-label="Fler portioner"
+            disabled={portions >= 12}
+            onClick={() => setPortions((current) => Math.min(12, current + 1))}
+          >
+            <Plus weight="bold" aria-hidden="true" />
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="m-0 font-bold">Saknade varor, högst:</p>
+          <div className="flex flex-wrap gap-2">
+            {[0, 1, 2, 3].map((count) => (
+              <button
+                key={count}
+                type="button"
+                className="sk-quick-chip"
+                aria-pressed={maxMissing === count}
+                onClick={() => setMaxMissing(count)}
+              >
+                {count}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
       <Button variant="large" onClick={() => void loadRecipes()} disabled={loading}>
         <BookOpen weight="bold" aria-hidden="true" />
         {loading ? 'Hämtar recept…' : 'Vad kan jag laga?'}

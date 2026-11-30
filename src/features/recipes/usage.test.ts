@@ -62,6 +62,8 @@ const items: Item[] = [
 const recipe: Recipe = {
   title: 'Pannkakor',
   minutes: 20,
+  category: 'dinner',
+  portions: 2,
   uses: [
     { item_id: 'level-item', name: 'Mjölk', amount_note: 'En skvätt' },
     { item_id: 'count-item', name: 'Ägg', amount_note: '2 st' },

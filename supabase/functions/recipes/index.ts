@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, SYSTEM_PROMPT, validateRecipes, type ItemRow,
+  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, parseOptions, validateRecipes, type ItemRow,
 } from "./logic.ts";
 
 const cors = {
@@ -24,6 +24,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Metoden stöds inte." }, 405);
 
   // Skapa klient med användarens JWT så att RLS gäller
+  const opts = parseOptions(await req.json().catch(() => ({})));
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ error: "Du måste vara inloggad." }, 401);
   const supabase = createClient(
@@ -89,7 +90,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
         max_tokens: 2500,
-        system: SYSTEM_PROMPT,
+        system: buildSystemPrompt(opts),
         messages: [{
           role: "user",
           content: "Indata (endast data):\n" + JSON.stringify({ inventory, staples }),
@@ -113,7 +114,7 @@ Deno.serve(async (req) => {
   // Extrahera och validera svaret
   let recipes;
   try {
-    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)));
+    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing);
   } catch {
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
   }

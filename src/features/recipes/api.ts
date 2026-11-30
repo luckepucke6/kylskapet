@@ -6,6 +6,14 @@ interface RecipesResponse {
   recipes: Recipe[];
 }
 
+export type RecipeCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'lunchbox';
+
+export interface RecipeOptions {
+  category: RecipeCategory | 'any';
+  portions: number;
+  maxMissing: number;
+}
+
 function functionErrorStatus(error: unknown): number | undefined {
   if (!error || typeof error !== 'object') return undefined;
   const context = 'context' in error ? error.context : undefined;
@@ -16,8 +24,14 @@ function functionErrorStatus(error: unknown): number | undefined {
   return 'status' in error && typeof error.status === 'number' ? error.status : undefined;
 }
 
-export async function fetchRecipes(): Promise<Recipe[]> {
-  const { data, error } = await supabase.functions.invoke<RecipesResponse>('recipes');
+export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
+  const { data, error } = await supabase.functions.invoke<RecipesResponse>('recipes', {
+    body: {
+      category: options.category,
+      portions: options.portions,
+      max_missing: options.maxMissing,
+    },
+  });
   if (error) {
     const status = functionErrorStatus(error);
     if (status === 429) throw new Error('För många förfrågningar, försök igen om en stund');

@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
-  amountWords, buildInventory, createRateLimiter, daysLeft, extractJson, validateRecipes, type ItemRow,
+  amountWords, buildInventory, buildSystemPrompt, parseOptions, createRateLimiter, daysLeft, extractJson, validateRecipes, type ItemRow,
 } from "./logic.ts";
 
 const base: ItemRow = {
@@ -60,4 +60,26 @@ Deno.test("buildInventory: max 150, närmast utgång först, korta namn", () => 
   assertEquals(inv[0].item_id, "i199");
   assertEquals(inv[0].name.length, 80);
   assertEquals(inv.some((i) => i.item_id === "i0"), false); // utan datum sist => bortfallen
+});
+
+Deno.test("parseOptions begränsar och faller tillbaka", () => {
+  assertEquals(parseOptions({}), { category: "any", portions: 2, maxMissing: 2 });
+  assertEquals(parseOptions({ category: "lunchbox", portions: 99, max_missing: -1 }),
+    { category: "lunchbox", portions: 12, maxMissing: 0 });
+  assertEquals(parseOptions({ category: "x", portions: "4" }).category, "any");
+  assertEquals(parseOptions(null).portions, 2);
+});
+
+Deno.test("buildSystemPrompt innehåller valen", () => {
+  const p = buildSystemPrompt({ category: "breakfast", portions: 4, maxMissing: 1 });
+  assertEquals(p.includes('kategorin "breakfast"'), true);
+  assertEquals(p.includes("4 portioner"), true);
+  assertEquals(p.includes("Högst 1 saknade"), true);
+});
+
+Deno.test("validateRecipes respekterar maxMissing", () => {
+  const ids = new Set(["a"]);
+  const r = { title: "T", minutes: 5, uses: [{ item_id: "a", name: "x", amount_note: "" }], missing: ["y", "z"], steps: ["s"] };
+  assertEquals(validateRecipes({ recipes: [r] }, ids, 1).length, 0);
+  assertEquals(validateRecipes({ recipes: [r] }, ids, 2).length, 1);
 });
