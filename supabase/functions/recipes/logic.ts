@@ -57,8 +57,8 @@ export function buildInventory(items: ItemRow[], now: Date = new Date()) {
     .slice(0, MAX_INVENTORY);
 }
 
-export const SYSTEM_PROMPT = `Du är en hjälpsam svensk matlagningsassistent.
-Föreslå exakt 3 recept utifrån hushållets lager.
+export const systemPromptFor = (count: number) => `Du är en hjälpsam svensk matlagningsassistent.
+Föreslå exakt ${count} recept utifrån hushållets lager.
 Regler:
 - Prioritera varor som går ut inom 3 dagar eller redan har gått ut (days_left <= 3).
 - Grundvaror (staples) antas alltid finnas hemma och räknas inte som saknade.
@@ -68,19 +68,26 @@ Regler:
 - Svara ENBART med JSON, utan förklaringar och utan kodblock, enligt detta schema:
 {"recipes":[{"title":string,"category":"breakfast"|"lunch"|"dinner"|"snack"|"lunchbox","portions":number,"minutes":number,"uses":[{"item_id":string,"name":string,"amount_note":string}],"missing":[string],"steps":[string]}]}
 Skriv allt innehåll på svenska.`;
+// Standardprompten (3 recept), oförändrad mot tidigare
+export const SYSTEM_PROMPT = systemPromptFor(3);
 
 // Zod-schema för ett recept
-export const CATEGORIES = ["breakfast", "lunch", "dinner", "snack", "lunchbox"] as const;
+export const CATEGORIES = ["breakfast", "lunch", "dinner", "snack", "lunchbox", "dessert"] as const;
 export type RecipeCategory = typeof CATEGORIES[number];
 const CATEGORY_NAMES: Record<RecipeCategory, string> = {
-  breakfast: "frukost", lunch: "lunch", dinner: "middag", snack: "mellanmål", lunchbox: "matlådor",
+  breakfast: "frukost", lunch: "lunch", dinner: "middag", snack: "mellanmål", lunchbox: "matlådor", dessert: "efterrätt",
 };
 
 export interface RecipeOptions {
   category: RecipeCategory | "any";
   portions: number;
   maxMissing: number;
+  count: number;
+  healthLevel: HealthLevel;
 }
+
+export const HEALTH_LEVELS = ["any", "healthy", "balanced", "indulgent"] as const;
+export type HealthLevel = typeof HEALTH_LEVELS[number];
 
 // Tolkar och begränsar klientens val; ogiltigt faller tillbaka på standard
 export function parseOptions(raw: unknown): RecipeOptions {
@@ -89,18 +96,30 @@ export function parseOptions(raw: unknown): RecipeOptions {
     ? o.category as RecipeCategory : "any";
   const clamp = (v: unknown, min: number, max: number, def: number) =>
     typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : def;
-  return { category, portions: clamp(o.portions, 1, 12, 2), maxMissing: clamp(o.max_missing, 0, 3, 2) };
+  const healthLevel = (HEALTH_LEVELS as readonly unknown[]).includes(o.health_level)
+    ? o.health_level as HealthLevel : "any";
+  return {
+    category, portions: clamp(o.portions, 1, 12, 2), maxMissing: clamp(o.max_missing, 0, 3, 2),
+    count: clamp(o.count, 1, 6, 3), healthLevel,
+  };
 }
 
 export function buildSystemPrompt(opts: RecipeOptions): string {
   const cat = opts.category === "any"
     ? "Välj passande kategori för varje recept."
     : `Alla recept ska vara i kategorin "${opts.category}" (${CATEGORY_NAMES[opts.category]}).`;
-  return `${SYSTEM_PROMPT}
+  const healthTexts: Record<string, string> = {
+    healthy: "Receptens nyttighet: välj nyttiga recept (mycket grönsaker, fullkorn, magert, lite socker och fett).",
+    balanced: "Receptens nyttighet: välj balanserade recept med rimlig mix av näring.",
+    indulgent: "Receptens nyttighet: välj gärna goda, njutningsfulla recept.",
+  };
+  const health = opts.healthLevel !== "any" && healthTexts[opts.healthLevel]
+    ? `\n- ${healthTexts[opts.healthLevel]} Sätt "health": "${opts.healthLevel}" i varje recept.` : "";
+  return `${systemPromptFor(opts.count ?? 3)}
 Val från användaren:
 - ${cat}
 - Alla recept ska vara för ${opts.portions} portioner; ange mängder därefter och sätt "portions": ${opts.portions}.
-- Högst ${opts.maxMissing} saknade varor per recept.`;
+- Högst ${opts.maxMissing} saknade varor per recept.${health}`;
 }
 
 export const recipeSchema = z.object({
@@ -115,6 +134,7 @@ export const recipeSchema = z.object({
   })).max(40),
   missing: z.array(z.string().max(200)),
   steps: z.array(z.string().max(1000)).min(1).max(30),
+  health: z.enum(["healthy", "balanced", "indulgent"]).optional(),
 });
 export type Recipe = z.infer<typeof recipeSchema>;
 
@@ -133,7 +153,7 @@ export function extractJson(text: string): unknown {
 }
 
 // Validerar och filtrerar recept: okända item_id eller missing > 3 kastas
-export function validateRecipes(raw: unknown, validIds: Set<string>, maxMissing = 3): Recipe[] {
+export function validateRecipes(raw: unknown, validIds: Set<string>, maxMissing = 3, count = 3): Recipe[] {
   const list = Array.isArray(raw)
     ? raw
     : (raw as { recipes?: unknown })?.recipes;
@@ -145,7 +165,7 @@ export function validateRecipes(raw: unknown, validIds: Set<string>, maxMissing 
     if (p.data.missing.length > maxMissing) continue;
     if (!p.data.uses.every((u) => validIds.has(u.item_id))) continue;
     out.push(p.data);
-    if (out.length === 3) break;
+    if (out.length >= count) break;
   }
   return out;
 }

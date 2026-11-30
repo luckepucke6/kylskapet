@@ -14,6 +14,7 @@ const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
   { value: 'dinner', label: 'Middag' },
   { value: 'snack', label: 'Mellanmål' },
   { value: 'lunchbox', label: 'Matlådor' },
+  { value: 'dessert', label: 'Efterrätt' },
 ];
 
 export function SavedRecipesPage() {

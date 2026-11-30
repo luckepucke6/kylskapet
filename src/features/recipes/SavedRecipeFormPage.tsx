@@ -13,6 +13,7 @@ const categories: { value: RecipeCategory; label: string }[] = [
   { value: 'dinner', label: 'Middag' },
   { value: 'snack', label: 'Mellanmål' },
   { value: 'lunchbox', label: 'Matlådor' },
+  { value: 'dessert', label: 'Efterrätt' },
 ];
 
 function parseLines(value: string): string[] {

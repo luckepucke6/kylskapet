@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
   // Extrahera och validera svaret
   let recipes;
   try {
-    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing);
+    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count);
   } catch {
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
   }

@@ -6,12 +6,15 @@ interface RecipesResponse {
   recipes: Recipe[];
 }
 
-export type RecipeCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'lunchbox';
+export type RecipeCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'lunchbox' | 'dessert';
+export type HealthLevel = 'any' | 'healthy' | 'balanced' | 'indulgent';
 
 export interface RecipeOptions {
   category: RecipeCategory | 'any';
   portions: number;
   maxMissing: number;
+  count: number;
+  healthLevel: HealthLevel;
 }
 
 function functionErrorStatus(error: unknown): number | undefined {
@@ -30,6 +33,8 @@ export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
       category: options.category,
       portions: options.portions,
       max_missing: options.maxMissing,
+      count: options.count,
+      health_level: options.healthLevel,
     },
   });
   if (error) {
