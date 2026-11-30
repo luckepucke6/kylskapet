@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
-import { addSavedRecipe, updateSavedRecipe } from './saved';
-import type { RecipeCategory } from './saved';
+import { addSavedRecipe, importRecipe, updateSavedRecipe } from './saved';
+import type { ImportedRecipe, RecipeCategory, SavedRecipeSource } from './saved';
 import { useSavedRecipes } from './useSavedRecipes';
 
 const categories: { value: RecipeCategory; label: string }[] = [
@@ -36,6 +36,12 @@ export function SavedRecipeFormPage() {
   const [favorite, setFavorite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Import från länk eller bild (bara nytt recept).
+  const [importUrl, setImportUrl] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState(false);
+  const [newSource, setNewSource] = useState<SavedRecipeSource>('manual');
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!id || !recipe || initializedId === id) return;
@@ -49,6 +55,47 @@ export function SavedRecipeFormPage() {
     setFavorite(recipe.favorite);
     setInitializedId(id);
   }, [id, initializedId, recipe]);
+
+  // Fyller i formuläret med ett importerat recept.
+  function applyImported(recipe: ImportedRecipe) {
+    setTitle(recipe.title);
+    setCategory(recipe.category);
+    setPortions(String(recipe.portions));
+    setMinutes(String(recipe.minutes));
+    setIngredients(recipe.ingredients.join('\n'));
+    setSteps(recipe.steps.join('\n'));
+    setImported(true);
+  }
+
+  // Kör importen, visar fel i felrutan och fyller i fälten vid lyckat svar.
+  async function runImport(input: { url: string } | { file: File }) {
+    setImporting(true);
+    setError(null);
+    setImported(false);
+    try {
+      const result = await importRecipe(input);
+      applyImported(result);
+      if ('url' in input) {
+        setSourceUrl(input.url);
+        setNewSource('link');
+      } else {
+        setNewSource('photo');
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Kunde inte läsa receptet.');
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function importFromUrl() {
+    const url = importUrl.trim();
+    if (!/^https?:\/\//i.test(url)) {
+      setError('Länken måste börja med http:// eller https://.');
+      return;
+    }
+    void runImport({ url });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,7 +150,7 @@ export function SavedRecipeFormPage() {
       if (id && recipe) {
         await updateSavedRecipe(id, { ...fields, source: recipe.source });
       } else {
-        await addSavedRecipe({ ...fields, household_id: householdId, source: 'manual' });
+        await addSavedRecipe({ ...fields, household_id: householdId, source: newSource });
       }
       navigate('/recept/sparade');
     } catch (reason) {
@@ -132,6 +179,42 @@ export function SavedRecipeFormPage() {
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
+      {!id && (
+        <section className="mb-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+          <h2 className="font-bold">Importera recept</h2>
+          <input
+            type="url"
+            value={importUrl}
+            onChange={(event) => setImportUrl(event.target.value)}
+            placeholder="https://"
+            aria-label="Receptlänk"
+            disabled={importing}
+            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" disabled={importing || busy || !importUrl.trim()} onClick={importFromUrl}>
+              Hämta från länk
+            </Button>
+            <Button variant="secondary" disabled={importing || busy} onClick={() => fileInput.current?.click()}>
+              Fota eller välj bild
+            </Button>
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void runImport({ file });
+            }}
+          />
+          {importing && <p className="sk-small">Läser receptet…</p>}
+          {imported && !importing && <p className="sk-small">Kontrollera uppgifterna innan du sparar.</p>}
+        </section>
+      )}
       <form className="flex flex-col gap-5" onSubmit={(event) => void submit(event)}>
         <label className="flex flex-col gap-2 font-bold">
           Titel
