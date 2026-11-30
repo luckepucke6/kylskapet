@@ -17,6 +17,7 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 - Testat: tsc, 58 vitest-tester, build, Hem på 375 px, receptavdrag i appen
 
 - Receptkategorier, portioner och max antal saknade varor (Edge Function `recipes` v3 deployad, 9 Deno-tester, ej provkörd mot Claude i webbläsaren)
+- Egna recept och favoriter: tabell `saved_recipes` (migration 0008, körd), sidorna Mina recept och receptformulär, "Spara som favorit" på AI-recept – `src/features/recipes/saved*.ts*`. Ej provkörd i webbläsaren.
 
 ## 🔄 Pågår
 - Inget just nu
@@ -25,7 +26,7 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
 3. Commit av skanner-ändringarna (när Lucas säger till)
-4. Egna recept (länk/foto/manuellt) och favoriter
+4. Egna recept: import från länk/foto via Edge Function (manuella recept och favoriter är klara)
 
 ## ⚠️ Öppna frågor
 - Lucas sätter själv en kostnadsgräns hos Anthropic

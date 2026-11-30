@@ -1,0 +1,168 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '../../components/Button';
+import { useHousehold } from '../auth/useHousehold';
+import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { updateSavedRecipe, deleteSavedRecipe } from './saved';
+import type { SavedRecipe, RecipeCategory } from './saved';
+import { useSavedRecipes } from './useSavedRecipes';
+
+const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
+  { value: 'any', label: 'Alla' },
+  { value: 'breakfast', label: 'Frukost' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Middag' },
+  { value: 'snack', label: 'Mellanmål' },
+  { value: 'lunchbox', label: 'Matlådor' },
+];
+
+export function SavedRecipesPage() {
+  const navigate = useNavigate();
+  const { householdId, error: householdError } = useHousehold();
+  const { recipes, loading, error, reload } = useSavedRecipes(householdId);
+  const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
+  const [query, setQuery] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const filteredRecipes = useMemo(() => recipes
+    .filter((recipe) => category === 'any' || recipe.category === category)
+    .filter((recipe) => recipe.title.toLocaleLowerCase('sv').includes(query.trim().toLocaleLowerCase('sv')))
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title, 'sv')), [
+    category,
+    query,
+    recipes,
+  ]);
+
+  async function runAction(recipe: SavedRecipe, action: () => Promise<void>) {
+    setBusyId(recipe.id);
+    setActionError(null);
+    try {
+      await action();
+      await reload();
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Åtgärden kunde inte genomföras.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function remove(recipe: SavedRecipe) {
+    if (!window.confirm(`Ta bort receptet "${recipe.title}"?`)) return;
+    void runAction(recipe, () => deleteSavedRecipe(recipe.id));
+  }
+
+  return (
+    <InventoryFrame title="Mina recept" active="recipe">
+      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
+
+      <Button variant="large" onClick={() => navigate('/recept/nytt')}>
+        Nytt recept
+      </Button>
+
+      <section aria-label="Filtrera recept" className="flex flex-col gap-3">
+        <label className="flex flex-col gap-2 font-bold">
+          Sök recept
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Sök på titel"
+            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+          />
+        </label>
+        <div className="flex flex-col gap-2">
+          <p className="m-0 font-bold">Kategori</p>
+          <div className="flex flex-wrap gap-2">
+            {categoryOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="sk-quick-chip"
+                aria-pressed={category === option.value}
+                onClick={() => setCategory(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {loading ? (
+        <p role="status" className="sk-small">Hämtar dina recept…</p>
+      ) : filteredRecipes.length ? (
+        <div className="flex flex-col gap-4">
+          {filteredRecipes.map((recipe) => (
+            <article key={recipe.id} className="sk-card flex flex-col gap-3">
+              <header className="flex items-start justify-between gap-3">
+                <h2 className="sk-title-2">{recipe.title}</h2>
+                <Button
+                  variant="icon"
+                  className="sk-btn--soft min-h-11 min-w-11"
+                  aria-label={recipe.favorite ? `Ta bort ${recipe.title} från favoriter` : `Lägg ${recipe.title} till favoriter`}
+                  aria-pressed={recipe.favorite}
+                  disabled={busyId === recipe.id}
+                  onClick={() => void runAction(recipe, async () => {
+                    await updateSavedRecipe(recipe.id, { favorite: !recipe.favorite });
+                  })}
+                >
+                  {recipe.favorite ? '★' : '☆'}
+                </Button>
+              </header>
+              <p className="sk-small m-0">
+                {categoryOptions.find(({ value }) => value === recipe.category)?.label}
+                {' · '}{recipe.portions} portioner · {recipe.minutes} min
+              </p>
+              <details className="rounded-lg bg-surface-muted p-4">
+                <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa recept</summary>
+                <div className="flex flex-col gap-4 pt-3">
+                  <section>
+                    <h3 className="sk-title-3">Ingredienser</h3>
+                    {recipe.ingredients.length ? (
+                      <ul className="flex list-disc flex-col gap-2 pl-5">
+                        {recipe.ingredients.map((ingredient, index) => <li key={`${index}-${ingredient}`}>{ingredient}</li>)}
+                      </ul>
+                    ) : <p className="sk-small">Inga ingredienser angivna.</p>}
+                  </section>
+                  <section>
+                    <h3 className="sk-title-3">Steg</h3>
+                    {recipe.steps.length ? (
+                      <ol className="flex list-decimal flex-col gap-2 pl-5">
+                        {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+                      </ol>
+                    ) : <p className="sk-small">Inga steg angivna.</p>}
+                  </section>
+                  {recipe.source_url && (
+                    <a
+                      className="min-h-11 self-start py-2 font-bold text-ink underline"
+                      href={recipe.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Öppna källänk
+                    </a>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    <Button variant="secondary" onClick={() => navigate(`/recept/${recipe.id}/redigera`)}>
+                      Redigera
+                    </Button>
+                    <Button variant="secondary" disabled={busyId === recipe.id} onClick={() => remove(recipe)}>
+                      Ta bort
+                    </Button>
+                  </div>
+                </div>
+              </details>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <EmptyMessage>
+          {recipes.length ? 'Inga recept matchar sökningen och filtren.' : 'Du har inte sparat några recept ännu.'}
+        </EmptyMessage>
+      )}
+    </InventoryFrame>
+  );
+}

@@ -8,6 +8,8 @@ import { ItemFormPage } from './features/inventory/pages/ItemFormPage';
 import { PlacePage } from './features/inventory/pages/PlacePage';
 import { StaplesPage } from './features/inventory/pages/StaplesPage';
 import { RecipesPage } from './features/recipes/RecipesPage';
+import { SavedRecipeFormPage } from './features/recipes/SavedRecipeFormPage';
+import { SavedRecipesPage } from './features/recipes/SavedRecipesPage';
 import { ShoppingPage } from './features/shopping/ShoppingPage';
 import { Gallery } from './routes/Gallery';
 
@@ -27,6 +29,9 @@ export function App() {
             <Route path="/hushall" element={<HouseholdPage />} />
             <Route path="/lista" element={<ShoppingPage />} />
             <Route path="/recept" element={<RecipesPage />} />
+            <Route path="/recept/sparade" element={<SavedRecipesPage />} />
+            <Route path="/recept/nytt" element={<SavedRecipeFormPage />} />
+            <Route path="/recept/:id/redigera" element={<SavedRecipeFormPage />} />
           </Route>
           <Route path="*" element={<RequireAuth><Navigate to="/" replace /></RequireAuth>} />
         </Routes>

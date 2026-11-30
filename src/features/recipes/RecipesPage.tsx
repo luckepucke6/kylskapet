@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, CookingPot, Minus, Plus, ShoppingCart } from '@phosphor-icons/react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
@@ -9,6 +10,7 @@ import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { useShoppingItems } from '../shopping/hooks';
 import { cookRecipe, fetchRecipes, type RecipeCategory } from './api';
+import { addSavedRecipe, recipeToSaved } from './saved';
 import type { Recipe } from './usage';
 
 const recipeCategoryLabels: Record<RecipeCategory, string> = {
@@ -61,6 +63,7 @@ function RecipeCard({
   items,
   refreshItems,
   addMissingFromRecipe,
+  onSaveFavorite,
   onCooked,
   itemsLoading,
 }: {
@@ -68,6 +71,7 @@ function RecipeCard({
   items: Item[];
   refreshItems: () => Promise<void>;
   addMissingFromRecipe: (names: string[], title: string) => Promise<void>;
+  onSaveFavorite: (recipe: Recipe) => Promise<void>;
   onCooked: () => void;
   itemsLoading: boolean;
 }) {
@@ -76,6 +80,8 @@ function RecipeCard({
   const [addingMissing, setAddingMissing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [shoppingMessage, setShoppingMessage] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const itemById = new Map(items.map((item) => [item.id, item]));
   const affectedNames = Array.from(new Set(
     recipe.uses
@@ -110,6 +116,19 @@ function RecipeCard({
       setActionError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
     } finally {
       setCooking(false);
+    }
+  }
+
+  async function saveFavorite() {
+    setActionError(null);
+    setSaving(true);
+    try {
+      await onSaveFavorite(recipe);
+      setSaved(true);
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Kunde inte spara receptet.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -160,6 +179,10 @@ function RecipeCard({
 
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
       {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
+
+      <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
+        {saved ? 'Sparad ✓' : saving ? 'Sparar…' : 'Spara som favorit'}
+      </Button>
 
       <details className="rounded-lg bg-surface-muted p-4">
         <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa steg</summary>
@@ -256,8 +279,14 @@ export function RecipesPage() {
     }
   }
 
+  async function saveFavorite(recipe: Recipe) {
+    if (!householdId) throw new Error('Hushållet kunde inte hämtas.');
+    await addSavedRecipe(recipeToSaved(recipe, householdId));
+  }
+
   return (
     <InventoryFrame title="Recept" active="recipe">
+      <Link className="sk-btn sk-btn--soft min-h-11 self-start" to="/recept/sparade">Mina recept</Link>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
@@ -335,6 +364,7 @@ export function RecipesPage() {
               items={items}
               refreshItems={refresh}
               addMissingFromRecipe={addMissingFromRecipe}
+              onSaveFavorite={saveFavorite}
               onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
                 candidateIndex === index ? { ...candidate, cooked: true } : candidate
               )))}
