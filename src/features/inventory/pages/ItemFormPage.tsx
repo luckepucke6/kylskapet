@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BarcodeScanner } from '../../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../../components/Button';
+import { lookupBarcode, normalizeBarcode } from '../openfoodfacts';
 import { LevelIndicator } from '../../../components/LevelIndicator';
 import { useHousehold } from '../../auth/useHousehold';
 import { addItem, deleteItem, updateItem } from '../api';
@@ -38,6 +40,10 @@ export function ItemFormPage() {
   const [unit, setUnit] = useState<'g' | 'ml'>('g');
   const [expiresOn, setExpiresOn] = useState('');
   const [barcode, setBarcode] = useState('');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupMessage, setLookupMessage] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +60,7 @@ export function ItemFormPage() {
       setUnit(item.unit ?? 'g');
       setExpiresOn(item.expires_on ?? '');
       setBarcode(item.barcode ?? '');
+      setImageUrl(item.image_url ?? null);
       setInitialized(true);
     } else if (!id && !placeId && places.length) {
       setPlaceId(places[0].id);
@@ -79,6 +86,7 @@ export function ItemFormPage() {
       unit: qtyType === 'weight' ? unit : null,
       expires_on: expiresOn || null,
       barcode: barcode.trim() || null,
+      image_url: imageUrl,
     };
     try {
       if (id) await updateItem(id, input);
@@ -90,6 +98,38 @@ export function ItemFormPage() {
       setBusy(false);
     }
   }
+
+  async function lookup(raw: string) {
+    setBarcode(raw.trim());
+    setLookupMessage(null);
+    if (!normalizeBarcode(raw)) {
+      setLookupMessage('Streckkoden ska vara 8–14 siffror.');
+      return;
+    }
+    setLookupBusy(true);
+    try {
+      const product = await lookupBarcode(raw);
+      if (!product) {
+        setLookupMessage('Produkten hittades inte. Fyll i uppgifterna själv.');
+        return;
+      }
+      setBarcode(product.barcode);
+      setName(product.name);
+      setCategory(product.category);
+      setImageUrl(product.imageUrl);
+      setLookupMessage(`Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}`);
+    } catch (reason) {
+      setLookupMessage(reason instanceof Error ? reason.message : 'Uppslaget misslyckades.');
+    } finally {
+      setLookupBusy(false);
+    }
+  }
+
+  const handleDetected = useCallback((code: string) => {
+    setScanning(false);
+    void lookup(code);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function remove() {
     if (!id || !window.confirm(`Ta bort ${item?.name ?? 'varan'}?`)) return;
@@ -119,6 +159,7 @@ export function ItemFormPage() {
 
   return (
     <InventoryFrame title={id ? 'Redigera vara' : 'Ny vara'} active="pantry">
+      {scanning && <BarcodeScanner onDetected={handleDetected} onClose={() => setScanning(false)} />}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <form className="flex flex-col gap-5" onSubmit={(event) => void submit(event)}>
@@ -227,9 +268,20 @@ export function ItemFormPage() {
           <input
             value={barcode}
             onChange={(event) => setBarcode(event.target.value)}
+            inputMode="numeric"
             className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
+        <div className="flex gap-3">
+          <Button variant="secondary" disabled={lookupBusy} onClick={() => setScanning(true)}>
+            Skanna streckkod
+          </Button>
+          <Button variant="secondary" disabled={lookupBusy || !barcode.trim()} onClick={() => void lookup(barcode)}>
+            {lookupBusy ? 'Söker…' : 'Slå upp'}
+          </Button>
+        </div>
+        {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
+        {imageUrl && <img src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />}
         <Button type="submit" variant="large" disabled={busy || placesLoading || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}
         </Button>

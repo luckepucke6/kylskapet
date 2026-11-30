@@ -58,6 +58,7 @@ export interface ItemInput {
   unit: 'g' | 'ml' | null;
   expires_on: string | null;
   barcode: string | null;
+  image_url?: string | null;
 }
 
 export type ItemUpdate = Partial<Omit<ItemInput, 'household_id'>>;
