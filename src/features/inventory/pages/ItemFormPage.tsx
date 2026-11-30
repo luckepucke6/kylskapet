@@ -7,8 +7,9 @@ import { LevelIndicator } from '../../../components/LevelIndicator';
 import { useHousehold } from '../../auth/useHousehold';
 import { addItem, deleteItem, updateItem } from '../api';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
+import { NutritionPanel } from '../components/NutritionPanel';
 import { useItems, usePlaces } from '../hooks';
-import type { ItemCategory, QtyType } from '../types';
+import type { ItemCategory, Nutrition, QtyType } from '../types';
 import type { Level } from '../../../lib/levels';
 
 const categories: { value: ItemCategory; label: string }[] = [
@@ -41,6 +42,7 @@ export function ItemFormPage() {
   const [expiresOn, setExpiresOn] = useState('');
   const [barcode, setBarcode] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [nutrition, setNutrition] = useState<Nutrition | null>(null);
   const [scanning, setScanning] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export function ItemFormPage() {
       setExpiresOn(item.expires_on ?? '');
       setBarcode(item.barcode ?? '');
       setImageUrl(item.image_url ?? null);
+      setNutrition(item.nutrition ?? null);
       setInitialized(true);
     } else if (!id && !placeId && places.length) {
       setPlaceId(places[0].id);
@@ -88,6 +91,7 @@ export function ItemFormPage() {
       expires_on: expiresOn || null,
       barcode: barcode.trim() || null,
       image_url: imageUrl,
+      nutrition,
     };
     try {
       if (id) await updateItem(id, input);
@@ -102,6 +106,7 @@ export function ItemFormPage() {
 
   async function lookup(raw: string) {
     setBarcode(raw.trim());
+    setNutrition(null);
     setLookupMessage(null);
     if (!normalizeBarcode(raw)) {
       setLookupMessage('Streckkoden ska vara 8–14 siffror.');
@@ -118,6 +123,7 @@ export function ItemFormPage() {
       setName(product.name);
       setCategory(product.category);
       setImageUrl(product.imageUrl);
+      setNutrition(product.nutrition);
       setLookupMessage(
         `Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i bäst före-datum själv.`,
       );
@@ -288,6 +294,7 @@ export function ItemFormPage() {
         </div>
         {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
         {imageUrl && <img src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />}
+        {nutrition && <NutritionPanel nutrition={nutrition} />}
         <Button type="submit" variant="large" disabled={busy || placesLoading || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}
         </Button>

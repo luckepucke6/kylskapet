@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { categoryFromTags, lookupBarcode, normalizeBarcode } from './openfoodfacts';
+import { categoryFromTags, lookupBarcode, normalizeBarcode, parseNutrition } from './openfoodfacts';
 
 // Minimal fetch Response mock matching the fields read by lookupBarcode.
 const jsonResponse = (body: unknown, status = 200) => ({
@@ -74,6 +74,7 @@ describe('lookupBarcode', () => {
       category: 'other',
       imageUrl: 'https://x.test/a.jpg',
       quantity: '400 g',
+      nutrition: null,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [calledUrl] = fetchMock.mock.calls[0];
@@ -139,5 +140,111 @@ describe('lookupBarcode', () => {
 
     fetchMock.mockRejectedValueOnce(new Error('Network error'));
     await expect(lookupBarcode('12345678')).rejects.toThrow('Kunde inte nå produktdatabasen.');
+  });
+});
+
+describe('parseNutrition', () => {
+  it('maps a complete product with nutriments, nutriscore_grade, and nova_group', () => {
+    const product = {
+      nutriscore_grade: 'e',
+      nova_group: 4,
+      nutriments: {
+        'energy-kcal_100g': 539,
+        fat_100g: 30.9,
+        'saturated-fat_100g': 10.6,
+        carbohydrates_100g: 57.5,
+        sugars_100g: 56.3,
+        fiber_100g: 0,
+        proteins_100g: 6.3,
+        salt_100g: 0.107,
+      },
+    };
+
+    expect(parseNutrition(product)).toEqual({
+      nutriscore: 'e',
+      nova: 4,
+      per100: {
+        energyKcal: 539,
+        fat: 30.9,
+        saturatedFat: 10.6,
+        carbs: 57.5,
+        sugars: 56.3,
+        fiber: 0,
+        protein: 6.3,
+        salt: 0.107,
+      },
+    });
+  });
+
+  it('converts invalid nutriscore, nova, string, and non-finite numbers to null', () => {
+    // Keep one valid field so the parser returns an object with nullified invalid fields.
+    expect(
+      parseNutrition({
+        nutriscore_grade: 'z',
+        nova_group: 7,
+        nutriments: {
+          'energy-kcal_100g': '539',
+          fat_100g: Number.NaN,
+          'saturated-fat_100g': Number.POSITIVE_INFINITY,
+          carbohydrates_100g: Number.NEGATIVE_INFINITY,
+          sugars_100g: '10',
+          fiber_100g: 3,
+        },
+      }),
+    ).toEqual({
+      nutriscore: null,
+      nova: null,
+      per100: {
+        energyKcal: null,
+        fat: null,
+        saturatedFat: null,
+        carbs: null,
+        sugars: null,
+        fiber: 3,
+        protein: null,
+        salt: null,
+      },
+    });
+
+    // When every field is invalid, no valid nutrition data remains.
+    expect(
+      parseNutrition({
+        nutriscore_grade: 'z',
+        nova_group: 7,
+        nutriments: {
+          'energy-kcal_100g': '539',
+          fat_100g: Number.NaN,
+          salt_100g: Number.POSITIVE_INFINITY,
+        },
+      }),
+    ).toBeNull();
+  });
+
+  it('returns null when no nutrition data is present', () => {
+    expect(parseNutrition({})).toBeNull();
+    expect(parseNutrition({ nutriments: {} })).toBeNull();
+  });
+
+  it('returns null for non-object inputs', () => {
+    expect(parseNutrition(null)).toBeNull();
+    expect(parseNutrition('x')).toBeNull();
+    expect(parseNutrition([])).toBeNull();
+  });
+
+  it('returns null per100 values when nutriments is missing but nutriscore is valid', () => {
+    expect(parseNutrition({ nutriscore_grade: 'b' })).toEqual({
+      nutriscore: 'b',
+      nova: null,
+      per100: {
+        energyKcal: null,
+        fat: null,
+        saturatedFat: null,
+        carbs: null,
+        sugars: null,
+        fiber: null,
+        protein: null,
+        salt: null,
+      },
+    });
   });
 });

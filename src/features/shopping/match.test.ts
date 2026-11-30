@@ -16,6 +16,7 @@ const item = (name: string, values: Partial<Item> = {}): Item => ({
   expires_on: null,
   barcode: null,
   image_url: null,
+  nutrition: null,
   created_at: '',
   updated_at: '',
   ...values,

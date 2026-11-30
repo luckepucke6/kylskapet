@@ -14,6 +14,21 @@ export type ItemCategory =
 
 export type PlaceKind = 'fridge' | 'freezer' | 'pantry' | 'spice' | 'fruit' | 'custom';
 
+export interface Nutrition {
+  nutriscore: 'a' | 'b' | 'c' | 'd' | 'e' | null;
+  nova: 1 | 2 | 3 | 4 | null;
+  per100: {
+    energyKcal: number | null;
+    fat: number | null;
+    saturatedFat: number | null;
+    carbs: number | null;
+    sugars: number | null;
+    fiber: number | null;
+    protein: number | null;
+    salt: number | null;
+  };
+}
+
 export interface Item {
   id: string;
   household_id: string;
@@ -28,6 +43,7 @@ export interface Item {
   expires_on: string | null;
   barcode: string | null;
   image_url: string | null;
+  nutrition: Nutrition | null;
   created_at: string;
   updated_at: string;
 }
@@ -59,6 +75,7 @@ export interface ItemInput {
   expires_on: string | null;
   barcode: string | null;
   image_url?: string | null;
+  nutrition?: Nutrition | null;
 }
 
 export type ItemUpdate = Partial<Omit<ItemInput, 'household_id'>>;
