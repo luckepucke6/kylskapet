@@ -479,6 +479,11 @@
   font-weight: var(--text-small-weight);
 }
 
+.sk-quick-chip[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
 .sk-shopping-row {
   display: flex;
   min-height: 64px;
