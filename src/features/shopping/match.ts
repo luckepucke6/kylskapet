@@ -2,9 +2,14 @@ import type { Item, Staple } from '../inventory/types';
 import { isAvailable } from '../inventory/availability';
 
 export type PantryMatch =
-  | { type: 'item'; item: Item }
+  | { type: 'item'; item: PantryItem }
   | { type: 'staple'; staple: Staple }
   | null;
+
+export type PantryItem = Item & {
+  searchTerms?: string[] | null;
+  search_terms?: string[] | null;
+};
 
 function words(name: string): string[] {
   const normalized = name.toLocaleLowerCase('sv')
@@ -48,6 +53,22 @@ function namesMatch(shoppingName: string, pantryName: string): boolean {
   return matchScore(shoppingName, pantryName) !== null;
 }
 
+function itemMatchScore(shoppingName: string, item: PantryItem): { rank: number; length: number } | null {
+  const nameScore = matchScore(shoppingName, item.name);
+  if (nameScore) return nameScore;
+
+  const terms = item.searchTerms ?? item.search_terms ?? [];
+  const termScores = terms
+    .map((term) => matchScore(shoppingName, term))
+    .filter((score): score is { rank: number; length: number } => score !== null);
+  if (!termScores.length) return null;
+
+  const bestTermScore = termScores.reduce((best, score) => (
+    score.rank > best.rank || (score.rank === best.rank && score.length > best.length) ? score : best
+  ));
+  return { rank: bestTermScore.rank - 3, length: bestTermScore.length };
+}
+
 function normalizedName(name: string): string {
   // Use the same token normalization as matching so spelling and punctuation variants deduplicate.
   return words(name).join(' ');
@@ -72,7 +93,7 @@ export function suggestRestock(items: Item[], staples: Staple[], shoppingNames: 
 
 export function matchPantry(
   shoppingName: string,
-  items: Item[],
+  items: PantryItem[],
   staples: Staple[],
 ): PantryMatch {
   const staple = staples.find((candidate) => namesMatch(shoppingName, candidate.name));
@@ -80,7 +101,7 @@ export function matchPantry(
 
   const matchingItems = items
     .filter((item) => isAvailable(item))
-    .map((item) => ({ item, score: matchScore(shoppingName, item.name) }))
+    .map((item) => ({ item, score: itemMatchScore(shoppingName, item) }))
     .filter((entry): entry is { item: Item; score: { rank: number; length: number } } => entry.score !== null);
   matchingItems.sort((left, right) => (
     right.score.rank - left.score.rank
@@ -88,4 +109,16 @@ export function matchPantry(
     || left.item.name.length - right.item.name.length
   ));
   return matchingItems[0] ? { type: 'item', item: matchingItems[0].item } : null;
+}
+
+export function searchItems(query: string, items: PantryItem[]): PantryItem[] {
+  return items
+    .map((item) => ({ item, score: itemMatchScore(query, item) }))
+    .filter((entry): entry is { item: PantryItem; score: { rank: number; length: number } } => entry.score !== null)
+    .sort((left, right) => (
+      right.score.rank - left.score.rank
+      || right.score.length - left.score.length
+      || left.item.name.localeCompare(right.item.name, 'sv')
+    ))
+    .map(({ item }) => item);
 }

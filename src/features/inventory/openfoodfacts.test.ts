@@ -75,6 +75,7 @@ describe('lookupBarcode', () => {
       imageUrl: 'https://x.test/a.jpg',
       quantity: '400 g',
       nutrition: null,
+      searchTerms: ['spreads'],
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [calledUrl] = fetchMock.mock.calls[0];
@@ -140,6 +141,105 @@ describe('lookupBarcode', () => {
 
     fetchMock.mockRejectedValueOnce(new Error('Network error'));
     await expect(lookupBarcode('12345678')).rejects.toThrow('Kunde inte nå produktdatabasen.');
+  });
+
+  it('derives searchTerms from categories_tags by stripping language prefixes, hyphens, and generic tags', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: {
+          product_name: 'Kabanos',
+          categories_tags: [
+            'en:foods',
+            'en:food',
+            'en:plant-based-foods',
+            'en:beverages',
+            'en:Smoked-Sausages',
+            'sv:Kabanos',
+            'fr:charcuteries',
+          ],
+        },
+      }),
+    );
+
+    const result = await lookupBarcode('12345678');
+
+    // Generic root tags are skipped, prefixes removed, hyphens become spaces, and terms are lowercased.
+    expect(result?.searchTerms).toEqual(['smoked sausages', 'kabanos', 'charcuteries']);
+  });
+
+  it('keeps at most the 8 most specific tags and removes duplicate searchTerms', async () => {
+    const tenTags = [
+      'en:tag-one',
+      'en:tag-two',
+      'en:tag-three',
+      'en:tag-four',
+      'en:tag-five',
+      'en:tag-six',
+      'en:tag-seven',
+      'en:tag-eight',
+      'en:tag-nine',
+      'en:tag-ten',
+    ];
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: {
+          product_name: 'Produkt med många taggar',
+          categories_tags: tenTags,
+        },
+      }),
+    );
+
+    const capped = await lookupBarcode('12345678');
+    // Open Food Facts orders tags from general to specific, so the last 8 are retained.
+    expect(capped?.searchTerms).toHaveLength(8);
+    expect(capped?.searchTerms).toEqual([
+      'tag three',
+      'tag four',
+      'tag five',
+      'tag six',
+      'tag seven',
+      'tag eight',
+      'tag nine',
+      'tag ten',
+    ]);
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: {
+          product_name: 'Dubbla taggar',
+          categories_tags: ['en:sausages', 'sv:sausages', 'en:Sausages', 'en:hot-dogs'],
+        },
+      }),
+    );
+
+    const deduped = await lookupBarcode('12345678');
+    expect(deduped?.searchTerms).toEqual(['sausages', 'hot dogs']);
+  });
+
+  it('returns an empty searchTerms array when categories_tags is empty or missing', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: {
+          product_name: 'Tom lista',
+          categories_tags: [],
+        },
+      }),
+    );
+    await expect(lookupBarcode('12345678')).resolves.toMatchObject({ searchTerms: [] });
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: {
+          product_name: 'Saknad lista',
+        },
+      }),
+    );
+    await expect(lookupBarcode('12345678')).resolves.toMatchObject({ searchTerms: [] });
   });
 });
 

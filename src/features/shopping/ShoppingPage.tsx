@@ -1,5 +1,5 @@
 import { PlusCircle, Trash } from '@phosphor-icons/react';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button } from '../../components/Button';
 import { ShoppingListRow } from '../../components/ShoppingListRow';
 import { useHousehold } from '../auth/useHousehold';
@@ -7,7 +7,8 @@ import { useItems, usePlaces, useStaples } from '../inventory/hooks';
 import type { Item, ItemCategory } from '../inventory/types';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { getLevelLabel } from '../../lib/levels';
-import { matchPantry, suggestRestock } from './match';
+import { isAvailable } from '../inventory/availability';
+import { matchPantry, searchItems, suggestRestock } from './match';
 import { useShoppingItems } from './hooks';
 import { PutAwayPanel } from './PutAwayPanel';
 
@@ -57,12 +58,18 @@ export function ShoppingPage() {
   const [name, setName] = useState('');
   const [storeMode, setStoreMode] = useState(false);
   const [pantryQuery, setPantryQuery] = useState('');
+  const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const doneCount = shoppingItems.filter((item) => item.done).length;
   const restockSuggestions = !loading && !itemsLoading
     ? suggestRestock(items, staples, shoppingItems.map(({ name: shoppingName }) => shoppingName))
     : [];
   const searchMatch = pantryQuery.trim() ? matchPantry(pantryQuery.trim(), items, staples) : null;
+  const suggestions = !itemsLoading && pantryQuery.trim() && !suggestionsDismissed
+    ? searchItems(pantryQuery.trim(), items).slice(0, 6)
+    : [];
+  const listboxId = 'pantry-search-suggestions';
   let searchResult = '';
   if (searchMatch?.type === 'staple') {
     searchResult = 'Alltid hemma';
@@ -139,6 +146,27 @@ export function ShoppingPage() {
     }
   }
 
+  function chooseSuggestion(item: Item) {
+    setPantryQuery(item.name);
+    setSuggestionsDismissed(true);
+    setActiveSuggestionIndex(0);
+  }
+
+  function handlePantryKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown' && suggestions.length) {
+      event.preventDefault();
+      setActiveSuggestionIndex((index) => (index + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp' && suggestions.length) {
+      event.preventDefault();
+      setActiveSuggestionIndex((index) => (index - 1 + suggestions.length) % suggestions.length);
+    } else if (event.key === 'Enter' && suggestions[activeSuggestionIndex]) {
+      event.preventDefault();
+      chooseSuggestion(suggestions[activeSuggestionIndex]);
+    } else if (event.key === 'Escape') {
+      setSuggestionsDismissed(true);
+    }
+  }
+
   return (
     <InventoryFrame title="Inköpslista" active="list">
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
@@ -178,15 +206,57 @@ export function ShoppingPage() {
       </div>
 
       {storeMode && (
-        <div>
+        <div className="sk-store-search">
           <div className="sk-input">
             <input
+              role="combobox"
               aria-label="Sök i hemmalagret"
+              aria-autocomplete="list"
+              aria-expanded={suggestions.length > 0}
+              aria-controls={listboxId}
+              aria-activedescendant={suggestions[activeSuggestionIndex]
+                ? `pantry-suggestion-${suggestions[activeSuggestionIndex].id}`
+                : undefined}
               placeholder="Har jag…?"
               value={pantryQuery}
-              onChange={(event) => setPantryQuery(event.target.value)}
+              onChange={(event) => {
+                setPantryQuery(event.target.value);
+                setSuggestionsDismissed(false);
+                setActiveSuggestionIndex(0);
+              }}
+              onKeyDown={handlePantryKeyDown}
+              onFocus={() => setSuggestionsDismissed(false)}
+              onBlur={() => setSuggestionsDismissed(true)}
             />
           </div>
+          {suggestions.length > 0 && (
+            <ul id={listboxId} className="sk-store-search__list" role="listbox" aria-label="Förslag från hemmalagret">
+              {suggestions.map((item, index) => (
+                <li key={item.id} role="presentation">
+                  <button
+                    id={`pantry-suggestion-${item.id}`}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={index === activeSuggestionIndex}
+                    className="sk-store-search__option"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => chooseSuggestion(item)}
+                  >
+                    {item.image_url?.startsWith('https://')
+                      ? <img className="sk-store-search__image" src={item.image_url} alt="" />
+                      : <span className="sk-store-search__placeholder" aria-hidden="true" />}
+                    <span className="sk-store-search__details">
+                      <span className="sk-store-search__name">{item.name}</span>
+                      <span className="sk-store-search__meta">
+                        {storeCategoryLabels[item.category]} · {isAvailable(item) ? 'Finns hemma' : 'Slut hemma'}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {!itemsLoading && pantryQuery.trim() && <p className="sk-small">{searchResult}</p>}
         </div>
       )}

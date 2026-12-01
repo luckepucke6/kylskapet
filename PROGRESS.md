@@ -94,3 +94,9 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 - **Importerade recept: ingredienser som data, inte bara text.** Vid import från länk/foto ska ingredienserna delas upp (namn, mängd, enhet) så de kan matchas mot det som finns hemma (samma matchning som inköpslistan, `match.ts`). Idag sparas de som fria textrader. Kräver ändrad datamodell (`saved_recipes.ingredients`) och ändrad `recipe-import`-prompt/schema.
 - **Nyttighetsnivå på recept (2026-12-01):** väljare för hur hälsosamt receptet ska vara, t.ex. "hälsosam veckolunch" till "lyxigare, mindre nyttig helgmiddag". Skickas med i prompten till `recipes` (som `maxMissing`/`portions`) och visas på receptkortet.
 - **Ny kategori "Efterrätt" (2026-12-01):** läggs till i `CATEGORIES` (recipes och recipe-import), i `RecipeCategory`, i kategorilistan i appen och i databasens kategoriregel (kolla check-constraint i `saved_recipes`, migration behövs troligen).
+
+## 🌙 Nattlogg (gren natt/recept, 2026-12-01)
+- Beslut: Lucas sa i chatten att natten får fortsätta på extra användning om veckotaket tar slut. Pausar bara om ett anrop faktiskt stoppas. Inga betalningsinställningar rörs.
+- Steg 1: commit av chip-fix, titel och PROGRESS.md. recipe-import deployad v2 (stämmer med anteckningen).
+- Steg 2 klart: rullistor, antal idéer, nyttighetsnivå, Efterrätt. Migration 0009 (check-constraint utvidgad med dessert) körd. `recipes` Edge Function ändrad i koden men EJ deployad än (deployas i steg 7).
+- Steg 3 klart: butikssök med bild/kategori. Migration 0010 (`items.search_terms text[]`) körd. Valfri kolumn, gamla varor söks på namn.

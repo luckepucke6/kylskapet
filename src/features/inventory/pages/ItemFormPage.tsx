@@ -43,6 +43,7 @@ export function ItemFormPage() {
   const [barcode, setBarcode] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [nutrition, setNutrition] = useState<Nutrition | null>(null);
+  const [searchTerms, setSearchTerms] = useState<string[] | null>(null);
   const [scanning, setScanning] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export function ItemFormPage() {
       barcode: barcode.trim() || null,
       image_url: imageUrl,
       nutrition,
+      ...(searchTerms !== null ? { search_terms: searchTerms } : {}),
     };
     try {
       if (id) await updateItem(id, input);
@@ -124,6 +126,7 @@ export function ItemFormPage() {
       setCategory(product.category);
       setImageUrl(product.imageUrl);
       setNutrition(product.nutrition);
+      setSearchTerms(product.searchTerms);
       setLookupMessage(
         `Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i bäst före-datum själv.`,
       );

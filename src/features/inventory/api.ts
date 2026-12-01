@@ -1,6 +1,10 @@
 import { supabase } from '../../lib/supabase';
 import type { Item, ItemInput, ItemUpdate, Place, Staple } from './types';
 
+export type ItemWithSearchTerms = Item & { search_terms?: string[] | null };
+type ItemInputWithSearchTerms = ItemInput & { search_terms?: string[] | null };
+type ItemUpdateWithSearchTerms = ItemUpdate & { search_terms?: string[] | null };
+
 const defaultPlaces = [
   { name: 'Kyl', kind: 'fridge', sort_order: 0 },
   { name: 'Frys', kind: 'freezer', sort_order: 1 },
@@ -37,14 +41,14 @@ export function getPlaces(householdId: string): Promise<Place[]> {
   return request;
 }
 
-export async function fetchItems(householdId: string): Promise<Item[]> {
+export async function fetchItems(householdId: string): Promise<ItemWithSearchTerms[]> {
   const { data, error } = await supabase
     .from('items')
     .select('*')
     .eq('household_id', householdId)
     .order('name');
   if (error) throw new Error('Kunde inte hämta varorna.');
-  return data as Item[];
+  return data as ItemWithSearchTerms[];
 }
 
 export async function fetchStaples(householdId: string): Promise<Staple[]> {
@@ -57,13 +61,13 @@ export async function fetchStaples(householdId: string): Promise<Staple[]> {
   return data as Staple[];
 }
 
-export async function addItem(input: ItemInput): Promise<Item> {
+export async function addItem(input: ItemInputWithSearchTerms): Promise<ItemWithSearchTerms> {
   const { data, error } = await supabase.from('items').insert(input).select('*').single();
   if (error) throw new Error('Kunde inte lägga till varan.');
-  return data as Item;
+  return data as ItemWithSearchTerms;
 }
 
-export async function updateItem(id: string, input: ItemUpdate): Promise<Item> {
+export async function updateItem(id: string, input: ItemUpdateWithSearchTerms): Promise<ItemWithSearchTerms> {
   const { data, error } = await supabase
     .from('items')
     .update(input)
@@ -71,7 +75,7 @@ export async function updateItem(id: string, input: ItemUpdate): Promise<Item> {
     .select('*')
     .single();
   if (error) throw new Error('Kunde inte spara ändringarna.');
-  return data as Item;
+  return data as ItemWithSearchTerms;
 }
 
 export async function deleteItem(id: string): Promise<void> {
