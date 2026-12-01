@@ -4,7 +4,7 @@
 **Läge:** alla steg 1–7 är klara och pushade på `natt/recept` (senaste commit `6f4a58e`). Inget är mergat till `main`, så live-appen är orörd. Gröna grindar: tsc, 103 vitest, build, Deno 14 (recipes) + 16 (recipe-import).
 **Blockerat:** inget. Credits/veckogräns: ingen stopp, ingen övergång till extra användning noterad.
 **Gjort:** receptsida (rullistor, antal, efterrätt, nyttighet), butikssök med OFF-kategorier, inköpslistans direkt/efteråt + skanning, `ingredients_parsed` + Har hemma/Saknas + "Välj från skafferiet", recipe-import med JSON-LD först och härdning, kritisk granskning (agy-reviewer + final-reviewer) med fixar.
-**Deploy:** `recipes` deployad (v4). `recipe-import` är INTE deployad (se beslut).
+**Deploy:** `recipes` deployad (v4). `recipe-import` deployad (v3) efter att PR #1 mergats till `main` (2026-12-01).
 **Migrationer (alla additiva, körda):** 0009 dessert-kategori, 0010 item_search_terms, 0011 ingredients_parsed, 0012 array_hardening (NOT VALID, 0 rader bryter mot dem).
 
 ### Beslut jag tog själv
@@ -132,3 +132,4 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 ### Slutfas (steg 6–7)
 - Slutgranskning (final-reviewer) gav sex fynd, alla fixade i `6f4a58e`: max_tokens per antal recept, mapCategory med hela ord, ingredients_parsed visas bara när `raw` stämmer med ingredienserna, serverns längdgränser i `saved.ts`, jämförelse mot `parseLines`, radvis avmarkering i PutAwayPanel, promptschema med dessert/health.
 - Deploy: `recipes` v4 (Deno-test gröna). `recipe-import` hålls tillbaka, se morgonrapporten.
+- PR #1 mergad till `main`. `recipe-import` v3 deployad direkt efter merge (Deno-test gröna). Hållet-tillbaka-beslutet är därmed avslutat.
