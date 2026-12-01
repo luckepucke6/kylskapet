@@ -22,6 +22,25 @@ function words(name: string): string[] {
   return normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
+export function matchShoppingItems(
+  scanned: { name: string; searchTerms?: string[] },
+  shoppingNames: { id: string; name: string }[],
+): { id: string; name: string }[] {
+  const scannedWords = [scanned.name, ...(scanned.searchTerms ?? [])].flatMap(words);
+  if (!scannedWords.length) return [];
+
+  return shoppingNames.filter(({ name }) => {
+    const shoppingWords = words(name);
+    return shoppingWords.some((shoppingWord) => (
+      scannedWords.some((scannedWord) => (
+        shoppingWord.length >= 3
+        && scannedWord.length >= 3
+        && (shoppingWord.startsWith(scannedWord) || scannedWord.startsWith(shoppingWord))
+      ))
+    ));
+  });
+}
+
 function matchScore(shoppingName: string, pantryName: string): { rank: number; length: number } | null {
   const shopping = words(shoppingName);
   const pantry = words(pantryName);

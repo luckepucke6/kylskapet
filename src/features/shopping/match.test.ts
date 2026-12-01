@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Staple } from '../inventory/types';
-import { matchPantry, searchItems, suggestRestock, type PantryItem } from './match';
+import {
+  matchPantry,
+  matchShoppingItems,
+  searchItems,
+  suggestRestock,
+  type PantryItem,
+} from './match';
 
 const item = (name: string, values: Partial<PantryItem> = {}): PantryItem => ({
   id: name,
@@ -184,5 +190,102 @@ describe('searchItems and searchTerms matching', () => {
 
     // Swedish å/ä/ö are preserved rather than folded to a/o.
     expect(searchItems('körv', [oItem])).toEqual([]);
+  });
+});
+
+describe('matchShoppingItems', () => {
+  const shopping = (id: string, name: string) => ({ id, name });
+
+  it('returns a single matching shopping item', () => {
+    const matches = matchShoppingItems(
+      { name: 'Tomat' },
+      [shopping('1', 'Tomater'), shopping('2', 'Gurka')],
+    );
+
+    expect(matches).toEqual([shopping('1', 'Tomater')]);
+  });
+
+  it('returns multiple matching shopping items', () => {
+    const matches = matchShoppingItems(
+      { name: 'Mjölk' },
+      [shopping('1', 'Mjölk'), shopping('2', 'Mjölkprodukter'), shopping('3', 'Bröd')],
+    );
+
+    expect(matches).toEqual([shopping('1', 'Mjölk'), shopping('2', 'Mjölkprodukter')]);
+  });
+
+  it('returns an empty list when nothing matches or input has no words', () => {
+    expect(
+      matchShoppingItems({ name: 'Kaffe' }, [shopping('1', 'Mjölk'), shopping('2', 'Bröd')]),
+    ).toEqual([]);
+    expect(matchShoppingItems({ name: '   ' }, [shopping('1', 'Mjölk')])).toEqual([]);
+  });
+
+  it('ignores case and non-Swedish diacritics while preserving å/ä/ö', () => {
+    expect(
+      matchShoppingItems({ name: 'CRÈME FRAÎCHE' }, [shopping('1', 'creme fraiche')]),
+    ).toEqual([shopping('1', 'creme fraiche')]);
+
+    expect(
+      matchShoppingItems({ name: 'MJÖLK' }, [shopping('1', 'mjölk')]),
+    ).toEqual([shopping('1', 'mjölk')]);
+
+    // Svenska å/ä/ö bevaras i words() och viks inte ihop till a/o.
+    expect(
+      matchShoppingItems({ name: 'Mjölk' }, [shopping('1', 'mjolk')]),
+    ).toEqual([]);
+  });
+
+  it('matches word prefixes in both directions when both words are at least 3 characters', () => {
+    // Skannat ord är prefix till ordet på inköpslistan.
+    expect(
+      matchShoppingItems({ name: 'havre' }, [shopping('1', 'Havremjölk')]),
+    ).toEqual([shopping('1', 'Havremjölk')]);
+
+    // Ordet på inköpslistan är prefix till det skannade ordet.
+    expect(
+      matchShoppingItems({ name: 'Havremjölk' }, [shopping('1', 'havre')]),
+    ).toEqual([shopping('1', 'havre')]);
+
+    // Exakt 3 tecken räcker i båda riktningarna.
+    expect(
+      matchShoppingItems({ name: 'tom' }, [shopping('1', 'Tomater')]),
+    ).toEqual([shopping('1', 'Tomater')]);
+    expect(
+      matchShoppingItems({ name: 'Tomater' }, [shopping('1', 'tom')]),
+    ).toEqual([shopping('1', 'tom')]);
+
+    // Delsträng mitt i eller i slutet av ett ord ska inte ge träff.
+    expect(
+      matchShoppingItems({ name: 'mjölk' }, [shopping('1', 'Havremjölk')]),
+    ).toEqual([]);
+  });
+
+  it('matches via searchTerms against shopping list names', () => {
+    expect(
+      matchShoppingItems(
+        { name: 'Kryddig produkt', searchTerms: ['kabanos'] },
+        [shopping('1', 'korv kabanos'), shopping('2', 'Pasta')],
+      ),
+    ).toEqual([shopping('1', 'korv kabanos')]);
+
+    expect(
+      matchShoppingItems(
+        { name: 'Kryddig produkt', searchTerms: ['korv kabanos'] },
+        [shopping('1', 'kabanos')],
+      ),
+    ).toEqual([shopping('1', 'kabanos')]);
+  });
+
+  it('does not match words shorter than 3 characters', () => {
+    expect(
+      matchShoppingItems({ name: 'te' }, [shopping('1', 'te'), shopping('2', 'tepåse')]),
+    ).toEqual([]);
+    expect(
+      matchShoppingItems({ name: 'öl' }, [shopping('1', 'öl')]),
+    ).toEqual([]);
+    expect(
+      matchShoppingItems({ name: 'nyponsoppa' }, [shopping('1', 'ny')]),
+    ).toEqual([]);
   });
 });
