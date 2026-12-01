@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { useItems, useStaples } from '../inventory/hooks';
 import { updateSavedRecipe, deleteSavedRecipe } from './saved';
 import type { SavedRecipe, RecipeCategory } from './saved';
+import { matchIngredients } from './pantryMatch';
 import { useSavedRecipes } from './useSavedRecipes';
 
 const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
@@ -14,12 +16,24 @@ const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
   { value: 'dinner', label: 'Middag' },
   { value: 'snack', label: 'Mellanmål' },
   { value: 'lunchbox', label: 'Matlådor' },
+  { value: 'dessert', label: 'Efterrätt' },
 ];
+
+// Använder ingredients_parsed bara om dess raw-rader stämmer med ingredients (efter trim, utan tomma)
+function parsedMatchesIngredients(recipe: { ingredients: string[]; ingredients_parsed?: { raw: string }[] | null }): boolean {
+  const parsed = recipe.ingredients_parsed;
+  if (!parsed?.length) return false;
+  const raws = parsed.map((p) => p.raw.trim()).filter(Boolean);
+  const lines = recipe.ingredients.map((l) => l.trim()).filter(Boolean);
+  return raws.length === lines.length && raws.every((r, i) => r === lines[i]);
+}
 
 export function SavedRecipesPage() {
   const navigate = useNavigate();
   const { householdId, error: householdError } = useHousehold();
   const { recipes, loading, error, reload } = useSavedRecipes(householdId);
+  const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -56,6 +70,8 @@ export function SavedRecipesPage() {
     <InventoryFrame title="Mina recept" active="recipe">
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
+      {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
+      {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
 
       <Button variant="large" onClick={() => navigate('/recept/nytt')}>
@@ -121,7 +137,30 @@ export function SavedRecipesPage() {
                 <div className="flex flex-col gap-4 pt-3">
                   <section>
                     <h3 className="sk-title-3">Ingredienser</h3>
-                    {recipe.ingredients.length ? (
+                    {parsedMatchesIngredients(recipe) ? (
+                      <ul className="flex list-disc flex-col gap-2 pl-5">
+                        {matchIngredients(recipe.ingredients_parsed ?? [], items, staples).map(({ ingredient, status }, index) => (
+                          <li key={`${index}-${ingredient.raw}`} className="pl-1">
+                            <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
+                            {itemsLoading || staplesLoading || itemsError || staplesError ? (
+                              <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-bold text-ink-muted">
+                                Status ej tillgänglig
+                              </span>
+                            ) : (
+                              <span
+                                className={`ml-2 inline-flex rounded-full px-2 py-1 text-xs font-bold ${
+                                  status === 'have'
+                                    ? 'bg-status-ok-bg text-status-ok'
+                                    : 'bg-status-soon-bg text-status-soon'
+                                }`}
+                              >
+                                {status === 'have' ? 'Har hemma' : 'Saknas'}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : recipe.ingredients.length ? (
                       <ul className="flex list-disc flex-col gap-2 pl-5">
                         {recipe.ingredients.map((ingredient, index) => <li key={`${index}-${ingredient}`}>{ingredient}</li>)}
                       </ul>

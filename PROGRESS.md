@@ -1,5 +1,28 @@
 # Progress – Skafferiappen
 
+## 🌅 Morgonrapport (natt/recept, 2026-12-01)
+**Läge:** alla steg 1–7 är klara och pushade på `natt/recept` (senaste commit `6f4a58e`). Inget är mergat till `main`, så live-appen är orörd. Gröna grindar: tsc, 103 vitest, build, Deno 14 (recipes) + 16 (recipe-import).
+**Blockerat:** inget. Credits/veckogräns: ingen stopp, ingen övergång till extra användning noterad.
+**Gjort:** receptsida (rullistor, antal, efterrätt, nyttighet), butikssök med OFF-kategorier, inköpslistans direkt/efteråt + skanning, `ingredients_parsed` + Har hemma/Saknas + "Välj från skafferiet", recipe-import med JSON-LD först och härdning, kritisk granskning (agy-reviewer + final-reviewer) med fixar.
+**Deploy:** `recipes` deployad (v4). `recipe-import` är INTE deployad (se beslut).
+**Migrationer (alla additiva, körda):** 0009 dessert-kategori, 0010 item_search_terms, 0011 ingredients_parsed, 0012 array_hardening (NOT VALID, 0 rader bryter mot dem).
+
+### Beslut jag tog själv
+- `recipe-import` hålls tillbaka tills klienten är mergad till `main`: live-appen känner inte till `dessert`, så importerade efterrätter skulle synas fel. Gör så här: merga `natt/recept` till `main`, deploya sedan `recipe-import` (migrationerna 0009 och 0011 finns redan).
+- Kvoten i `recipe-import` dras före hämtning (skydd mot missbruk), efter lokal validering.
+- "Mjölk" vs "mjolk": å/ä/ö är egna bokstäver i matchningen, avsiktligt.
+- Känt och accepterat: DNS-rebinding mellan kontroll och hämtning (dokumenterat), storlekskontroll via content-length, kategorimappning kan vara oprecis.
+- Vid "Lägg till och bocka av" efter skanning följer inte kategori/streckkod/bild/näring med (tabellen `shopping_items` saknar fälten).
+- I `ShoppingPage` finns kvar en liten risk att en vara läggs in men `removeItem` misslyckas (ingen enkel säker fix).
+
+### Testa på mobilen
+1. Receptsidan: rullistor för kategori, saknade, antal idéer; välj Efterrätt och nyttighet; spara en idé som favorit.
+2. Mina recept: lägg in ett recept från länk (JSON-LD-sida) och kolla Har hemma/Saknas. OBS: `dessert` i importen kräver mergen ovan.
+3. "Välj från skafferiet" och föreslå recept med valda varor.
+4. Butikssök: sök t.ex. "kabanos", kolla bild och kategori.
+5. Inköpslistan: växeln direkt/efteråt, bäst före vid inläggning, skanna en vara för att bocka av (osäker träff ska ge ett val).
+6. Receptförslag med 6 idéer ska inte kapas (max_tokens följer antalet).
+
 ## 📍 Var vi är nu
 Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsinbjudan). Det som är kvar är manuell test på riktig adress och uppföljning av öppna punkter.
 
@@ -73,3 +96,39 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
   - Streckkodskedja: OFF → egen cache → manuell inmatning → valfritt förpackningsfoto via AI som sista utväg.
 - **Modellval per funktion (idag allt `claude-sonnet-5-5`):** receptförslag Sonnet (ev. prova Opus), länkimport Haiku (testa), fotoimport/kvitto Sonnet, förpackningsfoto Haiku, matsedel Sonnet. Modeller: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`.
 - **Senare (inte nu):** litet jämförelseskript som kör 3–4 receptlänkar/foton mot Haiku och Sonnet och visar resultaten sida vid sida (hör ihop med "Jämför AI-modeller").
+
+## 🛒 Önskemål: inköpslista och butiksläge (2026-12-01, ej planerat än)
+**1. Lägg in avbockade varor i skafferiet (från inköpslistan)**
+- Man bockar av varor i butiken. Man ska själv välja när de läggs in i skafferiet:
+  - **direkt** när man bockar av (t.ex. skanna varan på plats), eller
+  - **efteråt**, när man är klar med listan (t.ex. hemma). Listan fungerar då bara som snabbt avbockningsstöd.
+- **Avbockning genom skanning:** skanna streckkoden vid inköpslistan för att bocka av varan (går inte idag).
+- Vid inläggning ska man kunna fylla i **bäst före-datum** m.m. direkt, så man slipper göra det i efterhand.
+
+**2. Butiksläge: sökförslag med bild och kategori**
+- När man skriver i sökrutan i butiksläget ska **förslag** komma upp, **med bild** om produkten har en registrerad.
+- Varor ska sökas på **vad de är**, inte bara på märket. Exempel: "Findus korv kabanos" ska komma upp när man söker "kabanos", och läggas i rätt kategori (korv/kabanos). Kräver kategorisering eller nyckelord per vara (OFF-kategori, egen cache, ev. AI som reserv, se AI-anteckningen ovan).
+
+## 🍳 Önskemål: receptsidan (2026-12-01, ej planerat än)
+- **Kolla först:** Lucas säger att det inte går att klicka i kategorierna på receptsidan (och "max saknade varor"). Kan vara en bugg (testa på mobil/PWA, chip-knapparna) eller att han vill ha rullistor. Undersök innan nytt byggs.
+- **Rullistor (väljare) i stället för chips:** kategori, max antal saknade varor.
+- **Antal receptidéer:** egen rullväljare för hur många förslag man vill ha (idag fast antal).
+- **Välj från skafferiet:** kunna bocka i varor från sitt lager och få recept baserade på just dem ("gör recept på det här").
+- **Importerade recept: ingredienser som data, inte bara text.** Vid import från länk/foto ska ingredienserna delas upp (namn, mängd, enhet) så de kan matchas mot det som finns hemma (samma matchning som inköpslistan, `match.ts`). Idag sparas de som fria textrader. Kräver ändrad datamodell (`saved_recipes.ingredients`) och ändrad `recipe-import`-prompt/schema.
+- **Nyttighetsnivå på recept (2026-12-01):** väljare för hur hälsosamt receptet ska vara, t.ex. "hälsosam veckolunch" till "lyxigare, mindre nyttig helgmiddag". Skickas med i prompten till `recipes` (som `maxMissing`/`portions`) och visas på receptkortet.
+- **Ny kategori "Efterrätt" (2026-12-01):** läggs till i `CATEGORIES` (recipes och recipe-import), i `RecipeCategory`, i kategorilistan i appen och i databasens kategoriregel (kolla check-constraint i `saved_recipes`, migration behövs troligen).
+
+## 🌙 Nattlogg (gren natt/recept, 2026-12-01)
+- Beslut: Lucas sa i chatten att natten får fortsätta på extra användning om veckotaket tar slut. Pausar bara om ett anrop faktiskt stoppas. Inga betalningsinställningar rörs.
+- Steg 1: commit av chip-fix, titel och PROGRESS.md. recipe-import deployad v2 (stämmer med anteckningen).
+- Steg 2 klart: rullistor, antal idéer, nyttighetsnivå, Efterrätt. Migration 0009 (check-constraint utvidgad med dessert) körd. `recipes` Edge Function ändrad i koden men EJ deployad än (deployas i steg 7).
+- Steg 3 klart: butikssök med bild/kategori. Migration 0010 (`items.search_terms text[]`) körd. Valfri kolumn, gamla varor söks på namn.
+- Steg 4 klart: inköpslistan har växel Direkt/Efteråt (standard efteråt, sparas lokalt), bäst före vid inläggning och skanning för att bocka av (OFF-namn + `match.ts`, aldrig tyst gissning). Validator + agy-reviewer: 10 fynd fixade, inkl. dataförlust för viktvaror (de läggs inte in automatiskt, de ligger kvar bockade med felmeddelande). Beslut: "Mjölk" matchar inte "mjolk" (å/ä/ö är egna bokstäver). Rest: skannad kategori/streckkod/bild förs inte vidare vid "Lägg till och bocka av" (inköpslistans tabell saknar fält). Ej provkörd på mobil.
+- Steg 5a: migration 0011 (`saved_recipes.ingredients_parsed jsonb`, valfri, check max 100) körd i databasen.
+- Steg 5b klart (ej deployad än): `recipe-import` läser schema.org JSON-LD med kod först och anropar AI bara som reserv; nytt valfritt svarsfält `ingredients_parsed`; 'dessert' tillagd. 13 Deno-tester gröna. Beslut: kvoten förbrukas kvar före sidhämtning (säkerhet) även när JSON-LD finns, så importer räknas mot dygnsgränsen som förut. Känd svaghet: kategorimappningen (ord som "bak") kan ibland ge fel kategori.
+- Steg 5c klart: klienten sparar/visar `ingredients_parsed` (Har hemma/Saknas mot skafferiet; nollställs om ingredienstexten ändras) och "Välj från skafferiet" på receptsidan (bara varor i lager, max 20) skickas som valfritt `must_use` till `recipes`, som läser det bakåtkompatibelt (ligger i user-meddelandet som data, inte i system-prompten). `recipes` ändrad men EJ deployad än. Validator: 2 VIKTIGA fixade. Lucas bör testa: importera en receptlänk med JSON-LD, välj varor och få recept, se Har hemma/Saknas.
+- Steg 6 (säkerhet), runda 1: agy-reviewer 0 KRITISK, 3 VIKTIGA fixade: (1) kvadratisk regex-tid i recipe-import (nu linjär skanning, kapade gränser), (2) importFromHtmlWithoutAi kraschade på konstig JSON-LD (nu try/catch, maxdjup, typfilter), (3) `items.search_terms` kunde innehålla null och krascha sidor (klientfilter + migration 0012: NOT VALID check-constraints på items.search_terms och saved_recipes.ingredients_parsed, additiva). RLS för nya kolumner OK (täcks av items_all / saved_recipes_all). Kvoten dras före hämtning men efter lokal validering. Känd rest: DNS-rebinding.
+
+### Slutfas (steg 6–7)
+- Slutgranskning (final-reviewer) gav sex fynd, alla fixade i `6f4a58e`: max_tokens per antal recept, mapCategory med hela ord, ingredients_parsed visas bara när `raw` stämmer med ingredienserna, serverns längdgränser i `saved.ts`, jämförelse mot `parseLines`, radvis avmarkering i PutAwayPanel, promptschema med dessert/health.
+- Deploy: `recipes` v4 (Deno-test gröna). `recipe-import` hålls tillbaka, se morgonrapporten.

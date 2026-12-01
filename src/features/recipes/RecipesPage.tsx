@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { BookOpen, CookingPot, Minus, Plus, ShoppingCart } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
@@ -9,7 +9,8 @@ import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/compone
 import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { useShoppingItems } from '../shopping/hooks';
-import { cookRecipe, fetchRecipes, type RecipeCategory } from './api';
+import { searchItems } from '../shopping/match';
+import { cookRecipe, fetchRecipes, type HealthLevel, type RecipeCategory } from './api';
 import { addSavedRecipe, recipeToSaved } from './saved';
 import type { Recipe } from './usage';
 
@@ -19,6 +20,7 @@ const recipeCategoryLabels: Record<RecipeCategory, string> = {
   dinner: 'Middag',
   snack: 'Mellanmål',
   lunchbox: 'Matlådor',
+  dessert: 'Efterrätt',
 };
 
 const recipeCategoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
@@ -28,6 +30,21 @@ const recipeCategoryOptions: { value: RecipeCategory | 'any'; label: string }[] 
   { value: 'dinner', label: 'Middag' },
   { value: 'snack', label: 'Mellanmål' },
   { value: 'lunchbox', label: 'Matlådor' },
+  { value: 'dessert', label: 'Efterrätt' },
+];
+
+const healthLevelLabels: Record<HealthLevel, string> = {
+  any: 'Valfritt',
+  healthy: 'Hälsosamt',
+  balanced: 'Balanserat',
+  indulgent: 'Lyxigare',
+};
+
+const healthLevelOptions: { value: HealthLevel; label: string }[] = [
+  { value: 'any', label: healthLevelLabels.any },
+  { value: 'healthy', label: healthLevelLabels.healthy },
+  { value: 'balanced', label: healthLevelLabels.balanced },
+  { value: 'indulgent', label: healthLevelLabels.indulgent },
 ];
 
 function isRecipe(value: unknown): value is Recipe {
@@ -39,11 +56,17 @@ function isRecipe(value: unknown): value is Recipe {
       || recipe.category === 'lunch'
       || recipe.category === 'dinner'
       || recipe.category === 'snack'
-      || recipe.category === 'lunchbox')
+      || recipe.category === 'lunchbox'
+      || recipe.category === 'dessert')
     && typeof recipe.portions === 'number'
     && Array.isArray(recipe.uses)
     && Array.isArray(recipe.missing)
     && Array.isArray(recipe.steps)
+    && (recipe.health === undefined
+      || recipe.health === 'any'
+      || recipe.health === 'healthy'
+      || recipe.health === 'balanced'
+      || recipe.health === 'indulgent')
     && (recipe.cooked === undefined || typeof recipe.cooked === 'boolean');
 }
 
@@ -138,6 +161,7 @@ function RecipeCard({
         <h2 className="sk-title-2">{recipe.title}</h2>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="sk-small">{recipeCategoryLabels[recipe.category]} · {recipe.portions} portioner</span>
+          {recipe.health && <span className="sk-pill">{healthLevelLabels[recipe.health]}</span>}
           <span className="sk-pill shrink-0">{recipe.minutes} min</span>
         </div>
       </header>
@@ -238,6 +262,32 @@ export function RecipesPage() {
   const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
   const [portions, setPortions] = useState(2);
   const [maxMissing, setMaxMissing] = useState(2);
+  const [count, setCount] = useState(3);
+  const [healthLevel, setHealthLevel] = useState<HealthLevel>('any');
+  const [pantryQuery, setPantryQuery] = useState('');
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  // Bara varor i lager (samma regel som inStock i Edge Function)
+  const stockItems = useMemo(() => items.filter((item) => {
+    if (item.qty_type === 'level') return (item.level ?? 0) > 0;
+    if (item.qty_type === 'count') return (item.count ?? 0) > 0;
+    return (item.amount ?? 0) > 0;
+  }), [items]);
+  const pantryChoices = useMemo(() => {
+    const matches = pantryQuery.trim() ? searchItems(pantryQuery.trim(), stockItems) : stockItems;
+    return matches.slice(0, 200);
+  }, [stockItems, pantryQuery]);
+  // Valda id:n och namn kommer från samma filtrerade mängd
+  const selectedItems = stockItems.filter((item) => selectedItemIds.includes(item.id)).slice(0, 20);
+  const selectedNames = selectedItems.map(({ name }) => name);
+  // Rensa valda id:n som inte längre finns i listan
+  useEffect(() => {
+    if (itemsLoading) return;
+    const valid = new Set(stockItems.map(({ id }) => id));
+    setSelectedItemIds((current) => {
+      const next = current.filter((id) => valid.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [stockItems, itemsLoading]);
   const storageKey = session?.user.id && householdId
     ? `skafferi-recipes:${session.user.id}:${householdId}`
     : null;
@@ -266,7 +316,14 @@ export function RecipesPage() {
     setLoading(true);
     setError(null);
     try {
-      const fetched = await fetchRecipes({ category, portions, maxMissing });
+      const fetched = await fetchRecipes({
+        category,
+        portions,
+        maxMissing,
+        count,
+        healthLevel,
+        ...(selectedNames.length ? { mustUse: selectedNames } : {}),
+      });
       setRecipes((current) => fetched.map((recipe) => (
         current.some((saved) => saved.title === recipe.title && saved.cooked)
           ? { ...recipe, cooked: true }
@@ -291,22 +348,50 @@ export function RecipesPage() {
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
       <section aria-label="Receptfilter" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="m-0 font-bold">Kategori</p>
-          <div className="flex flex-wrap gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-4">
+          <legend className="px-1 font-bold">Välj från skafferiet</legend>
+          <p className="m-0 text-sm text-ink-muted">
+            Valda varor styr vilka recept vi föreslår. Välj högst 20.
+          </p>
+          <label className="flex flex-col gap-2 font-bold">
+            Sök bland varor
+            <input
+              type="search"
+              value={pantryQuery}
+              onChange={(event) => setPantryQuery(event.target.value)}
+              placeholder="Sök på varunamn"
+              className="min-h-12 rounded-lg border border-border bg-surface px-4 text-ink"
+            />
+          </label>
+          <p className="m-0 text-sm" aria-live="polite">
+            {selectedNames.length} av 20 valda
+          </p>
+          {pantryItemsList(pantryChoices, selectedItemIds, setSelectedItemIds, selectedNames.length)}
+          {!pantryQuery.trim() && stockItems.length > 200 && (
+            <p className="m-0 text-sm text-ink-muted">
+              Visar de första 200 varorna. Sök för att hitta andra varor.
+            </p>
+          )}
+          {!itemsLoading && pantryChoices.length === 0 && (
+            <p className="m-0 text-sm text-ink-muted">
+              {pantryQuery.trim() ? 'Inga varor matchar sökningen.' : 'Skafferiet är tomt.'}
+            </p>
+          )}
+        </fieldset>
+
+        <label className="flex flex-col gap-2 font-bold">
+          Kategori
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value as RecipeCategory | 'any')}
+            aria-label="Välj receptkategori"
+            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+          >
             {recipeCategoryOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="sk-quick-chip"
-                aria-pressed={category === option.value}
-                onClick={() => setCategory(option.value)}
-              >
-                {option.label}
-              </button>
+              <option key={option.value} value={option.value}>{option.label}</option>
             ))}
-          </div>
-        </div>
+          </select>
+        </label>
 
         <div className="flex flex-wrap items-center gap-3">
           <p className="m-0 font-bold">Portioner</p>
@@ -329,29 +414,50 @@ export function RecipesPage() {
           </Button>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <p className="m-0 font-bold">Saknade varor, högst:</p>
-          <div className="flex flex-wrap gap-2">
-            {[0, 1, 2, 3].map((count) => (
-              <button
-                key={count}
-                type="button"
-                className="sk-quick-chip"
-                aria-pressed={maxMissing === count}
-                onClick={() => setMaxMissing(count)}
-              >
-                {count}
-              </button>
+        <label className="flex flex-col gap-2 font-bold">
+          Antal receptidéer
+          <select
+            value={count}
+            onChange={(event) => setCount(Number(event.target.value))}
+            aria-label="Välj antal receptidéer"
+            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+          >
+            {[1, 2, 3, 4, 5, 6].map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-2 font-bold">
+          Nyttighetsnivå
+          <select
+            value={healthLevel}
+            onChange={(event) => setHealthLevel(event.target.value as HealthLevel)}
+            aria-label="Välj nyttighetsnivå"
+            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+          >
+            {healthLevelOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
             ))}
-          </div>
-        </div>
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-2 font-bold">
+          Saknade varor, högst
+          <select
+            value={maxMissing}
+            onChange={(event) => setMaxMissing(Number(event.target.value))}
+            aria-label="Välj högsta antal saknade varor"
+            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+          >
+            {[0, 1, 2, 3].map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
       </section>
       <Button variant="large" onClick={() => void loadRecipes()} disabled={loading}>
         <BookOpen weight="bold" aria-hidden="true" />
         {loading ? 'Hämtar recept…' : 'Vad kan jag laga?'}
       </Button>
 
-      {loading && <p role="status" className="sk-small">Vi hämtar tre recept utifrån ditt lager…</p>}
+      {loading && <p role="status" className="sk-small">Vi hämtar {count} recept utifrån ditt lager…</p>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {itemsLoading && <p className="sk-small">Hämtar lagret…</p>}
 
@@ -376,5 +482,51 @@ export function RecipesPage() {
         <EmptyMessage>Hämta recept utifrån varorna du har hemma.</EmptyMessage>
       )}
     </InventoryFrame>
+  );
+}
+
+function pantryItemsList(
+  choices: Item[],
+  selectedItemIds: string[],
+  setSelectedItemIds: Dispatch<SetStateAction<string[]>>,
+  selectedCount: number,
+) {
+  if (!choices.length) return null;
+  return (
+    <ul className="m-0 flex max-h-64 list-none flex-col gap-1 overflow-y-auto p-0">
+      {choices.map((item) => {
+        const checked = selectedItemIds.includes(item.id);
+        const disabled = !checked && selectedCount >= 20;
+        const inputId = `must-use-${item.id}`;
+        return (
+          <li key={item.id}>
+            <label
+              htmlFor={inputId}
+              className={`flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 ${
+                disabled ? 'text-ink-muted' : 'cursor-pointer'
+              }`}
+            >
+              <input
+                id={inputId}
+                type="checkbox"
+                checked={checked}
+                disabled={disabled}
+                onChange={(event) => {
+                  const isChecked = event.target.checked;
+                  setSelectedItemIds((current) => {
+                    if (isChecked) return current.includes(item.id) || current.length >= 20
+                      ? current
+                      : [...current, item.id];
+                    return current.filter((id) => id !== item.id);
+                  });
+                }}
+                className="h-5 w-5 shrink-0"
+              />
+              <span className="break-words [overflow-wrap:anywhere]">{item.name}</span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

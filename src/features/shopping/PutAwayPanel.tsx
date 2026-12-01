@@ -1,21 +1,13 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
-import { addItem, updateItem } from '../inventory/api';
-import type { Item, ItemCategory, Place, QtyType, Staple } from '../inventory/types';
-import { matchPantry } from './match';
+import type { Item, Place, Staple } from '../inventory/types';
 import type { ShoppingItem } from './api';
-
-const categories: { value: ItemCategory; label: string }[] = [
-  { value: 'dairy', label: 'Mejeri' },
-  { value: 'meat', label: 'Kött & fisk' },
-  { value: 'produce', label: 'Frukt & grönt' },
-  { value: 'dry', label: 'Torrvaror' },
-  { value: 'spice', label: 'Kryddor & såser' },
-  { value: 'frozen', label: 'Fryst' },
-  { value: 'bread', label: 'Bröd & bakat' },
-  { value: 'drink', label: 'Dryck' },
-  { value: 'other', label: 'Övrigt' },
-];
+import {
+  getPutAwayOptions,
+  putAwayShoppingItem,
+  PutAwayFields,
+  type PutAwayOptions,
+} from './PutAwayFields';
 
 interface Props {
   householdId: string;
@@ -23,17 +15,14 @@ interface Props {
   items: Item[];
   places: Place[];
   staples: Staple[];
-  onFinished: () => Promise<void>;
+  // keepIds: avbockade varor som inte lades in och därför ska stanna kvar på listan.
+  onFinished: (keepIds: string[]) => Promise<void>;
 }
 
 interface Row {
   checked: boolean;
-  placeId: string;
-  category: ItemCategory;
-  qtyType: 'count' | 'level';
+  options: PutAwayOptions;
 }
-
-const selectClass = 'min-h-11 rounded-lg border border-border bg-surface px-3 text-ink';
 
 export function PutAwayPanel({ householdId, done, items, places, staples, onFinished }: Props) {
   const [rows, setRows] = useState<Record<string, Row>>({});
@@ -41,52 +30,41 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
   const [error, setError] = useState<string | null>(null);
 
   const describe = (shopping: ShoppingItem) => {
-    const match = matchPantry(shopping.name, items, staples);
-    const existing = match?.type === 'item' ? match.item : null;
-    const row: Row = rows[shopping.id] ?? {
-      checked: true,
-      placeId: existing?.place_id ?? places[0]?.id ?? '',
-      category: existing?.category ?? 'other',
-      qtyType: existing?.qty_type === 'level' ? 'level' : 'count',
-    };
+    const defaults = getPutAwayOptions(shopping.name, items, places, staples);
+    const row: Row = rows[shopping.id] ?? { checked: true, options: defaults.options };
     let note = 'Läggs till som ny vara';
-    if (match?.type === 'staple') note = 'Alltid hemma – läggs inte in';
-    else if (existing?.qty_type === 'level') note = `Läggs till som en ny, full ${existing.name} bredvid den du har`;
-    else if (existing?.qty_type === 'count') note = `Lägger till 1 st på ${existing.name}`;
-    else if (existing) note = `${existing.name} finns redan – uppdatera mängden själv`;
-    return { row, existing, staple: match?.type === 'staple', note };
+    if (defaults.staple) note = 'Alltid hemma – läggs inte in';
+    else if (defaults.existing?.qty_type === 'level') {
+      note = `Läggs till som en ny, full ${defaults.existing.name} bredvid den du har`;
+    } else if (defaults.existing?.qty_type === 'count') {
+      note = `Lägger till 1 st på ${defaults.existing.name}`;
+    } else if (defaults.existing) {
+      note = `${defaults.existing.name} finns redan – uppdatera mängden själv`;
+    }
+    return { row, existing: defaults.existing, staple: defaults.staple, note };
   };
 
-  const patch = (id: string, current: Row, change: Partial<Row>) =>
+  function patch(id: string, current: Row, change: Partial<Row>) {
     setRows((all) => ({ ...all, [id]: { ...current, ...change } }));
+  }
 
   async function confirm() {
     setBusy(true);
     setError(null);
     try {
+      // Arbetslista som uppdateras efter varje rad, så dubbletter räknas rätt.
+      let working = items;
+      const keepIds: string[] = [];
       for (const shopping of done) {
-        const { row, existing, staple } = describe(shopping);
+        const { row, staple } = describe(shopping);
         if (!row.checked || staple) continue;
-        if (existing?.qty_type === 'count') {
-          await updateItem(existing.id, { count: (existing.count ?? 0) + 1 });
-        } else if (!existing || existing.qty_type === 'level') {
-          const qtyType: QtyType = existing ? 'level' : row.qtyType;
-          await addItem({
-            household_id: householdId,
-            place_id: existing?.place_id ?? row.placeId,
-            name: existing?.name ?? shopping.name,
-            category: existing?.category ?? row.category,
-            qty_type: qtyType,
-            level: qtyType === 'level' ? 4 : null,
-            count: qtyType === 'count' ? 1 : null,
-            amount: null,
-            unit: null,
-            expires_on: null,
-            barcode: null,
-          });
-        }
+        const next = await putAwayShoppingItem(householdId, shopping.name, row.options, working, staples);
+        if (next) working = next;
+        else keepIds.push(shopping.id);
+        // Avmarkera raden direkt så ett nytt försök efter ett mittfel inte lägger in den igen
+        patch(shopping.id, row, { checked: false });
       }
-      await onFinished();
+      await onFinished(keepIds);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte lägga in varorna.');
     } finally {
@@ -114,37 +92,16 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
                 {shopping.name}
               </label>
               <p className="sk-small">{note}</p>
-              {row.checked && !existing && !staple && (
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    aria-label={`Plats för ${shopping.name}`}
-                    className={selectClass}
-                    value={row.placeId}
-                    disabled={busy}
-                    onChange={(event) => patch(shopping.id, row, { placeId: event.target.value })}
-                  >
-                    {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-                  </select>
-                  <select
-                    aria-label={`Kategori för ${shopping.name}`}
-                    className={selectClass}
-                    value={row.category}
-                    disabled={busy}
-                    onChange={(event) => patch(shopping.id, row, { category: event.target.value as ItemCategory })}
-                  >
-                    {categories.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                  <select
-                    aria-label={`Mängdtyp för ${shopping.name}`}
-                    className={selectClass}
-                    value={row.qtyType}
-                    disabled={busy}
-                    onChange={(event) => patch(shopping.id, row, { qtyType: event.target.value as Row['qtyType'] })}
-                  >
-                    <option value="count">Antal (1 st)</option>
-                    <option value="level">Nivå (full)</option>
-                  </select>
-                </div>
+              {row.checked && !staple && (
+                <PutAwayFields
+                  name={shopping.name}
+                  options={row.options}
+                  places={places}
+                  disabled={busy}
+                  existing={Boolean(existing)}
+                  expiresLocked={existing?.qty_type === 'count' && existing.expires_on != null}
+                  onChange={(change) => patch(shopping.id, row, { options: { ...row.options, ...change } })}
+                />
               )}
             </li>
           );
@@ -152,7 +109,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
       </ul>
       {error && <p role="alert" className="sk-small">{error}</p>}
       <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="secondary" disabled={busy} onClick={() => void onFinished()}>Hoppa över</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void onFinished(done.filter((d) => describe(d).existing?.qty_type === 'weight' && describe(d).row.checked).map((d) => d.id))}>Hoppa över</Button>
         <Button disabled={busy || !places.length} onClick={() => void confirm()}>
           {busy ? 'Lägger in…' : 'Lägg in valda'}
         </Button>

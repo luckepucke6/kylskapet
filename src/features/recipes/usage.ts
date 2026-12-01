@@ -1,4 +1,5 @@
 import type { Item } from '../inventory/types';
+import type { HealthLevel, RecipeCategory } from './api';
 
 export interface RecipeUse {
   item_id: string;
@@ -9,11 +10,12 @@ export interface RecipeUse {
 export interface Recipe {
   title: string;
   minutes: number;
-  category: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'lunchbox';
+  category: RecipeCategory;
   portions: number;
   uses: RecipeUse[];
   missing: string[];
   steps: string[];
+  health?: HealthLevel;
   cooked?: boolean;
 }
 

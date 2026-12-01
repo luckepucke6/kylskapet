@@ -79,7 +79,7 @@ export function HomePage() {
     }));
 
   return (
-    <InventoryFrame title="Hej!" active="home">
+    <InventoryFrame title="iSkafferi" active="home">
       <QuickAdd onAdd={addQuickItems} />
       <div className="flex items-center justify-between">
         <span className="flex gap-4">

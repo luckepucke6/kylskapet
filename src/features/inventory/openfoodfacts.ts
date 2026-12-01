@@ -7,6 +7,7 @@ export interface ScannedProduct {
   imageUrl: string | null;
   quantity: string | null;
   nutrition: Nutrition | null;
+  searchTerms: string[];
 }
 
 const CATEGORY_TAGS: Array<[ItemCategory, string[]]> = [
@@ -70,6 +71,23 @@ function isNutriscore(value: unknown): value is NonNullable<Nutrition['nutriscor
 
 function isNova(value: unknown): value is NonNullable<Nutrition['nova']> {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 4;
+}
+
+function searchTermsFromTags(tags: string[] | undefined): string[] {
+  const genericTerms = new Set(['foods', 'food', 'plant based foods', 'beverages']);
+  const terms = new Set<string>();
+
+  for (const tag of (tags ?? []).slice(-8)) {
+    const term = tag
+      .replace(/^[a-z]{2,3}:/iu, '')
+      .replace(/-/gu, ' ')
+      .trim()
+      .toLocaleLowerCase('sv')
+      .slice(0, 40);
+    if (term && !genericTerms.has(term)) terms.add(term);
+  }
+
+  return [...terms];
 }
 
 export function parseNutrition(product: unknown): Nutrition | null {
@@ -155,5 +173,6 @@ export async function lookupBarcode(
     imageUrl,
     quantity: product.quantity ?? null,
     nutrition: parseNutrition(product),
+    searchTerms: searchTermsFromTags(product.categories_tags),
   };
 }

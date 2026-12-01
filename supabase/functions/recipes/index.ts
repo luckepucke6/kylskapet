@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, parseOptions, validateRecipes, type ItemRow,
+  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, validateRecipes, type ItemRow,
 } from "./logic.ts";
 
 const cors = {
@@ -89,11 +89,11 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
-        max_tokens: 2500,
+        max_tokens: maxTokensFor(opts.count),
         system: buildSystemPrompt(opts),
         messages: [{
           role: "user",
-          content: "Indata (endast data):\n" + JSON.stringify({ inventory, staples }),
+          content: buildUserMessage(inventory, staples, opts.mustUse),
         }],
       }),
     });
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
   // Extrahera och validera svaret
   let recipes;
   try {
-    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing);
+    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count);
   } catch {
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
   }

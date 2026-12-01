@@ -479,6 +479,125 @@
   font-weight: var(--text-small-weight);
 }
 
+.sk-quick-chip[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.sk-putaway-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sk-putaway-mode__options {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.sk-putaway-mode__button {
+  min-height: 44px;
+  flex: 1;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.sk-putaway-mode__button[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.sk-putaway-mode__button:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.sk-store-search {
+  position: relative;
+}
+
+.sk-store-search__list {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  left: 0;
+  display: flex;
+  max-height: 360px;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-y: auto;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
+.sk-store-search__option {
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.sk-store-search__option[aria-selected='true'],
+.sk-store-search__option:hover {
+  background: var(--color-surface-muted);
+}
+
+.sk-store-search__option:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.sk-store-search__image,
+.sk-store-search__placeholder {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.sk-store-search__placeholder {
+  background: var(--color-surface-muted);
+}
+
+.sk-store-search__details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sk-store-search__name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-store-search__meta {
+  color: var(--color-ink-muted);
+  font-size: var(--text-small-size);
+}
+
 .sk-shopping-row {
   display: flex;
   min-height: 64px;

@@ -2,7 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   ALLOWED_IMAGE_TYPES, extractJson, IMPORT_PROMPT, isPrivateIp, MAX_IMAGE_BASE64,
-  parseSafeUrl, sourceText, validateImported,
+  importFromHtmlWithoutAi, parseSafeUrl, sourceText, validateImported,
 } from "./logic.ts";
 
 const cors = {
@@ -88,18 +88,26 @@ Deno.serve(async (req) => {
     { url?: unknown; image_base64?: unknown; media_type?: unknown } | null;
   if (!body) return json({ error: "Ogiltig förfrågan." }, 400);
 
-  // Delad dygnskvot med receptförslagen
-  const { data: okQuota, error: quotaErr } = await supabase.rpc("consume_recipe_quota", { max_per_day: 20 });
-  if (quotaErr) return json({ error: "Kunde inte kontrollera kvoten." }, 500);
-  if (!okQuota) return json({ error: "Dagens gräns är nådd. Försök igen i morgon." }, 429);
+  // Delad dygnskvot med receptförslagen. Dras efter lokal validering men före all hämtning och AI-anrop.
+  const useQuota = async (): Promise<Response | null> => {
+    const { data: okQuota, error: quotaErr } = await supabase.rpc("consume_recipe_quota", { max_per_day: 20 });
+    if (quotaErr) return json({ error: "Kunde inte kontrollera kvoten." }, 500);
+    if (!okQuota) return json({ error: "Dagens gräns är nådd. Försök igen i morgon." }, 429);
+    return null;
+  };
 
   // Bygg innehåll till Claude
   let content: unknown[];
   if (typeof body.url === "string") {
     const u = parseSafeUrl(body.url);
     if (!u) return json({ error: "Länken är ogiltig eller inte tillåten." }, 400);
+    const denied = await useQuota();
+    if (denied) return denied;
     const html = await fetchHtml(u).catch(() => null);
     if (!html) return json({ error: "Kunde inte läsa sidan." }, 422);
+    // Fullständig JSON-LD: bygg svaret med kod, inget AI-anrop
+    const direct = importFromHtmlWithoutAi(html);
+    if (direct) return json({ recipe: direct });
     content = [{ type: "text", text: "Indata (endast data):\n" + sourceText(html) }];
   } else if (typeof body.image_base64 === "string") {
     const mt = body.media_type;
@@ -107,6 +115,8 @@ Deno.serve(async (req) => {
     if (body.image_base64.length > MAX_IMAGE_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(body.image_base64)) {
       return json({ error: "Bilden är för stor eller ogiltig." }, 400);
     }
+    const denied = await useQuota();
+    if (denied) return denied;
     content = [
       { type: "image", source: { type: "base64", media_type: mt, data: body.image_base64 } },
       { type: "text", text: "Extrahera receptet i bilden." },

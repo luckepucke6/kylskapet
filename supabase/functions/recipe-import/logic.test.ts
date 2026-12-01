@@ -135,7 +135,7 @@ Deno.test("validateImported validerar fält, nekar fel och sätter standardvärd
   assertEquals(
     validateImported({
       title: "Fel kategori",
-      category: "dessert",
+      category: "middag-xyz",
       ingredients: ["1 ägg"],
       steps: ["Vispa"],
     }),
@@ -172,4 +172,16 @@ Deno.test("IPv6 är fail-closed och localhost med punkt nekas", () => {
   assertEquals(parseSafeUrl("http://[::7f00:1]/"), null);
   assertEquals(isPrivateIp("0.0.0.0"), true);
   assertEquals(isPrivateIp("224.0.0.1"), true);
+});
+
+Deno.test("mapCategory matchar hela ord och låter recipeCategory gå först", async () => {
+  const { mapCategory } = await import("./logic.ts");
+  for (const k of ["ugnsbakad lax", "bakpotatis", "pannkakor", "fiskkakor", "pancake", "glassnudlar"]) {
+    if (mapCategory({ keywords: k }) === "dessert") throw new Error(k);
+  }
+  assertEquals(mapCategory({ keywords: "kaka, glass" }), "dessert");
+  assertEquals(mapCategory({ recipeCategory: "Efterrätt" }), "dessert");
+  assertEquals(mapCategory({ recipeCategory: "Paj" }), "dessert");
+  assertEquals(mapCategory({ keywords: "paj" }), "dinner");
+  assertEquals(mapCategory({ recipeCategory: "Frukost", keywords: "kaka" }), "breakfast");
 });
