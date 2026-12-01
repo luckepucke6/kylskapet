@@ -53,15 +53,13 @@ function readParsedIngredients(value: unknown): ParsedIngredient[] | null {
         && (typeof candidate.amount !== 'number' || !Number.isFinite(candidate.amount)))
       || (candidate.unit !== null && typeof candidate.unit !== 'string')
       || typeof candidate.raw !== 'string'
-      || candidate.name.length > 120
-      || (typeof candidate.unit === 'string' && candidate.unit.length > 30)
-      || candidate.raw.length > 300
     ) return null;
     parsed.push({
-      name: candidate.name,
+      // Kapar till serverns gränser i stället för att förkasta hela listan
+      name: candidate.name.slice(0, 300),
       amount: candidate.amount,
-      unit: candidate.unit,
-      raw: candidate.raw,
+      unit: typeof candidate.unit === 'string' ? candidate.unit.slice(0, 40) : null,
+      raw: candidate.raw.slice(0, 300),
     });
   }
   return parsed;

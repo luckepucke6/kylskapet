@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, parseOptions, validateRecipes, type ItemRow,
+  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, validateRecipes, type ItemRow,
 } from "./logic.ts";
 
 const cors = {
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
-        max_tokens: 2500,
+        max_tokens: maxTokensFor(opts.count),
         system: buildSystemPrompt(opts),
         messages: [{
           role: "user",

@@ -110,10 +110,10 @@ export function SavedRecipeFormPage() {
     const cleanedTitle = title.trim();
     const cleanedUrl = sourceUrl.trim();
     const parsedIngredients = parseLines(ingredients);
-    const rawIngredientLines = ingredients.split(/\r?\n/u);
     const parsedIngredientsToSave = ingredientsParsed
-      && rawIngredientLines.length === ingredientsParsed.length
-      && rawIngredientLines.every((line, index) => line === ingredientsParsed[index].raw)
+      // Jämför mot samma rensade rader som sparas (tomma rader ignoreras)
+      && parsedIngredients.length === ingredientsParsed.length
+      && parsedIngredients.every((line, index) => line === ingredientsParsed[index].raw.trim())
       ? ingredientsParsed
       : null;
     const parsedSteps = parseLines(steps);

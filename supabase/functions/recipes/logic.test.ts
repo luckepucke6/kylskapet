@@ -136,3 +136,11 @@ Deno.test("must_use: bakåtkompatibelt, rad i prompten, kapas och rensas", () =>
   assertEquals(parseOptions({ must_use: ["x".repeat(100)] }).mustUse?.[0].length, 60);
   assertEquals(parseOptions({ must_use: "mjölk" }).mustUse, undefined);
 });
+
+Deno.test("maxTokensFor skalar med count", async () => {
+  const { maxTokensFor } = await import("./logic.ts");
+  assertEquals(maxTokensFor(3), 2500);
+  assertEquals(maxTokensFor(1), 2500);
+  assertEquals(maxTokensFor(6), 4800);
+  assertEquals(maxTokensFor(20), 6000);
+});

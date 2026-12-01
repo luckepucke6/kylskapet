@@ -61,6 +61,8 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
         const next = await putAwayShoppingItem(householdId, shopping.name, row.options, working, staples);
         if (next) working = next;
         else keepIds.push(shopping.id);
+        // Avmarkera raden direkt så ett nytt försök efter ett mittfel inte lägger in den igen
+        patch(shopping.id, row, { checked: false });
       }
       await onFinished(keepIds);
     } catch (reason) {

@@ -19,6 +19,15 @@ const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
   { value: 'dessert', label: 'Efterrätt' },
 ];
 
+// Använder ingredients_parsed bara om dess raw-rader stämmer med ingredients (efter trim, utan tomma)
+function parsedMatchesIngredients(recipe: { ingredients: string[]; ingredients_parsed?: { raw: string }[] | null }): boolean {
+  const parsed = recipe.ingredients_parsed;
+  if (!parsed?.length) return false;
+  const raws = parsed.map((p) => p.raw.trim()).filter(Boolean);
+  const lines = recipe.ingredients.map((l) => l.trim()).filter(Boolean);
+  return raws.length === lines.length && raws.every((r, i) => r === lines[i]);
+}
+
 export function SavedRecipesPage() {
   const navigate = useNavigate();
   const { householdId, error: householdError } = useHousehold();
@@ -128,9 +137,9 @@ export function SavedRecipesPage() {
                 <div className="flex flex-col gap-4 pt-3">
                   <section>
                     <h3 className="sk-title-3">Ingredienser</h3>
-                    {recipe.ingredients_parsed?.length ? (
+                    {parsedMatchesIngredients(recipe) ? (
                       <ul className="flex list-disc flex-col gap-2 pl-5">
-                        {matchIngredients(recipe.ingredients_parsed, items, staples).map(({ ingredient, status }, index) => (
+                        {matchIngredients(recipe.ingredients_parsed ?? [], items, staples).map(({ ingredient, status }, index) => (
                           <li key={`${index}-${ingredient.raw}`} className="pl-1">
                             <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
                             {itemsLoading || staplesLoading || itemsError || staplesError ? (

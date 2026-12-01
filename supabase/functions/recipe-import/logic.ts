@@ -257,15 +257,25 @@ function parsePortions(v: unknown): number {
   return Number.isFinite(n) && n >= 1 && n <= 50 ? Math.round(n) : 2;
 }
 
-// Mappar recipeCategory/keywords till våra kategorier, default dinner
-export function mapCategory(ld: Record<string, unknown>): (typeof CATEGORIES)[number] {
-  const text = [...asArray(ld.recipeCategory), ...asArray(ld.keywords)].filter((x) => typeof x === "string").slice(0, 100).join(" ").toLowerCase();
-  if (/dessert|efterr|sweet|kak|bak|cake|cookie|pudding|glass/.test(text)) return "dessert";
+// Matchar hela ord (ordgränser som fungerar för å/ä/ö, till skillnad från \b)
+const word = (alts: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts})(?![\\p{L}\\p{N}])`, "u");
+const DESSERT_WORDS = word("dessert|desserter|efterrätt|efterrätter|kaka|kakor|glass|tårta|tårtor");
+const DESSERT_WORDS_CATEGORY = word("dessert|desserter|efterrätt|efterrätter|kaka|kakor|glass|tårta|tårtor|paj"); // paj bara i recipeCategory
+
+// Väljer kategori ur en text; dessert bara vid tydliga ord
+function categoryFromText(text: string, fromCategory: boolean): (typeof CATEGORIES)[number] | null {
+  if ((fromCategory ? DESSERT_WORDS_CATEGORY : DESSERT_WORDS).test(text)) return "dessert";
   if (/breakfast|frukost|brunch/.test(text)) return "breakfast";
   if (/lunchbox|matlåda/.test(text)) return "lunchbox";
   if (/snack|mellanmål|tilltugg|appetizer|förrätt/.test(text)) return "snack";
   if (/lunch/.test(text)) return "lunch";
-  return "dinner";
+  return null;
+}
+
+// Mappar recipeCategory/keywords till våra kategorier (recipeCategory först), default dinner
+export function mapCategory(ld: Record<string, unknown>): (typeof CATEGORIES)[number] {
+  const join = (v: unknown) => asArray(v).filter((x) => typeof x === "string").slice(0, 100).join(" ").toLowerCase();
+  return categoryFromText(join(ld.recipeCategory), true) ?? categoryFromText(join(ld.keywords), false) ?? "dinner";
 }
 
 // Bygger ett färdigt recept ur JSON-LD utan AI. Null om det är ofullständigt (då används AI).
