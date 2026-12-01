@@ -135,7 +135,7 @@ Deno.test("validateImported validerar fält, nekar fel och sätter standardvärd
   assertEquals(
     validateImported({
       title: "Fel kategori",
-      category: "dessert",
+      category: "middag-xyz",
       ingredients: ["1 ägg"],
       steps: ["Vispa"],
     }),

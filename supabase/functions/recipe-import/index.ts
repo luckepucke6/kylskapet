@@ -2,7 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   ALLOWED_IMAGE_TYPES, extractJson, IMPORT_PROMPT, isPrivateIp, MAX_IMAGE_BASE64,
-  parseSafeUrl, sourceText, validateImported,
+  importFromHtmlWithoutAi, parseSafeUrl, sourceText, validateImported,
 } from "./logic.ts";
 
 const cors = {
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     { url?: unknown; image_base64?: unknown; media_type?: unknown } | null;
   if (!body) return json({ error: "Ogiltig förfrågan." }, 400);
 
-  // Delad dygnskvot med receptförslagen
+  // Delad dygnskvot med receptförslagen, före all hämtning (skydd mot missbruk)
   const { data: okQuota, error: quotaErr } = await supabase.rpc("consume_recipe_quota", { max_per_day: 20 });
   if (quotaErr) return json({ error: "Kunde inte kontrollera kvoten." }, 500);
   if (!okQuota) return json({ error: "Dagens gräns är nådd. Försök igen i morgon." }, 429);
@@ -100,6 +100,9 @@ Deno.serve(async (req) => {
     if (!u) return json({ error: "Länken är ogiltig eller inte tillåten." }, 400);
     const html = await fetchHtml(u).catch(() => null);
     if (!html) return json({ error: "Kunde inte läsa sidan." }, 422);
+    // Fullständig JSON-LD: bygg svaret med kod, inget AI-anrop
+    const direct = importFromHtmlWithoutAi(html);
+    if (direct) return json({ recipe: direct });
     content = [{ type: "text", text: "Indata (endast data):\n" + sourceText(html) }];
   } else if (typeof body.image_base64 === "string") {
     const mt = body.media_type;
