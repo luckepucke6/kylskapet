@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { BookOpen, CookingPot, Minus, Plus, ShoppingCart } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
+import { Chips, ChoiceTiles, SegmentedControl, Stepper } from '../../components/Choice';
+import { Icon, type IconName } from '../../icons';
+import { Illustration } from '../../illustrations';
 import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
@@ -24,22 +26,21 @@ const recipeCategoryLabels: Record<RecipeCategory, string> = {
   dessert: 'Efterrätt',
 };
 
-const recipeCategoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
-  { value: 'any', label: 'Alla' },
-  { value: 'breakfast', label: 'Frukost' },
-  { value: 'lunch', label: 'Lunch' },
-  { value: 'dinner', label: 'Middag' },
-  { value: 'snack', label: 'Mellanmål' },
-  { value: 'lunchbox', label: 'Matlådor' },
-  { value: 'dessert', label: 'Efterrätt' },
-];
-
 const healthLevelLabels: Record<HealthLevel, string> = {
   any: 'Valfritt',
   healthy: 'Hälsosamt',
   balanced: 'Balanserat',
   indulgent: 'Lyxigare',
 };
+
+const mealIcons: Record<RecipeCategory, IconName> = {
+  breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', snack: 'snack', lunchbox: 'lunchbox', dessert: 'sparkle',
+};
+const mealOptions = (Object.keys(recipeCategoryLabels) as RecipeCategory[]).map((value) => ({
+  value,
+  label: recipeCategoryLabels[value],
+  icon: <Icon name={mealIcons[value]} size={26} />,
+}));
 
 const healthLevelOptions: { value: HealthLevel; label: string }[] = [
   { value: 'any', label: healthLevelLabels.any },
@@ -200,7 +201,7 @@ function RecipeCard({
           <>
             <p className="m-0 font-bold">Saknas: {missing.join(', ')}</p>
             <Button variant="soft" onClick={() => void addMissing()} disabled={addingMissing}>
-              <ShoppingCart weight="bold" aria-hidden="true" />
+              <Icon name="cart" />
               {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
             </Button>
           </>
@@ -227,7 +228,7 @@ function RecipeCard({
         <p role="status" className="sk-pill sk-pill--ok self-start">Lagret har uppdaterats.</p>
       ) : (
         <Button variant="large" onClick={() => setConfirming(true)} disabled={cooking || itemsLoading}>
-          <CookingPot weight="bold" aria-hidden="true" />
+          <Icon name="pot" />
           Jag lagade det här
         </Button>
       )}
@@ -258,6 +259,7 @@ function RecipeCard({
 }
 
 export function RecipesPage() {
+  const navigate = useNavigate();
   const { session } = useAuth();
   const { householdId, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError, refresh } = useItems(householdId);
@@ -352,24 +354,34 @@ export function RecipesPage() {
 
   return (
     <InventoryFrame title="Recept" active="recipe">
-      <Link className="sk-btn sk-btn--soft min-h-11 self-start" to="/recept/sparade">Mina recept</Link>
+      <div className="sk-feature sk-feature--tint" style={{ '--feature-bg': 'var(--color-place-pantry-soft)' } as CSSProperties}>
+        <h2 className="sk-title-2">Vad ska vi laga?</h2>
+        <p className="sk-small">Välj varor och måltid, så föreslår vi recept.</p>
+        <Illustration name="recipe" />
+      </div>
+      <SegmentedControl
+        label="Recept"
+        value="forslag"
+        onChange={(next) => { if (next === 'mina') navigate('/recept/sparade'); }}
+        options={[{ value: 'forslag', label: 'Förslag' }, { value: 'mina', label: 'Mina recept' }]}
+      />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
       <section aria-label="Receptfilter" className="flex flex-col gap-4">
-        <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-4">
-          <legend className="px-1 font-bold">Välj från skafferiet</legend>
+        <fieldset className="flex min-w-0 flex-col gap-3 border-0 p-0">
+          <legend className="sk-field-label">Använd gärna</legend>
           <p className="m-0 text-sm text-ink-muted">
             Valda varor styr vilka recept vi föreslår. Välj högst 20.
           </p>
-          <label className="flex flex-col gap-2 font-bold">
-            Sök bland varor
+          <label className="sk-input">
+            <Icon name="search" />
             <input
               type="search"
+              aria-label="Sök bland varor"
               value={pantryQuery}
               onChange={(event) => setPantryQuery(event.target.value)}
               placeholder="Sök på varunamn"
-              className="min-h-12 rounded-lg border border-border bg-surface px-4 text-ink"
             />
           </label>
           <p className="m-0 text-sm" aria-live="polite">
@@ -388,81 +400,40 @@ export function RecipesPage() {
           )}
         </fieldset>
 
-        <label className="flex flex-col gap-2 font-bold">
-          Kategori
-          <select
+        <div>
+          <span className="sk-field-label">Måltid</span>
+          <ChoiceTiles
+            stack
+            label="Måltid"
+            options={mealOptions}
             value={category}
-            onChange={(event) => setCategory(event.target.value as RecipeCategory | 'any')}
-            aria-label="Välj receptkategori"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {recipeCategoryOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="m-0 font-bold">Portioner</p>
-          <Button
-            variant="icon"
-            aria-label="Färre portioner"
-            disabled={portions <= 1}
-            onClick={() => setPortions((current) => Math.max(1, current - 1))}
-          >
-            <Minus weight="bold" aria-hidden="true" />
-          </Button>
-          <span aria-live="polite">{portions} portioner</span>
-          <Button
-            variant="icon"
-            aria-label="Fler portioner"
-            disabled={portions >= 12}
-            onClick={() => setPortions((current) => Math.min(12, current + 1))}
-          >
-            <Plus weight="bold" aria-hidden="true" />
-          </Button>
+            onChange={(next) => setCategory(next === category ? 'any' : next)}
+          />
         </div>
 
-        <label className="flex flex-col gap-2 font-bold">
-          Antal receptidéer
-          <select
-            value={count}
-            onChange={(event) => setCount(Number(event.target.value))}
-            aria-label="Välj antal receptidéer"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {[1, 2, 3, 4, 5, 6].map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>
+        <div>
+          <span className="sk-field-label">Nyttighet</span>
+          <Chips scroll label="Nyttighetsnivå" options={healthLevelOptions} value={healthLevel} onChange={setHealthLevel} />
+        </div>
 
-        <label className="flex flex-col gap-2 font-bold">
-          Nyttighetsnivå
-          <select
-            value={healthLevel}
-            onChange={(event) => setHealthLevel(event.target.value as HealthLevel)}
-            aria-label="Välj nyttighetsnivå"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {healthLevelOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <span className="sk-field-label">Portioner</span>
+            <Stepper label="Portioner" value={portions} min={1} max={12} onChange={setPortions} />
+          </div>
+          <div>
+            <span className="sk-field-label">Antal idéer</span>
+            <Stepper label="Antal receptidéer" value={count} min={1} max={6} onChange={setCount} />
+          </div>
+        </div>
 
-        <label className="flex flex-col gap-2 font-bold">
-          Saknade varor, högst
-          <select
-            value={maxMissing}
-            onChange={(event) => setMaxMissing(Number(event.target.value))}
-            aria-label="Välj högsta antal saknade varor"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {[0, 1, 2, 3].map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>
+        <div>
+          <span className="sk-field-label">Max att köpa</span>
+          <Stepper label="Saknade varor, högst" value={maxMissing} min={0} max={3} onChange={setMaxMissing} unit="varor" />
+        </div>
       </section>
       <Button variant="large" onClick={() => void loadRecipes()} disabled={loading}>
-        <BookOpen weight="bold" aria-hidden="true" />
+        <Icon name="dinner" />
         {loading ? 'Hämtar recept…' : 'Vad kan jag laga?'}
       </Button>
 
@@ -504,40 +475,27 @@ function pantryItemsList(
 ) {
   if (!choices.length) return null;
   return (
-    <ul className="m-0 flex max-h-64 list-none flex-col gap-1 overflow-y-auto p-0">
+    <div className="sk-chips max-h-48 overflow-y-auto" role="group" aria-label="Använd gärna">
       {choices.map((item) => {
         const checked = selectedItemIds.includes(item.id);
         const disabled = !checked && selectedCount >= 20;
-        const inputId = `must-use-${item.id}`;
         return (
-          <li key={item.id}>
-            <label
-              htmlFor={inputId}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 ${
-                disabled ? 'text-ink-muted' : 'cursor-pointer'
-              }`}
-            >
-              <input
-                id={inputId}
-                type="checkbox"
-                checked={checked}
-                disabled={disabled}
-                onChange={(event) => {
-                  const isChecked = event.target.checked;
-                  setSelectedItemIds((current) => {
-                    if (isChecked) return current.includes(item.id) || current.length >= 20
-                      ? current
-                      : [...current, item.id];
-                    return current.filter((id) => id !== item.id);
-                  });
-                }}
-                className="h-5 w-5 shrink-0"
-              />
-              <span className="break-words [overflow-wrap:anywhere]">{item.name}</span>
-            </label>
-          </li>
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={checked}
+            disabled={disabled}
+            className={`sk-chip sk-chip--plain${checked ? ' on' : ''}`}
+            onClick={() => setSelectedItemIds((current) => (
+              checked
+                ? current.filter((id) => id !== item.id)
+                : current.length >= 20 ? current : [...current, item.id]
+            ))}
+          >
+            {item.name}
+          </button>
         );
       })}
-    </ul>
+    </div>
   );
 }

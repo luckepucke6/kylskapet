@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { SignIn, UserPlus } from '@phosphor-icons/react';
+import { Icon } from '../../icons';
 import { supabase } from '../../lib/supabase';
 
 /** Översätter Supabase-fel till svenska, helst via felkod. */
@@ -35,7 +35,6 @@ export function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
 
   const isLogin = mode === 'login';
-  const Icon = isLogin ? SignIn : UserPlus;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -99,7 +98,7 @@ export function LoginPage() {
           disabled={busy}
           className="flex h-14 w-full items-center justify-center gap-2 rounded-pill bg-ink font-bold text-on-ink disabled:opacity-60"
         >
-          <Icon weight="bold" size={22} />
+          <Icon name={isLogin ? 'chevron-right' : 'plus'} />
           {busy ? 'Vänta…' : isLogin ? 'Logga in' : 'Skapa konto'}
         </button>
         <button

@@ -1,7 +1,8 @@
-import { PlusCircle, Trash } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { BarcodeScanner } from '../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../components/Button';
+import { SegmentedControl } from '../../components/Choice';
+import { Icon } from '../../icons';
 import { ShoppingListRow } from '../../components/ShoppingListRow';
 import { useHousehold } from '../auth/useHousehold';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
@@ -214,7 +215,7 @@ export function ShoppingPage() {
           aria-label={`Ta bort ${shoppingItem.name}`}
           onClick={() => void runAction(() => removeShoppingItem(shoppingItem.id))}
         >
-          <Trash weight="bold" aria-hidden="true" />
+          <Icon name="trash" />
         </Button>
       </li>
     );
@@ -414,7 +415,7 @@ export function ShoppingPage() {
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
 
       <form className="sk-input" onSubmit={(event) => void submit(event)}>
-        <PlusCircle weight="bold" aria-hidden="true" />
+        <Icon name="plus" />
         <input
           aria-label="Lägg till vara på inköpslistan"
           placeholder="Lägg till vara…"
@@ -422,54 +423,43 @@ export function ShoppingPage() {
           onChange={(event) => setName(event.target.value)}
         />
         <Button type="submit" variant="icon" className="sk-btn--soft" aria-label="Lägg till på listan">
-          <PlusCircle weight="bold" aria-hidden="true" />
+          <Icon name="plus" />
         </Button>
       </form>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="sk-storecard">
+        <div>
+          <h2 className="sk-title-3">Butiksläge</h2>
+          <p className="sk-small">Större rader och sök i hemmalagret.</p>
+        </div>
         <button
           type="button"
-          className="sk-quick-chip"
-          aria-pressed={storeMode}
+          role="switch"
+          aria-checked={storeMode}
+          aria-label={`Butiksläge ${storeMode ? 'på' : 'av'}`}
+          className={`sk-switch${storeMode ? ' on' : ''}`}
           onClick={() => setStoreMode((current) => !current)}
-        >
-          Butiksläge {storeMode ? 'på' : 'av'}
-        </button>
-        {doneCount > 0 && (
-          <Button variant="soft" onClick={() => void runAction(clearDoneItems)}>
-            <Trash weight="bold" aria-hidden="true" />
-            Rensa avbockade
-          </Button>
-        )}
+        />
       </div>
+      {doneCount > 0 && (
+        <Button variant="soft" onClick={() => void runAction(clearDoneItems)}>
+          <Icon name="trash" />
+          Rensa avbockade
+        </Button>
+      )}
 
-      <div className="sk-putaway-mode">
-        <span className="font-bold">Lägg in i skafferiet:</span>
-        <div className="sk-putaway-mode__options" role="group" aria-label="När varor ska läggas in i skafferiet">
-          <button
-            type="button"
-            className="sk-putaway-mode__button"
-            aria-pressed={putAwayMode === 'now'}
-            onClick={() => {
-              setPutAwayMode('now');
-              savePutAwayMode('now');
-            }}
-          >
-            Direkt
-          </button>
-          <button
-            type="button"
-            className="sk-putaway-mode__button"
-            aria-pressed={putAwayMode === 'later'}
-            onClick={() => {
-              setPutAwayMode('later');
-              savePutAwayMode('later');
-              setPutAwayQueue([]);
-            }}
-          >
-            Efteråt
-          </button>
-        </div>
+      <div>
+        <span className="sk-field-label">Avbockade varor läggs in</span>
+        <SegmentedControl
+          label="När varor ska läggas in i skafferiet"
+          value={putAwayMode}
+          onChange={(mode) => {
+            setPutAwayMode(mode);
+            savePutAwayMode(mode);
+            if (mode === 'later') setPutAwayQueue([]);
+          }}
+          options={[{ value: 'now', label: 'Direkt' }, { value: 'later', label: 'När jag är klar' }]}
+        />
       </div>
 
       <Button variant="soft" onClick={() => {

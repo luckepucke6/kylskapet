@@ -1,15 +1,12 @@
-<!-- @dsCard group="Inmatning" height=200 subtitle="Snabblägg till: text, streckkod och kvitto" -->
-<div class="sk-stage" style="flex-direction:column;max-width:420px">
-  <div class="sk-input">
-    <i class="ph-bold ph-plus-circle"></i>
-    <input placeholder="Lägg till… t.ex. mjölk, 6 ägg, pasta" aria-label="Lägg till varor">
-    <button class="sk-btn sk-btn--soft sk-btn--icon" aria-label="Scanna streckkod"><i class="ph-bold ph-barcode"></i></button>
-    <button class="sk-btn sk-btn--primary sk-btn--icon" aria-label="Fota kvitto"><i class="ph-bold ph-receipt"></i></button>
+<!-- @dsCard group="Inmatning" height=200 subtitle="Snabbinmatning med snabbval" -->
+<div class="sk-stage" style="display:block;max-width:420px">
+  <div class="sk-input"><i class="sk-i" data-icon="plus"></i><input placeholder="Lägg till… mjölk, 6 ägg, pasta" aria-label="Lägg till varor"><button class="sk-btn sk-btn--primary sk-btn--icon" aria-label="Skanna streckkod"><i class="sk-i" data-icon="barcode"></i></button></div>
+  <div class="sk-chips sk-chips--scroll" style="margin-top:12px">
+    <button class="sk-chip" style="--cat:var(--cat-dairy)"><span class="dot"><i class="sk-i" data-icon="milk"></i></span>Mjölk</button>
+    <button class="sk-chip" style="--cat:var(--cat-dairy)"><span class="dot"><i class="sk-i" data-icon="egg"></i></span>Ägg</button>
+    <button class="sk-chip" style="--cat:var(--cat-bread)"><span class="dot"><i class="sk-i" data-icon="bread"></i></span>Bröd</button>
+    <button class="sk-chip" style="--cat:var(--cat-produce)"><span class="dot"><i class="sk-i" data-icon="banana"></i></span>Bananer</button>
+    <button class="sk-chip" style="--cat:var(--cat-dairy)"><span class="dot"><i class="sk-i" data-icon="cheese"></i></span>Ost</button>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <span class="sk-pill" style="height:32px;padding:0 14px;text-transform:none;letter-spacing:0;font-size:14px">+ Mjölk</span>
-    <span class="sk-pill" style="height:32px;padding:0 14px;text-transform:none;letter-spacing:0;font-size:14px">+ Ägg</span>
-    <span class="sk-pill" style="height:32px;padding:0 14px;text-transform:none;letter-spacing:0;font-size:14px">+ Bröd</span>
-    <span class="sk-pill" style="height:32px;padding:0 14px;text-transform:none;letter-spacing:0;font-size:14px">+ Bananer</span>
-  </div>
+  <script>window.Skafferi && Skafferi.mount();</script>
 </div>

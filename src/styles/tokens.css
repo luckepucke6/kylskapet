@@ -38,6 +38,17 @@
   --color-status-expired-bg: #fbe0dd;
   --color-status-ok: #2c6e47;
   --color-status-ok-bg: #dcf0e3;
+  --color-il-orange: #f28a3c;
+  --color-il-yellow: #f7c844;
+  --color-il-yellow-soft: #fbe3a0;
+  --color-il-green: #4fae74;
+  --color-il-blue: #4b8ee6;
+  --color-il-pink: #f2a0c4;
+  --color-il-lavender: #9b8cf0;
+  --color-il-red: #e5604a;
+  --color-il-brown: #c08a5b;
+  --color-il-white: #ffffff;
+  --color-il-shade: rgba(28,27,25,0.08);
 
   /* Typografi */
   --font-sans: "Nunito Sans", ui-rounded, system-ui, -apple-system, sans-serif;

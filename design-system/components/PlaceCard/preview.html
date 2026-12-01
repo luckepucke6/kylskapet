@@ -1,36 +1,8 @@
-<!-- @dsCard group="Startsida" height=330 subtitle="Ett kort per plats, i platsens färg" -->
-<div class="sk-stage">
-  <style>
-    .pc { width: 168px; height: 176px; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: var(--ink); }
-    .pc--wide { width: 348px; }
-    .pc__top { display: flex; justify-content: space-between; align-items: flex-start; }
-    .pc__name { font-size: 17px; line-height: 22px; font-weight: 800; margin: 0; }
-    .pc__sub { font-size: 13px; line-height: 18px; font-weight: 700; margin: 2px 0 0; }
-    .pc__arrow { width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: 16px; }
-  </style>
-
-  <div class="sk-card sk-card--place pc" style="background:var(--place-fridge)">
-    <div class="pc__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-thermometer-cold"></i></span><span class="pc__arrow"><i class="ph-bold ph-arrow-up-right"></i></span></div>
-    <div><span class="sk-display">18</span><p class="pc__name">Kyl</p><p class="pc__sub">3 går ut snart</p></div>
-  </div>
-
-  <div class="sk-card sk-card--place pc" style="background:var(--place-freezer)">
-    <div class="pc__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-snowflake"></i></span><span class="pc__arrow"><i class="ph-bold ph-arrow-up-right"></i></span></div>
-    <div><span class="sk-display">9</span><p class="pc__name">Frys</p><p class="pc__sub">Allt ok</p></div>
-  </div>
-
-  <div class="sk-card sk-card--place pc" style="background:var(--place-pantry)">
-    <div class="pc__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-package"></i></span><span class="pc__arrow"><i class="ph-bold ph-arrow-up-right"></i></span></div>
-    <div><span class="sk-display">24</span><p class="pc__name">Skafferi</p><p class="pc__sub">2 snart slut</p></div>
-  </div>
-
-  <div class="sk-card sk-card--place pc" style="background:var(--place-spice)">
-    <div class="pc__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-pepper"></i></span><span class="pc__arrow"><i class="ph-bold ph-arrow-up-right"></i></span></div>
-    <div><span class="sk-display">31</span><p class="pc__name">Kryddhylla</p><p class="pc__sub">Allt ok</p></div>
-  </div>
-
-  <div class="sk-card sk-card--place pc" style="background:var(--place-fruit)">
-    <div class="pc__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="ph-bold ph-orange-slice"></i></span><span class="pc__arrow"><i class="ph-bold ph-arrow-up-right"></i></span></div>
-    <div><span class="sk-display">6</span><p class="pc__name">Fruktskål</p><p class="pc__sub">1 går ut snart</p></div>
-  </div>
+<!-- @dsCard group="Startsida" height=420 subtitle="Platskort med illustration" -->
+<div class="sk-stage" style="max-width:420px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <a class="sk-place" style="background:var(--place-fridge)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fridge"></i></span></div><span class="sk-ill" data-ill="fridge"></span><div class="sk-place__text"><span class="sk-display">5</span><p class="sk-place__name">Kyl</p><p class="sk-place__sub">2 går ut snart</p></div></a>
+  <a class="sk-place" style="background:var(--place-freezer)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="freezer"></i></span></div><span class="sk-ill" data-ill="freezer"></span><div class="sk-place__text"><span class="sk-display">1</span><p class="sk-place__name">Frys</p><p class="sk-place__sub">Allt ok</p></div></a>
+  <a class="sk-place" style="background:var(--place-pantry)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="pantry"></i></span></div><span class="sk-ill" data-ill="pantry"></span><div class="sk-place__text"><span class="sk-display">4</span><p class="sk-place__name">Skafferi</p><p class="sk-place__sub">Allt ok</p></div></a>
+  <a class="sk-place" style="background:var(--place-fruit)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fruitbowl"></i></span></div><span class="sk-ill" data-ill="fruit"></span><div class="sk-place__text"><span class="sk-display">3</span><p class="sk-place__name">Fruktskål</p><p class="sk-place__sub">1 går ut snart</p></div></a>
+  <script>window.Skafferi && Skafferi.mount();</script>
 </div>

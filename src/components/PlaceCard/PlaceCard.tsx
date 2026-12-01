@@ -1,13 +1,6 @@
-import {
-  ArrowUpRight,
-  Cube,
-  OrangeSlice,
-  Package,
-  Pepper,
-  Snowflake,
-  ThermometerCold,
-} from '@phosphor-icons/react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
+import { Icon, type IconName } from '../../icons';
+import { Illustration, type IllustrationName } from '../../illustrations';
 
 export type PantryPlace = 'Kyl' | 'Frys' | 'Skafferi' | 'Kryddhylla' | 'Fruktskål' | 'Egen plats';
 
@@ -18,13 +11,14 @@ export interface PlaceCardProps {
   onClick?: () => void;
 }
 
-const placeStyles: Record<string, { color: string; icon: ReactNode }> = {
-  kyl: { color: 'var(--color-place-fridge)', icon: <ThermometerCold weight="bold" /> },
-  frys: { color: 'var(--color-place-freezer)', icon: <Snowflake weight="bold" /> },
-  skafferi: { color: 'var(--color-place-pantry)', icon: <Package weight="bold" /> },
-  kryddhylla: { color: 'var(--color-place-spice)', icon: <Pepper weight="bold" /> },
-  fruktskål: { color: 'var(--color-place-fruit)', icon: <OrangeSlice weight="bold" /> },
-  'egen plats': { color: 'var(--color-place-custom-1)', icon: <Cube weight="bold" /> },
+const placeStyles: Record<string, { color: string; icon: IconName; ill: IllustrationName }> = {
+  kyl: { color: 'var(--color-place-fridge)', icon: 'fridge', ill: 'fridge' },
+  frys: { color: 'var(--color-place-freezer)', icon: 'freezer', ill: 'freezer' },
+  skafferi: { color: 'var(--color-place-pantry)', icon: 'pantry', ill: 'pantry' },
+  kryddor: { color: 'var(--color-place-spice)', icon: 'spice', ill: 'spice' },
+  kryddhylla: { color: 'var(--color-place-spice)', icon: 'spice', ill: 'spice' },
+  fruktskål: { color: 'var(--color-place-fruit)', icon: 'fruitbowl', ill: 'fruit' },
+  'egen plats': { color: 'var(--color-place-custom-1)', icon: 'cabinet', ill: 'empty-pantry' },
 };
 
 export function PlaceCard({ plats, antalVaror, antalSnart = 0, onClick }: PlaceCardProps) {
@@ -34,20 +28,20 @@ export function PlaceCard({ plats, antalVaror, antalSnart = 0, onClick }: PlaceC
   return (
     <button
       type="button"
-      className="sk-place-card"
+      className="sk-place"
       style={{ '--place': place.color } as CSSProperties}
       onClick={onClick}
     >
-      <span className="sk-place-card__top">
-        <span className="sk-icon sk-icon--sm sk-icon--white" aria-hidden="true">{place.icon}</span>
-        <span className="sk-place-card__arrow" aria-hidden="true">
-          <ArrowUpRight weight="bold" />
+      <span className="sk-place__top">
+        <span className="sk-icon sk-icon--sm sk-icon--white" aria-hidden="true">
+          <Icon name={place.icon} size={20} />
         </span>
       </span>
-      <span className="sk-place-card__bottom">
+      <Illustration name={place.ill} />
+      <span className="sk-place__text">
         <span className="sk-display">{antalVaror}</span>
-        <span className="sk-place-card__name">{plats}</span>
-        <span className="sk-place-card__sub">{status}</span>
+        <span className="sk-place__name">{plats}</span>
+        <span className="sk-place__sub">{status}</span>
       </span>
     </button>
   );

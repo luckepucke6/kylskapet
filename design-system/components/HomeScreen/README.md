@@ -1,14 +1,10 @@
 # HomeScreen
 
-Startsidan i version 1, som visar hur alla komponenter fungerar tillsammans.
+Startsidan: illustrerad toppbild med hälsning, snabbinmatning, Ät snart, platskort med illustrationer och funktionskort.
 
-Ordning uppifrån:
-1. Datum i `small` och hälsning i `title-1`, sökknapp till höger (söker i lagret).
-2. QuickAdd – snabbinmatning med streckkod.
-3. EatSoonCard – högst 2–3 rader.
-4. Bento-rutnät med PlaceCard: Kyl hög till vänster, Frys och Skafferi till höger, mindre platser som låga kort under.
-5. Inköpslistekort: antal varor, antal förslag att godkänna, knapp "Öppna".
-6. BottomNav flytande längst ner. I version 1 är fjärde fliken Butik i stället för Recept.
-
-- Sidomarginal `space-5`, `space-5` mellan sektioner, `space-3` i rutnätet.
-- Allt ska få plats utan scroll på en vanlig iPhone ner till inköpslistekortet.
+1. Toppbild (`sk-hero`, illustration `hero`) med datum och hälsning (sök finns i Lager).
+2. QuickAdd som överlappar toppbildens nederkant.
+3. EatSoonCard.
+4. Dina platser – PlaceCard i två kolumner.
+5. FeatureCard: "Vad kan jag laga?" och "Fota kvittot".
+6. BottomNav.

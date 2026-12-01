@@ -1,0 +1,54 @@
+<!-- @dsCard group="Skärmar" height=930 subtitle="Inköpslista" -->
+<div class="sk-stage" style="justify-content:center">
+  <div class="sk-phone">
+    <style>
+      .sl { display:flex; align-items:center; gap:12px; background:var(--surface); border-radius:var(--radius-lg); padding:12px 14px 12px 12px; box-shadow:var(--shadow-card); }
+      .sl__check { width:30px; height:30px; flex:none; border-radius:var(--radius-pill); border:2.5px solid var(--ink); background:transparent; display:grid; place-items:center; color:var(--on-ink); padding:0; cursor:pointer; }
+      .sl__check .sk-i { font-size:18px; }
+      .sl__text { flex:1; min-width:0; }
+      .sl.done { background:var(--surface-muted); box-shadow:none; }
+      .sl.done .sl__check { background:var(--ink); }
+      .sl.done .sk-title-3 { color:var(--ink-muted); text-decoration:line-through; }
+      .store-card { display:flex; align-items:center; gap:14px; }
+    </style>
+    <div class="sk-phone__scroll" style="gap:20px">
+      <div class="sk-phone__head"><h1 class="sk-title-1">Inköpslista</h1><span class="sk-pill" style="height:30px;padding:0 12px;font-size:14px;text-transform:none;letter-spacing:0">3 varor</span></div>
+
+      <div class="sk-input"><i class="sk-i" data-icon="plus"></i><input placeholder="Lägg till vara…" aria-label="Lägg till vara"><button class="sk-btn sk-btn--primary sk-btn--icon" aria-label="Skanna för att bocka av"><i class="sk-i" data-icon="barcode"></i></button></div>
+
+      <div class="sk-feature" style="background:var(--place-fridge-soft);box-shadow:none;min-height:116px;padding-right:42%">
+        <div class="store-card"><h3 class="sk-title-2" style="flex:1">Butiksläge</h3></div>
+        <p class="sk-small" style="color:var(--ink)">Större rader, se vad du har hemma</p>
+        <button class="sk-switch" id="sw" aria-label="Butiksläge" style="margin-top:8px"></button>
+        <span class="sk-ill" data-ill="store" style="width:42%"></span>
+      </div>
+
+      <div>
+        <p class="sk-field-label">Avbockade varor läggs in</p>
+        <div class="sk-segctl" data-single><button class="on">Direkt</button><button>När jag är klar</button></div>
+      </div>
+
+      <div class="sk-col" style="gap:10px">
+        <p class="sk-caption" style="margin:0">Frukt & grönt</p>
+        <div class="sl"><button class="sl__check" aria-label="Bocka av"></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-produce)"><i class="sk-i" data-icon="apple"></i></span><div class="sl__text"><p class="sk-title-3">Äpplen</p><p class="sk-small">Hemma: inget</p></div></div>
+        <div class="sl"><button class="sl__check" aria-label="Bocka av"></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-produce)"><i class="sk-i" data-icon="banana"></i></span><div class="sl__text"><p class="sk-title-3">Bananer</p><p class="sk-small">Hemma: ¼ kvar</p></div></div>
+        <p class="sk-caption" style="margin:8px 0 0">Mejeri</p>
+        <div class="sl done"><button class="sl__check" aria-label="Avbockad"><i class="sk-i" data-icon="check"></i></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="milk"></i></span><div class="sl__text"><p class="sk-title-3">Mjölk</p><p class="sk-small">Läggs in i Kyl</p></div></div>
+      </div>
+    </div>
+    <nav class="sk-nav" aria-label="Huvudmeny">
+      <a  href="#"><i class="sk-i" data-icon="home"></i>Hem</a>
+      <a  href="#"><i class="sk-i" data-icon="grid"></i>Lager</a>
+      <button class="sk-nav__plus" aria-label="Lägg till vara"><i class="sk-i" data-icon="plus"></i></button>
+      <a class="active" href="#"><i class="sk-i" data-icon="cart"></i>Lista</a>
+      <a  href="#"><i class="sk-i" data-icon="pot"></i>Recept</a>
+    </nav>
+  </div>
+  <script>
+    document.getElementById("sw").onclick = e => e.currentTarget.classList.toggle("on");
+    document.querySelectorAll(".sl__check").forEach(b => b.onclick = () => { const r = b.closest(".sl"); const d = r.classList.toggle("done"); b.innerHTML = d ? '<i class="sk-i" data-icon="check"></i>' : ""; Skafferi.mount(r); });
+    document.querySelectorAll("[data-single]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }));
+    document.querySelectorAll("[data-multi]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (b) b.classList.toggle("on"); }));
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BarcodeScanner } from '../../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../../components/Button';
 import { lookupBarcode, normalizeBarcode } from '../openfoodfacts';
-import { LevelIndicator } from '../../../components/LevelIndicator';
+import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
+import { Icon, iconFor, type IconName } from '../../../icons';
 import { useHousehold } from '../../auth/useHousehold';
 import { useRestockPrompt } from '../../shopping/RestockPrompt';
 import { addItem, deleteItem, updateItem } from '../api';
@@ -25,9 +26,19 @@ const categories: { value: ItemCategory; label: string }[] = [
   { value: 'other', label: 'Övrigt' },
 ];
 
+const placeLook: Record<string, { icon: IconName; color: string }> = {
+  kyl: { icon: 'fridge', color: 'var(--color-place-fridge-soft)' },
+  frys: { icon: 'freezer', color: 'var(--color-place-freezer-soft)' },
+  skafferi: { icon: 'pantry', color: 'var(--color-place-pantry-soft)' },
+  kryddhylla: { icon: 'spice', color: 'var(--color-place-spice-soft)' },
+  kryddor: { icon: 'spice', color: 'var(--color-place-spice-soft)' },
+  fruktskål: { icon: 'fruitbowl', color: 'var(--color-place-fruit-soft)' },
+};
+
 export function ItemFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { householdId, loading: householdLoading } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { items, loading: itemsLoading } = useItems(householdId);
@@ -40,7 +51,7 @@ export function ItemFormPage() {
     return () => { mounted.current = false; };
   }, []);
   const [imageZoom, setImageZoom] = useState(false);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? '');
   const [placeId, setPlaceId] = useState('');
   const [category, setCategory] = useState<ItemCategory>('other');
   const [qtyType, setQtyType] = useState<QtyType>('level');
@@ -56,7 +67,7 @@ export function ItemFormPage() {
   const [scanning, setScanning] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
-  const expiresRef = useRef<HTMLInputElement>(null);
+  const [guessed, setGuessed] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,8 +154,7 @@ export function ItemFormPage() {
       setLookupMessage(
         `Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i bäst före-datum själv.`,
       );
-      expiresRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      expiresRef.current?.focus({ preventScroll: true });
+      setGuessed(true);
     } catch (reason) {
       setLookupMessage(reason instanceof Error ? reason.message : 'Uppslaget misslyckades.');
     } finally {
@@ -184,132 +194,101 @@ export function ItemFormPage() {
     );
   }
 
+  const placeOptions = places.map((place) => {
+    const look = placeLook[place.name.toLocaleLowerCase('sv')] ?? { icon: 'cabinet' as IconName, color: 'var(--color-place-custom-1-soft)' };
+    return { value: place.id, label: place.name, icon: <Icon name={look.icon} size={28} />, color: look.color };
+  });
+  const categoryOptions = categories.map((option) => ({
+    value: option.value,
+    label: option.label,
+    icon: <Icon name={iconFor('', option.label)} />,
+    color: `var(--color-cat-${option.value === 'dairy' ? 'dairy' : option.value})`,
+  }));
+  const categoryLabel = categories.find((option) => option.value === category)?.label ?? '';
+  const numberValue = (raw: string) => Number(raw) || 0;
+
   return (
-    <InventoryFrame title={id ? 'Redigera vara' : 'Ny vara'} active="pantry">
+    <InventoryFrame
+      title={id ? 'Redigera vara' : 'Ny vara'}
+      active="pantry"
+      hero={
+        <header className="sk-form-head pb-6 pt-8">
+          <button type="button" className="sk-round" aria-label="Stäng" onClick={() => navigate(-1)}>
+            <Icon name="close" />
+          </button>
+          <h1>{id ? 'Redigera vara' : 'Ny vara'}</h1>
+          <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={lookupBusy} onClick={() => setScanning(true)}>
+            <Icon name="barcode" />
+          </button>
+        </header>
+      }
+    >
       {restockDialog}
       {scanning && <BarcodeScanner onDetected={handleDetected} onClose={() => setScanning(false)} />}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      <form className="flex flex-col gap-5" onSubmit={(event) => void submit(event)}>
-        <label className="flex flex-col gap-2 font-bold">
-          Namn
+      <form className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
+        <label className="sk-input sk-input--big">
+          <Icon name={iconFor(name, categoryLabel)} size={32} />
           <input
             required
-            autoFocus
+            autoFocus={!id}
+            aria-label="Namn"
+            placeholder="Vad har du köpt?"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
-        <label className="flex flex-col gap-2 font-bold">
-          Plats
-          <select
-            required
-            value={placeId}
-            onChange={(event) => setPlaceId(event.target.value)}
-            disabled={placesLoading || !places.length}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-2 font-bold">
-          Kategori
-          <select
-            value={category}
-            onChange={(event) => setCategory(event.target.value as ItemCategory)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {categories.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-2 font-bold">
-          Mängdtyp
-          <select
+        {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
+        <section>
+          <span className="sk-field-label">Var ska den ligga?</span>
+          {places.length ? (
+            <ChoiceTiles label="Plats" options={placeOptions} value={placeId} onChange={setPlaceId} />
+          ) : (
+            <p className="sk-small">{placesLoading ? 'Hämtar platser…' : 'Skapa en plats först.'}</p>
+          )}
+        </section>
+        <section>
+          <span className="sk-field-label">
+            Kategori {guessed && <span className="sk-pill sk-pill--ai"><Icon name="sparkle" size={14} /> Gissad</span>}
+          </span>
+          <Chips scroll label="Kategori" options={categoryOptions} value={category} onChange={(next) => { setCategory(next); setGuessed(false); }} />
+        </section>
+        <section className="flex flex-col gap-3">
+          <span className="sk-field-label">Hur mycket?</span>
+          <SegmentedControl
+            label="Mängdtyp"
             value={qtyType}
-            onChange={(event) => setQtyType(event.target.value as QtyType)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            <option value="level">Nivå</option>
-            <option value="count">Antal</option>
-            <option value="weight">Vikt / volym</option>
-          </select>
-        </label>
-        {qtyType === 'level' && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-bold">Nivå</legend>
-            <LevelIndicator level={level} onLevelChange={setLevel} large />
-          </fieldset>
-        )}
-        {qtyType === 'count' && (
-          <label className="flex flex-col gap-2 font-bold">
-            Antal
-            <input
-              type="number"
-              min="0"
-              step="1"
-              required
-              value={count}
-              onChange={(event) => setCount(event.target.value)}
-              className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-            />
+            onChange={setQtyType}
+            options={[
+              { value: 'level', label: 'Nivå' },
+              { value: 'count', label: 'Antal' },
+              { value: 'weight', label: 'Vikt' },
+            ]}
+          />
+          {qtyType === 'level' && <LevelPicker level={level} onChange={setLevel} />}
+          {qtyType === 'count' && <Stepper label="Antal" value={numberValue(count)} min={0} onChange={(next) => setCount(String(next))} unit="st" />}
+          {qtyType === 'weight' && (
+            <>
+              <Stepper label="Mängd" value={numberValue(amount)} min={0} step={unit === 'g' ? 50 : 100} onChange={(next) => setAmount(String(next))} unit={unit} />
+              <SegmentedControl label="Enhet" value={unit} onChange={setUnit} options={[{ value: 'g', label: 'Gram' }, { value: 'ml', label: 'Milliliter' }]} />
+            </>
+          )}
+        </section>
+        <section>
+          <span className="sk-field-label">Bäst före</span>
+          <ExpiryPicker value={expiresOn} onChange={setExpiresOn} />
+        </section>
+        <section className="flex flex-col gap-3">
+          <span className="sk-field-label">Streckkod (valfritt)</span>
+          <label className="sk-input">
+            <Icon name="barcode" />
+            <input aria-label="Streckkod" value={barcode} onChange={(event) => setBarcode(event.target.value)} inputMode="numeric" />
           </label>
-        )}
-        {qtyType === 'weight' && (
-          <div className="grid grid-cols-[1fr_auto] gap-3">
-            <label className="flex flex-col gap-2 font-bold">
-              Mängd
-              <input
-                type="number"
-                min="0"
-                step="any"
-                required
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-              />
-            </label>
-            <label className="flex flex-col gap-2 font-bold">
-              Enhet
-              <select
-                value={unit}
-                onChange={(event) => setUnit(event.target.value as 'g' | 'ml')}
-                className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-              >
-                <option value="g">g</option>
-                <option value="ml">ml</option>
-              </select>
-            </label>
-          </div>
-        )}
-        <label className="flex flex-col gap-2 font-bold">
-          Bäst före (valfritt)
-          <input
-            ref={expiresRef}
-            type="date"
-            value={expiresOn}
-            onChange={(event) => setExpiresOn(event.target.value)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          />
-        </label>
-        <label className="flex flex-col gap-2 font-bold">
-          Streckkod (valfritt)
-          <input
-            value={barcode}
-            onChange={(event) => setBarcode(event.target.value)}
-            inputMode="numeric"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          />
-        </label>
-        <div className="flex gap-3">
-          <Button variant="secondary" disabled={lookupBusy} onClick={() => setScanning(true)}>
-            Skanna streckkod
-          </Button>
           <Button variant="secondary" disabled={lookupBusy || !barcode.trim()} onClick={() => void lookup(barcode)}>
             {lookupBusy ? 'Söker…' : 'Slå upp'}
           </Button>
-        </div>
-        {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
+        </section>
         {imageUrl && (
           <button type="button" aria-label="Förstora bilden" className="w-fit rounded-lg" onClick={() => setImageZoom(true)}>
             <img src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />

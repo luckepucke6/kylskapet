@@ -1,4 +1,4 @@
-import { ShoppingCart } from '@phosphor-icons/react';
+import { Icon } from '../../icons';
 import { Button } from '../Button';
 import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
 import { DateStatusPill } from '../DateStatusPill';
@@ -39,7 +39,7 @@ export function ItemCard({
         onClick?.();
       }}
     >
-      <CategoryIcon category={kategori} level={displayLevel} imageUrl={bildUrl} />
+      <CategoryIcon category={kategori} name={namn} level={displayLevel} imageUrl={bildUrl} />
       <button
         type="button"
         className="sk-item__text min-w-0 border-0 bg-transparent p-0 text-left font-[inherit]"
@@ -56,7 +56,7 @@ export function ItemCard({
       </button>
       {nivå === 0 && onAddToList ? (
         <Button variant="soft" className="sk-item__list-button" onClick={onAddToList}>
-          <ShoppingCart weight="bold" aria-hidden="true" />
+          <Icon name="cart" />
           Lista
         </Button>
       ) : nivå !== undefined && onLevelChange ? (

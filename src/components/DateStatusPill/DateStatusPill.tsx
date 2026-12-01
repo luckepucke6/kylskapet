@@ -1,4 +1,4 @@
-import { ClockCountdown, WarningCircle } from '@phosphor-icons/react';
+import { Icon } from '../../icons';
 import { daysUntil, expiryStatus } from '../../lib/dates';
 
 export interface DateStatusPillProps {
@@ -21,11 +21,10 @@ export function DateStatusPill({ date, now }: DateStatusPillProps) {
         : remainingDays === 1
           ? 'Imorgon'
           : `Om ${remainingDays} dagar`;
-  const Icon = status === 'expired' ? WarningCircle : ClockCountdown;
 
   return (
     <span className={`sk-pill sk-pill--${status}`}>
-      <Icon weight="bold" aria-hidden="true" />
+      <Icon name={status === 'expired' ? 'warning' : 'clock'} />
       {label}
     </span>
   );

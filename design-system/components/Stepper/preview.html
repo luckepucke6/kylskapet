@@ -1,0 +1,19 @@
+<!-- @dsCard group="Val" height=230 subtitle="Plus och minus i stället för sifferfält" -->
+<div class="sk-stage" style="display:block;max-width:400px">
+  <p class="sk-field-label">Antal</p>
+  <div class="sk-stepper" data-step data-unit="st" data-val="6"><button aria-label="Minska"><i class="sk-i" data-icon="minus"></i></button><output></output><button aria-label="Öka"><i class="sk-i" data-icon="plus"></i></button></div>
+  <p class="sk-field-label" style="margin-top:20px">Portioner</p>
+  <div class="sk-stepper" data-step data-unit="portioner" data-val="2"><button aria-label="Minska"><i class="sk-i" data-icon="minus"></i></button><output></output><button aria-label="Öka"><i class="sk-i" data-icon="plus"></i></button></div>
+  <script>
+    // Plus/minus ändrar värdet, aldrig under 0.
+    document.querySelectorAll("[data-step]").forEach(s => {
+      const out = s.querySelector("output"); let v = +s.dataset.val;
+      const draw = () => out.innerHTML = `${v} <small>${s.dataset.unit}</small>`;
+      const [minus, plus] = s.querySelectorAll("button");
+      minus.onclick = () => { v = Math.max(0, v - 1); draw(); };
+      plus.onclick = () => { v++; draw(); };
+      draw();
+    });
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

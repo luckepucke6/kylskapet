@@ -1,4 +1,4 @@
-import { Barcode, PlusCircle } from '@phosphor-icons/react';
+import { Icon } from '../../icons';
 import { useState } from 'react';
 import { Button } from '../Button';
 
@@ -27,7 +27,7 @@ export function QuickAdd({ onAdd, onScan, frequentItems = [] }: QuickAddProps) {
           submit(text);
         }}
       >
-        <PlusCircle weight="bold" aria-hidden="true" />
+        <Icon name="plus" />
         <input
           aria-label="Lägg till varor"
           placeholder="Lägg till… t.ex. mjölk, 6 ägg, pasta"
@@ -36,7 +36,7 @@ export function QuickAdd({ onAdd, onScan, frequentItems = [] }: QuickAddProps) {
         />
         {onScan && (
           <Button variant="icon" className="sk-btn--soft" aria-label="Scanna streckkod" onClick={onScan}>
-            <Barcode weight="bold" aria-hidden="true" />
+            <Icon name="barcode" size={24} />
           </Button>
         )}
       </form>

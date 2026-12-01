@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Barcode, Check, Plus, ShoppingCart } from '@phosphor-icons/react';
+import { Icon } from '../icons';
 import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import { Button } from '../components/Button';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -40,11 +40,11 @@ export function Gallery() {
       <section className="sk-gallery__section" aria-labelledby="gallery-buttons">
         <h2 className="sk-caption" id="gallery-buttons">Knappar</h2>
         <div className="sk-gallery__row">
-          <Button><Plus weight="bold" aria-hidden="true" />Lägg till</Button>
+          <Button><Icon name="plus" />Lägg till</Button>
           <Button variant="secondary">Avbryt</Button>
-          <Button variant="soft"><ShoppingCart weight="bold" aria-hidden="true" />Till listan</Button>
-          <Button variant="icon" aria-label="Scanna"><Barcode weight="bold" aria-hidden="true" /></Button>
-          <Button variant="large"><Check weight="bold" aria-hidden="true" />Klar med handlingen</Button>
+          <Button variant="soft"><Icon name="cart" />Till listan</Button>
+          <Button variant="icon" aria-label="Scanna"><Icon name="barcode" /></Button>
+          <Button variant="large"><Icon name="check" />Klar med handlingen</Button>
         </div>
       </section>
 

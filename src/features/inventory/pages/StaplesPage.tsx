@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Trash } from '@phosphor-icons/react';
+import { Icon } from '../../../icons';
 import { getLevelLabel, type Level } from '../../../lib/levels';
 import { useHousehold } from '../../auth/useHousehold';
 import { addStaple, deleteStaple } from '../api';
@@ -139,7 +139,7 @@ export function StaplesPage() {
                 onClick={() => void remove(staple.id, staple.name)}
                 className="grid h-11 w-11 place-items-center rounded-pill bg-surface-muted text-ink"
               >
-                <Trash weight="bold" aria-hidden="true" />
+                <Icon name="trash" />
               </button>
             </li>
           ))}

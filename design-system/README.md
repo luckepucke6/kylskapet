@@ -2,105 +2,102 @@
 
 Designsystemet för Skafferiappen – en app för att hålla koll på vad som finns hemma i kyl, frys och skafferi, och se det när man handlar.
 
-**Version:** 1 (utkast). Bara ljust läge. Byggt utifrån en inspirationsbild (pastellblock, stora runda kort, svart meny) och Lucas svar i designintervjun.
+**Version 2.** Ljust och krämigt, med egna ikoner, platta illustrationer och val med brickor och chips i stället för formulärfält. Inspirerat av känslan i Headspace (illustrerade kort, mjuka fyllda ikoner, stora tryckbara val), men med helt egna former och utan figurer med ansikten.
 
 ## Känsla
 
-- **Lugn pastell, inte lekfullt kaos.** Inspirationen är färgstark; Skafferiappen är lite lugnare. De flesta kort är vita på en krämig bakgrund. Pastell används där färgen *betyder* något: på platser och kategorier.
-- **Professionellt men vänligt.** Runt typsnitt, stora hörn och mycket luft – men stram ordning, få element per skärm och tydlig text.
-- **Svart som ankare.** Menyn, primärknappar och stora siffror i `ink` ger kontrast och gör att pastellen inte flyter ut.
-- **Balanserad täthet.** Kort i rutnät (bento) med `space-3` gap, inte trångt och inte glest.
+- **Som en produkt, inte ett formulär.** Varje skärm har något att titta på: en illustration, en färgad bricka, en stor siffra. Inga rullgardinsmenyer och få textfält.
+- **Lugn grund, färgglada detaljer.** Krämig bakgrund (`bg`) och vita kort. Pastell (`place-*`) på platser och valda brickor. Mättade färger (`il-*`) bara i illustrationer.
+- **Rena former.** Platta illustrationer utan konturer, gradienter eller ansikten. Ikonerna är fyllda och tvåtonade.
+- **Svart som ankare.** Menyn, primärknappar, valda chips och stora siffror i `ink`.
 
 ## Färg
 
-Färgerna har tre jobb, och de får aldrig blandas ihop:
+Färgerna har fyra jobb, och de blandas aldrig ihop:
 
 | Färg | Betyder | Var |
 |---|---|---|
-| `place-*` | **Plats** – kyl, frys, skafferi, kryddhylla, fruktskål, egna platser | Bakgrund på platskort, flikar, chips. `*-soft` för ljusa ytor i platsens vy. |
-| `cat-*` | **Varukategori** – mejeri, kött & fisk, frukt & grönt … | Bara i ikoncirkeln framför en vara. |
-| `level-*` (opacitet) | **Mängd** – hur mycket som finns kvar | Kategoricirkeln bleknar: Full = stark, ¼ = blek, Slut = grå (`cat-other`). |
+| `place-*` | **Plats** – kyl, frys, skafferi, kryddhylla, fruktskål, egna | Platskort, ikoncirklar på platsbrickor. `*-soft` för valda brickor och ljusa kort. |
+| `cat-*` | **Varukategori** | Bara i ikoncirkeln framför en vara och i kategorichips. |
+| `level-*` (opacitet) | **Mängd** | Ikoncirkeln bleknar när varan tar slut. |
+| `il-*` | **Illustration** | Bara inuti illustrationer. Aldrig text, knappar eller bakgrunder. |
 
-Platsfärger:
+Platser: Kyl `place-fridge` (mint), Frys `place-freezer` (lavendel), Skafferi `place-pantry` (gul), Kryddhylla `place-spice` (orange), Fruktskål `place-fruit` (korall), egna platser `place-custom-1` (blå) och `place-custom-2` (rosa).
 
-| Plats | Token |
-|---|---|
-| Kyl | `place-fridge` (mint) |
-| Frys | `place-freezer` (lavendel) |
-| Skafferi | `place-pantry` (gul) |
-| Kryddhylla | `place-spice` (orange) |
-| Fruktskål/bänk | `place-fruit` (korall) |
-| Egna platser | `place-custom-1` (blå), `place-custom-2` (rosa) |
-
-Status:
-- `status-soon` – går ut inom 3 dagar. Orange, i ett piller med `status-soon-bg`.
-- `status-expired` – har gått ut. Mörkare rött, så det skiljs från orange även i gråskala.
-- `status-ok` – bekräftelser ("Tillagd").
-- Status skrivs **alltid ut i ord** ("Om 2 dagar", "Gick ut igår"). Färg ensam betyder aldrig något.
+Status: `status-soon` (går ut inom 3 dagar), `status-expired` (idag eller passerat), `status-ok` (bekräftelser). Alltid i ord – "Imorgon", "Idag" – aldrig bara färg. AI-förslag markeras med lavendelpillret `sk-pill--ai` och en gnistikon.
 
 Regler:
 - Text och ikoner på pastell är alltid `ink` (minst 9:1).
-- Inga pastellfärgade knappar – pastell betyder plats eller kategori. Knappar är svarta, vita eller `surface-muted`. Enda undantaget är plusknappen i menyn (`place-pantry`).
-- Inga gradienter. Skugga bara på vita kort (`shadow-card`) och menyn (`shadow-nav`).
+- Inga pastellfärgade knappar. Knappar är svarta, vita eller `surface-muted`. Undantag: plusknappen i menyn (`il-yellow`).
+- Skugga bara på vita kort och menyn. Pastellkort har ingen skugga.
 
 ## Typografi
 
-Ett typsnitt: **Nunito Sans** (Google Fonts), runt och vänligt men professionellt.
+Ett typsnitt: **Nunito Sans** (Google Fonts) – runt och vänligt men professionellt. Rubriker i extrafet (800–900).
 
-- `display` 44/46 extrafet – bara stora siffror ("18" varor i kylen).
-- `title-1` 28 – sidrubrik. `title-2` 20 – kortrubrik. `title-3` 17 – varunamn.
-- `body` 16, `body-strong` 16 fet – knappar.
-- `small` 14 halvfet i `ink-muted` – metadata ("Kyl · ½ kvar").
-- `label` 12 versaler – piller och badges.
+- `display` 44 – stora siffror. `title-1` 30 – sidrubrik. `title-2` 20 – kortrubrik. `title-3` 17 – varunamn.
+- `body` 16. `small` 14 halvfet i `ink-muted` – metadata. `label` 12 versaler – piller.
+- Fältrubriker (`sk-field-label`) är frågor: "Var ska den ligga?", "Hur mycket finns?", "Vilken måltid?".
 
-## Ikoner och bilder
+## Ikoner
 
-- **Ikonbibliotek: Phosphor Icons**, vikt `bold` (aktiv menyflik: `fill`). Inga andra ikonbibliotek och inga vanliga emojis.
-- Kategoriikoner ligger i en rund cirkel (`sk-icon`, 44 px, 36 px liten) med kategorins `cat-*`-färg och ikonen i `ink`.
-- Platsikoner ligger i en **vit** cirkel på platskortet.
-- **Varubild:** produktbild från streckkoden (Open Food Facts) när den finns, i samma runda cirkel. Annars kategoriikonen.
+Egen uppsättning med 59 ikoner – se komponenten **Icons**. Fyllda, rundade, två toner (huvudform + 38 % opacitet), ritade på 24×24.
 
-| Kategori | Ikon | Färg |
-|---|---|---|
-| Mejeri | `ph-cheese` | `cat-dairy` |
-| Kött & fisk | `ph-fish` | `cat-meat` |
-| Frukt & grönt | `ph-carrot` / `ph-leaf` | `cat-produce` |
-| Torrvaror | `ph-grains` | `cat-dry` |
-| Kryddor & såser | `ph-pepper` | `cat-spice` |
-| Fryst | `ph-snowflake` | `cat-frozen` |
-| Bröd & bakat | `ph-bread` | `cat-bread` |
-| Dryck | `ph-coffee` | `cat-drink` |
-| Övrigt | `ph-dots-three-circle` | `cat-other` |
+- Källa: `components/bundle.js` → `Skafferi.icons`. HTML: `<i class="sk-i" data-icon="egg"></i>`.
+- **Varor får egen ikon** via `Skafferi.iconFor(namn, kategori)`: namnet matchas först (ägg → `egg`, krossade tomater → `can`), annars kategorins ikon.
+- Ikoner i en färgad cirkel (`sk-icon`) framför varor och på brickor; fristående i knappar och menyn.
+- Inga andra ikonbibliotek, inga emojis.
+
+## Illustrationer
+
+Se komponenten **Illustrations**. En per plats (kyl, frys, skafferi, kryddhylla, fruktskål), plus recept, kvitto, butiksläge, tom lista, tomt lager och toppbilden.
+
+- Illustrationen sticker ut ur kortets högra kant och beskärs av kortet – det ger "affisch"-känslan.
+- En illustration per kort. Text står aldrig ovanpå illustrationen.
+- Källa: `Skafferi.illustrations`. HTML: `<span class="sk-ill" data-ill="fridge"></span>`.
+
+## Val i stället för formulär
+
+| Behov | Komponent |
+|---|---|
+| Plats, måltid (2–8 val) | **ChoiceTiles** – stora brickor med ikon |
+| Kategori, filter, snabbval | **Chips** – runda med ikon, svepbar rad vid många |
+| 2–4 alternativ på en rad | **SegmentedControl** |
+| Antal, portioner | **Stepper** – plus/minus |
+| Mängd | **LevelIndicator** – nivåväljare med fem steg |
+| Bäst före | **ExpiryPicker** – snabbval + AI-förslag |
+| Av/på | `sk-switch` |
+
+Textfält används bara för varunamn och snabbinmatning.
 
 ## Form och luft
 
-- Hörn: `radius-lg` (24) på kort, `radius-xl` (32) på platskort och menyn, `radius-md` (16) på rader och fält, `radius-pill` på knappar, piller och cirklar.
-- Sidomarginal `space-5`, mellan sektioner `space-5`–`space-6`, i rutnät `space-3`.
-- Tryckytor minst 44 px; i butiksläget 56–60 px.
+- Hörn: `radius-lg` (24) på kort, brickor och rader; `radius-xl` (32) på platskort och menyn; `radius-pill` på knappar, chips och cirklar.
+- Sidomarginal `space-5`, mellan sektioner `space-6`, i rutnät `space-3`. Tryckytor minst 44 px.
 
 ## Komponenter
 
-| Komponent | Vad |
+| Grupp | Komponenter |
 |---|---|
-| Button | Primär, sekundär, mjuk, ikon, stor |
-| LevelIndicator | Nivå Full–Slut – **tre varianter, en ska väljas** |
-| ItemCard | En vara i lagerlistan |
-| PlaceCard | Platskort på startsidan |
-| EatSoonCard | "Ät snart" |
-| QuickAdd | Snabbinmatning: text, streckkod, kvitto |
-| ShoppingListRow | Rad i inköpslistan + butiksläge |
-| BottomNav | Svart meny med plusknapp |
-| HomeScreen | Startsidan med allt ihop |
+| Grund | Icons, Illustrations, Button |
+| Val | ChoiceTiles, Chips, SegmentedControl, Stepper, ExpiryPicker |
+| Lager | ItemCard, LevelIndicator |
+| Startsida | PlaceCard, FeatureCard, EatSoonCard |
+| Inmatning | QuickAdd |
+| Inköpslista | ShoppingListRow |
+| Navigering | BottomNav |
+| Skärmar | HomeScreen, AddItemScreen, RecipeScreen, ShoppingScreen |
 
 ## För Claude Code
 
-- Färg-, typ-, avstånds- och radievärden finns i `tokens.json` – använd dem som CSS-variabler eller i Tailwind-konfigurationen, skriv aldrig in hex-koder direkt i komponenter.
-- `components/bundle.css` visar hur komponenterna är byggda (klasser med prefix `sk-`); bygg om dem som React-komponenter med samma utseende.
-- Följ "Färg"-tabellen strikt: plats = kortfärg, kategori = ikonfärg, mängd = färgstyrka.
-- Version 1 innehåller inte recept eller kvittofoto: dölj de knapparna.
+- Läs denna fil först. Värden finns i `tokens.json` – använd dem som CSS-variabler eller Tailwind-tema, skriv aldrig hex-koder direkt.
+- `components/bundle.css` visar hur allt är byggt (klasser `sk-*`). Bygg om dem som React-komponenter med samma utseende.
+- `components/bundle.js` innehåller alla ikoner och illustrationer som SVG. Flytta dem till `src/icons/` och `src/illustrations/` och gör `<Icon name>` och `<Illustration name>`. Behåll `iconFor`-logiken.
+- Ersätt alla `<select>` och datumfält enligt tabellen "Val i stället för formulär".
+- Skärmarna (HomeScreen, AddItemScreen, RecipeScreen, ShoppingScreen) visar målbilden för respektive vy.
 
 ## Öppet
 
-- Välj nivåvisning (LevelIndicator A, B eller C).
 - Mörkt läge – senare.
-- Appikon/logga – senare, i samma pastell-och-svart-stil.
+- Appikon/logga – senare, i samma stil.
+- Fler varuikoner när de behövs – rita i samma stil.

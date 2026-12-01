@@ -1,7 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { EatSoonCard } from '../../../components/EatSoonCard';
+import { FeatureCard } from '../../../components/FeatureCard';
 import { PlaceCard } from '../../../components/PlaceCard';
+import { QuickAdd } from '../../../components/QuickAdd';
+import { Illustration } from '../../../illustrations';
 import { daysUntil } from '../../../lib/dates';
 import { useAuth } from '../../auth/AuthProvider';
 import { useHousehold } from '../../auth/useHousehold';
@@ -24,8 +27,21 @@ function categoryLabel(category: Item['category']): string {
   })[category];
 }
 
+function greeting(now: Date): string {
+  const hour = now.getHours();
+  if (hour < 10) return 'God morgon';
+  if (hour < 18) return 'Hej';
+  return 'God kväll';
+}
+
+function todayLabel(now: Date): string {
+  const text = new Intl.DateTimeFormat('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  return text.charAt(0).toLocaleUpperCase('sv') + text.slice(1);
+}
+
 export function HomePage() {
   const navigate = useNavigate();
+  const now = new Date();
   const { signOut } = useAuth();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
@@ -42,15 +58,21 @@ export function HomePage() {
     }));
 
   return (
-    <InventoryFrame title="iSkafferi" active="home">
-      <div className="flex items-center justify-between">
-        <span className="flex gap-4">
-          <Link className="font-bold text-ink" to="/grundvaror">Alltid hemma</Link>
-          <Link className="font-bold text-ink" to="/hushall">Hushåll</Link>
-        </span>
-        <button type="button" className="text-sm font-bold text-ink-muted" onClick={() => void signOut()}>
-          Logga ut
-        </button>
+    <InventoryFrame
+      title="iSkafferi"
+      active="home"
+      hero={
+        <div className="sk-hero">
+          <Illustration name="hero" />
+          <div className="sk-hero__text">
+            <p className="sk-small">{todayLabel(now)}</p>
+            <h1 className="sk-title-1">{greeting(now)}</h1>
+          </div>
+        </div>
+      }
+    >
+      <div className="relative -mt-12">
+        <QuickAdd onAdd={(text) => navigate('/vara/ny', { state: { name: text } })} />
       </div>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
@@ -82,6 +104,28 @@ export function HomePage() {
           <EmptyMessage>Inga platser hittades.</EmptyMessage>
         )}
       </section>
+      <FeatureCard
+        to="/recept"
+        title="Vad kan jag laga?"
+        text="Recept på det du har hemma"
+        illustration="recipe"
+        tint="var(--color-place-pantry-soft)"
+      />
+      <FeatureCard
+        to="/lista"
+        title="Fota kvittot"
+        text="Hela handlingen på några sekunder"
+        illustration="receipt"
+      />
+      <div className="flex items-center justify-between">
+        <span className="flex gap-4">
+          <Link className="font-bold text-ink" to="/grundvaror">Alltid hemma</Link>
+          <Link className="font-bold text-ink" to="/hushall">Hushåll</Link>
+        </span>
+        <button type="button" className="text-sm font-bold text-ink-muted" onClick={() => void signOut()}>
+          Logga ut
+        </button>
+      </div>
     </InventoryFrame>
   );
 }
