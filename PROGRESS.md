@@ -57,9 +57,16 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 4. Fler tester av `recipe-import` mot riktiga sidor
 
 ### Små fixar
+- Ordning (Lucas val): små fixar först, sedan inköpslistans förslag, sedan Nya steg 1–8. Rubriken blir kvar som "iSkafferi".
+- Inläggning "efteråt": inga val (osäker träff, Lägg till och bocka av) ska poppa upp medan man bockar. Valen kommer när man bockat klart eller trycker Klar.
 - Ta bort rutan "lägg till" på startsidan (plusknappen sköter det). Rubriken "iSkafferi" är klar.
 - Förstorad bild: tryck på varubilden.
 - Skannerskärm: rött vid misslyckad läsning, grönt vid lyckad, plus text om det gick eller inte.
+
+### Förslag till inköpslistan (nytt 2026-12-01, ej planerat)
+- Föreslå varor som är nästan slut. Gräns: nivå ¼, 1 st eller lågt i vikt. Totalen räknas över varor med samma namn (Lucas val 2026-12-01).
+- När en vara tar slut: fråga om den ska på inköpslistan, men bara om övrigt saldo är lågt (har man 2 kaviar och den första tar slut: fråga inte).
+- Alltid hemma: visa saldot på varorna som finns så man ser om mer behöver köpas, och kunna lägga till varor i Alltid hemma.
 
 ### Nya steg (i ordning)
 1. Profil med allergier och matpreferenser (per hushåll, styr recepten; allergener från Open Food Facts)
@@ -68,12 +75,12 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 4. Butiksskanner med preferenser: visar om varan passar och föreslår bättre alternativ (allergier/intoleranser först)
 5. Bäst före-tips: försiktiga och generella per kategori, aldrig grönt för kött, fisk eller rå mat efter bäst före
 6. Rullväljare för mängdtyp och bäst före-datum
-7. Skriv ut lager (utskriftsvy)
+7. Skriv ut lager som JSON/text som går att kopiera in i andra chattar (förutom utskriftsvy)
 8. FODMAP-nivå: sist, byggs på verifierad källa (egen lista med källhänvisning eller Monash-licens), texten "Riktvärde, inte medicinsk rådgivning"
 - Därefter: kvittofoto, matsedel och inköpslista, push-notiser, Raspberry Pi (scan_events finns)
 
 ### Parkerat
-- Erbjudanden från svenska butiker (hitta källa vid ett senare tillfälle)
+- Erbjudanden från svenska butiker (hitta källa vid ett senare tillfälle). Idé: kolla om eReklamblad har ett API för butikserbjudanden.
 
 ### Lucas egna uppgifter
 - Sätta egen kostnadsgräns hos Anthropic
