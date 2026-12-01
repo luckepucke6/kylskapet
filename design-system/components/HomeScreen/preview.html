@@ -2,9 +2,10 @@
 <div class="sk-stage" style="justify-content:center">
   <div class="sk-phone">
     <div class="sk-phone__scroll" style="padding-top:0;gap:22px">
-      <div class="sk-hero" style="background:var(--place-fridge-soft)">
+      <div class="sk-hero" id="hero">
         <span class="sk-ill" data-ill="hero"></span>
-        <div class="sk-hero__text"><p class="sk-small" style="color:var(--ink)">Tisdag 1 december</p><h1 class="sk-title-1">God morgon</h1></div>
+        <div class="sk-hero__text"><p class="sk-small" id="heroDate" style="color:inherit">Tisdag 1 december</p><h1 class="sk-title-1" id="heroGreet">Hej</h1></div>
+        <button class="sk-btn sk-btn--icon sk-hero__help" id="help" aria-label="Visa guiden"><i class="sk-i" data-icon="help"></i></button>
       </div>
 
       <div style="margin-top:-46px;position:relative">
@@ -38,5 +39,12 @@
       <a  href="#"><i class="sk-i" data-icon="pot"></i>Recept</a>
     </nav>
   </div>
-  <script>window.Skafferi && Skafferi.mount();</script>
+  <script>
+    // Hälsning och mörk text på natten följer tiden
+    const info = Skafferi.heroInfo();
+    document.getElementById("heroGreet").textContent = info.greeting;
+    document.getElementById("hero").classList.toggle("sk-hero--dark", info.dark);
+    document.getElementById("heroDate").textContent = new Date().toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
+    window.Skafferi && Skafferi.mount();
+  </script>
 </div>

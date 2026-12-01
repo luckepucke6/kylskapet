@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { BackButton } from '../../../components/BackButton/BackButton';
+import { Skeleton } from '../../../components/Skeleton/Skeleton';
+import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { Icon } from '../../../icons';
 import { getLevelLabel, type Level } from '../../../lib/levels';
+import { keys } from '../../../lib/queryKeys';
 import { useHousehold } from '../../auth/useHousehold';
 import { addStaple, deleteStaple } from '../api';
 import { isAvailable } from '../availability';
@@ -38,9 +43,14 @@ function stockSummary(items: Item[], stapleName: string): string {
 }
 
 export function StaplesPage() {
-  const { householdId } = useHousehold();
-  const { staples, loading, error: loadError, refresh } = useStaples(householdId);
+  const queryClient = useQueryClient();
+  const { householdId, loading: householdLoading, error: householdError } = useHousehold();
+  const { staples, loading, error: loadError } = useStaples(householdId);
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const itemsPending = householdLoading || itemsLoading;
+  const staplesPending = householdLoading || loading;
+  const showItemsSkeletons = useDelayedFlag(itemsPending);
+  const showStaplesSkeletons = useDelayedFlag(staplesPending);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [addingName, setAddingName] = useState<string | null>(null);
@@ -51,8 +61,8 @@ export function StaplesPage() {
     setAddingName(nameToAdd);
     try {
       await addStaple(householdId, nameToAdd.trim());
+      await queryClient.invalidateQueries({ queryKey: keys.staples(householdId) });
       if (nameToAdd === name) setName('');
-      await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte lägga till grundvaran.');
     } finally {
@@ -70,15 +80,17 @@ export function StaplesPage() {
     setError(null);
     try {
       await deleteStaple(id);
-      await refresh();
+      if (householdId) await queryClient.invalidateQueries({ queryKey: keys.staples(householdId) });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte ta bort grundvaran.');
     }
   }
 
   return (
-    <InventoryFrame title="Alltid hemma" active="home">
+    <InventoryFrame back title="Alltid hemma" active="home">
+      <BackButton />
       <p className="text-ink-muted">Grundvaror finns alltid hemma och behöver ingen mängd.</p>
+      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {loadError && <ErrorMessage>{loadError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -97,8 +109,12 @@ export function StaplesPage() {
       </form>
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">Välj från lagret</h2>
-        {itemsLoading ? (
-          <p className="sk-small">Hämtar varor…</p>
+        {itemsPending ? (
+          <div className="flex flex-wrap gap-2" aria-busy="true">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <Skeleton key={index} visible={showItemsSkeletons} height={42} width={index % 2 ? 100 : 76} className="rounded-pill" />
+            ))}
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             {items
@@ -120,8 +136,18 @@ export function StaplesPage() {
           </div>
         )}
       </section>
-      {loading ? (
-        <p className="sk-small">Hämtar grundvaror…</p>
+      {staplesPending ? (
+        <ul className="flex list-none flex-col gap-3 p-0" aria-busy="true">
+          {[0, 1, 2].map((index) => (
+            <li
+              key={index}
+              className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 shadow-card"
+              style={{ visibility: showStaplesSkeletons ? 'visible' : 'hidden' }}
+            >
+              <Skeleton variant="line" width={`${45 + index * 10}%`} height={16} />
+            </li>
+          ))}
+        </ul>
       ) : staples.length ? (
         <ul className="flex list-none flex-col gap-3 p-0">
           {staples.map((staple) => (

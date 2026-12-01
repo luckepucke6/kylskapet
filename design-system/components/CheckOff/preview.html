@@ -1,0 +1,30 @@
+<!-- @dsCard group="Rörelse" height=420 subtitle="Tryck på cirklarna – raden bockas av och glider ner" -->
+<div class="sk-stage" style="display:block;max-width:400px">
+  <style>
+    .co-list { display:flex; flex-direction:column; gap:10px; }
+    .co { display:flex; align-items:center; gap:12px; background:var(--surface); border-radius:var(--radius-lg); padding:12px 14px 12px 12px; box-shadow:var(--shadow-card); transition: background-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out); }
+    .co__check { width:30px; height:30px; flex:none; border-radius:50%; border:2.5px solid var(--ink); background:transparent; display:grid; place-items:center; padding:0; cursor:pointer; transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring); }
+    .co__check svg { width:18px; height:18px; }
+    .co.done { background:var(--surface-muted); box-shadow:none; }
+    .co.done .co__check { background:var(--ink); transform: scale(1.08); }
+    .co.done .sk-title-3 { color:var(--ink-muted); }
+  </style>
+  <div class="co-list" id="list"></div>
+  <script>
+    // Bock ritas, namnet stryks över, och raden flyttas ner till avbockade (FLIP).
+    const M = Skafferi.motion, list = document.getElementById("list");
+    const items = [["apple","Äpplen","Hemma: inget","produce"],["banana","Bananer","Hemma: ¼ kvar","produce"],["milk","Mjölk","Hemma: ½ kvar","dairy"],["pasta","Pasta","Hemma: inget","dry"]];
+    list.innerHTML = items.map(([ic,n,s,c]) => `<div class="co"><button class="co__check" aria-label="Bocka av"><svg viewBox="0 0 24 24" fill="none"><path class="sk-check-path" d="M6 12.5l4 4 8-9" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-${c})"><i class="sk-i" data-icon="${ic}"></i></span><div style="flex:1"><p class="sk-title-3"><span class="sk-strike">${n}</span></p><p class="sk-small">${s}</p></div></div>`).join("");
+    list.addEventListener("click", e => {
+      const b = e.target.closest(".co__check"); if (!b) return;
+      const row = b.closest(".co"), done = row.classList.toggle("done");
+      row.querySelector(".sk-small").textContent = done ? "Läggs in i lagret" : "Hemma: inget";
+      // Vänta tills bocken ritats, flytta sedan raden
+      setTimeout(() => {
+        const rows = [...list.children];
+        Skafferi.motion.flip(rows, () => { rows.filter(r => !r.classList.contains("done")).concat(rows.filter(r => r.classList.contains("done"))).forEach(r => list.appendChild(r)); });
+      }, M.reduced() ? 0 : M.ms("duration-base") + 60);
+    });
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

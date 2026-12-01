@@ -1,0 +1,64 @@
+<!-- @dsCard group="Guide" height=960 subtitle="Rundtur – isolerar en sak i taget och förklarar" -->
+<div class="sk-stage" style="justify-content:center;align-items:flex-start;gap:24px">
+  <div class="sk-col" style="width:220px;padding-top:40px"><p class="sk-caption">Guide</p><p class="sk-small" style="margin-bottom:12px">Startas från frågetecknet uppe till höger, första gången appen öppnas, och under Inställningar.</p><button class="sk-btn sk-btn--primary sk-btn--sm" id="start"><i class="sk-i" data-icon="help"></i>Starta guiden</button></div>
+  <div class="sk-phone" id="phone">
+    <div class="sk-phone__scroll" style="padding-top:0;gap:22px">
+      <div class="sk-hero" id="hero">
+        <span class="sk-ill" data-ill="hero"></span>
+        <div class="sk-hero__text"><p class="sk-small" id="heroDate" style="color:inherit">Tisdag 1 december</p><h1 class="sk-title-1" id="heroGreet">Hej</h1></div>
+        <button class="sk-btn sk-btn--icon sk-hero__help" id="help" aria-label="Visa guiden"><i class="sk-i" data-icon="help"></i></button>
+      </div>
+
+      <div style="margin-top:-46px;position:relative">
+        <div class="sk-input" data-tour="add"><i class="sk-i" data-icon="plus"></i><input placeholder="Lägg till… mjölk, 6 ägg" aria-label="Lägg till varor"><button class="sk-btn sk-btn--primary sk-btn--icon" data-tour="scan" aria-label="Skanna streckkod"><i class="sk-i" data-icon="barcode"></i></button></div>
+      </div>
+
+      <div class="sk-card" data-tour="soon" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+        <div class="sk-section" style="margin:0"><div style="display:flex;align-items:center;gap:10px"><h2 class="sk-title-2">Ät snart</h2><span class="sk-pill" style="background:var(--ink);color:var(--on-ink)">2</span></div><span class="sk-small" style="color:var(--ink)">Visa alla</span></div>
+        <div style="display:flex;align-items:center;gap:12px"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-meat)"><i class="sk-i" data-icon="meat"></i></span><p class="sk-title-3" style="flex:1">Kycklingfilé</p><span class="sk-pill sk-pill--expired"><i class="sk-i" data-icon="warning"></i>Idag</span></div>
+        <div style="display:flex;align-items:center;gap:12px"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="milk"></i></span><p class="sk-title-3" style="flex:1">Mjölk</p><span class="sk-pill sk-pill--soon"><i class="sk-i" data-icon="clock"></i>Imorgon</span></div>
+      </div>
+
+      <section>
+        <div class="sk-section"><h2 class="sk-title-2">Dina platser</h2></div>
+        <div data-tour="places" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <a class="sk-place" style="background:var(--place-fridge)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fridge"></i></span></div><span class="sk-ill" data-ill="fridge"></span><div class="sk-place__text"><span class="sk-display">5</span><p class="sk-place__name">Kyl</p><p class="sk-place__sub">2 går ut snart</p></div></a>
+          <a class="sk-place" style="background:var(--place-freezer)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="freezer"></i></span></div><span class="sk-ill" data-ill="freezer"></span><div class="sk-place__text"><span class="sk-display">1</span><p class="sk-place__name">Frys</p><p class="sk-place__sub">Allt ok</p></div></a>
+          <a class="sk-place" style="background:var(--place-pantry)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="pantry"></i></span></div><span class="sk-ill" data-ill="pantry"></span><div class="sk-place__text"><span class="sk-display">4</span><p class="sk-place__name">Skafferi</p><p class="sk-place__sub">Allt ok</p></div></a>
+          <a class="sk-place" style="background:var(--place-fruit)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fruitbowl"></i></span></div><span class="sk-ill" data-ill="fruit"></span><div class="sk-place__text"><span class="sk-display">3</span><p class="sk-place__name">Fruktskål</p><p class="sk-place__sub">1 går ut snart</p></div></a>
+        </div>
+      </section>
+
+      <a class="sk-feature" data-tour="recipe" style="background:var(--place-pantry-soft)" href="#"><h3 class="sk-title-2">Vad kan jag laga?</h3><p class="sk-small">Recept på det du har hemma</p><span class="sk-ill" data-ill="recipe"></span></a>
+      <a class="sk-feature" data-tour="receipt" href="#"><h3 class="sk-title-2">Fota kvittot</h3><p class="sk-small">Hela handlingen på några sekunder</p><span class="sk-ill" data-ill="receipt"></span></a>
+    </div>
+    <nav class="sk-nav" aria-label="Huvudmeny">
+      <a class="active" href="#"><i class="sk-i" data-icon="home"></i>Hem</a>
+      <a  href="#"><i class="sk-i" data-icon="grid"></i>Lager</a>
+      <button class="sk-nav__plus" data-tour="plus" aria-label="Lägg till vara"><i class="sk-i" data-icon="plus"></i></button>
+      <a data-tour="list" href="#"><i class="sk-i" data-icon="cart"></i>Lista</a>
+      <a data-tour="recipes" href="#"><i class="sk-i" data-icon="pot"></i>Recept</a>
+    </nav>
+  </div>
+  <script>
+    const info = Skafferi.heroInfo(); document.getElementById("heroGreet").textContent = info.greeting; document.getElementById("hero").classList.toggle("sk-hero--dark", info.dark);
+    // Steg i rundturen. Steg utan target visas mitt på skärmen.
+    const steps = [
+      { ill: "guide", bg: "place-custom-1-soft", title: "Välkommen till Skafferiappen", text: "Vi visar runt på en halv minut. Du kan hoppa över när du vill." },
+      { target: "[data-tour=add]", icon: "plus", color: "place-fridge", title: "Lägg till snabbt", text: "Skriv flera varor på en gång, t.ex. \"mjölk, 6 ägg, pasta\". Appen delar upp dem och gissar plats och datum.", radius: 36 },
+      { target: "[data-tour=scan]", icon: "barcode", color: "place-freezer", title: "Skanna streckkoden", text: "Rikta kameran mot förpackningen så fylls namn, kategori och bild i åt dig.", radius: 40, pad: 6 },
+      { target: "[data-tour=soon]", icon: "clock", color: "place-fruit", title: "Ät snart", text: "Här hamnar det som går ut inom tre dagar, så att mindre mat slängs." },
+      { target: "[data-tour=places]", icon: "fridge", color: "place-fridge", title: "Dina platser", text: "Tryck på en plats för att se allt som finns i kylen, frysen, skafferiet och de andra.", radius: 36 },
+      { target: "[data-tour=recipe]", icon: "pot", color: "place-pantry", title: "Vad kan jag laga?", text: "Få receptförslag på det du redan har hemma – varor som snart går ut kommer först." },
+      { target: "[data-tour=plus]", icon: "plus", color: "place-pantry", title: "Plusknappen", text: "Härifrån lägger du till en vara med alla detaljer, var du än är i appen.", radius: 40, pad: 4 },
+      { target: "[data-tour=list]", icon: "cart", color: "place-fridge", title: "Inköpslistan", text: "I butiken ser du vad du redan har hemma. Bockar du av en vara läggs den in i lagret.", radius: 20, pad: 6 },
+      { ill: "success", bg: "place-fridge-soft", title: "Klart!", text: "Du hittar guiden igen under frågetecknet eller i Inställningar." }
+    ];
+    const phone = document.getElementById("phone");
+    let running = null;
+    function start() { if (running) return; phone.querySelector(".sk-phone__scroll").scrollTo({ top: 0 }); running = Skafferi.tour(phone, steps, { onEnd: () => { running = null; } }); }
+    document.getElementById("start").onclick = start;
+    document.getElementById("help").onclick = start;
+    setTimeout(start, 700);
+  </script>
+</div>

@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
+import { keys } from '../../lib/queryKeys';
 import type { Item, Place, Staple } from '../inventory/types';
 import type { ShoppingItem } from './api';
 import {
@@ -25,9 +27,23 @@ interface Row {
 }
 
 export function PutAwayPanel({ householdId, done, items, places, staples, onFinished }: Props) {
+  const queryClient = useQueryClient();
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Hoppa över: behåll viktvaror på listan, med felhantering och spärr
+  async function skip() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onFinished(done.filter((d) => describe(d).existing?.qty_type === 'weight' && describe(d).row.checked).map((d) => d.id));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Kunde inte stänga.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const describe = (shopping: ShoppingItem) => {
     const defaults = getPutAwayOptions(shopping.name, items, places, staples);
@@ -49,6 +65,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
   }
 
   async function confirm() {
+    let itemsChanged = false;
     setBusy(true);
     setError(null);
     try {
@@ -57,17 +74,22 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
       const keepIds: string[] = [];
       for (const shopping of done) {
         const { row, staple } = describe(shopping);
-        if (!row.checked || staple) continue;
+        if (!row.checked || staple || shopping.id.startsWith('temp-')) continue;
         const next = await putAwayShoppingItem(householdId, shopping.name, row.options, working, staples);
-        if (next) working = next;
-        else keepIds.push(shopping.id);
-        // Avmarkera raden direkt så ett nytt försök efter ett mittfel inte lägger in den igen
-        patch(shopping.id, row, { checked: false });
+        if (next) {
+          working = next;
+          itemsChanged = true;
+          // Avmarkera bara lyckade rader så ett nytt försök efter ett mittfel inte lägger in dem igen
+          patch(shopping.id, row, { checked: false });
+        } else keepIds.push(shopping.id);
       }
       await onFinished(keepIds);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte lägga in varorna.');
     } finally {
+      if (itemsChanged) {
+        void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      }
       setBusy(false);
     }
   }
@@ -109,7 +131,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
       </ul>
       {error && <p role="alert" className="sk-small">{error}</p>}
       <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="secondary" disabled={busy} onClick={() => void onFinished(done.filter((d) => describe(d).existing?.qty_type === 'weight' && describe(d).row.checked).map((d) => d.id))}>Hoppa över</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void skip()}>Hoppa över</Button>
         <Button disabled={busy || !places.length} onClick={() => void confirm()}>
           {busy ? 'Lägger in…' : 'Lägg in valda'}
         </Button>

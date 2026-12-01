@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
+import { Enter } from '../../components/Motion/Enter';
+import { Skeleton } from '../../components/Skeleton/Skeleton';
+import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
+import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { Chips, ChoiceTiles, SegmentedControl, Stepper } from '../../components/Choice';
 import { Icon, type IconName } from '../../icons';
 import { Illustration } from '../../illustrations';
 import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
+import { keys } from '../../lib/queryKeys';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
@@ -261,17 +267,22 @@ function RecipeCard({
 
 export function RecipesPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { session } = useAuth();
-  const { householdId, error: householdError } = useHousehold();
-  const { items, loading: itemsLoading, error: itemsError, refresh } = useItems(householdId);
+  const { householdId, loading: householdLoading, error: householdError } = useHousehold();
+  const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
   const { settings: householdSettings } = useSettings(householdId);
   // Har hushållet allergier eller kost? Då visas en påminnelse om att kontrollera själv
   const hasDietProfile = householdSettings.allergies.length + householdSettings.diets.length > 0;
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const recipeEntranceShown = useRef(false);
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const showRecipeSkeletons = useDelayedFlag(loading);
+  const pantryPending = householdLoading || itemsLoading;
+  const showPantrySkeletons = useDelayedFlag(pantryPending);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
@@ -306,6 +317,8 @@ export function RecipesPage() {
   const storageKey = session?.user.id && householdId
     ? `skafferi-recipes:${session.user.id}:${householdId}`
     : null;
+  const animateRecipeCards = !recipeEntranceShown.current && !loading && recipes.length > 0;
+  if (animateRecipeCards) recipeEntranceShown.current = true;
 
   useEffect(() => {
     if (!storageKey) {
@@ -354,6 +367,11 @@ export function RecipesPage() {
   async function saveFavorite(recipe: Recipe) {
     if (!householdId) throw new Error('Hushållet kunde inte hämtas.');
     await addSavedRecipe(recipeToSaved(recipe, householdId));
+    await queryClient.invalidateQueries({ queryKey: keys.savedRecipes(householdId) });
+  }
+
+  async function refreshItems() {
+    if (householdId) await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
   }
 
   return (
@@ -395,12 +413,17 @@ export function RecipesPage() {
             {selectedNames.length} av 20 valda
           </p>
           {pantryItemsList(pantryChoices, selectedItemIds, setSelectedItemIds, selectedNames.length)}
+          {pantryPending && (
+            <div className="flex flex-col gap-2" aria-busy="true">
+              {[0, 1, 2].map((index) => <Skeleton key={index} width="100%" height={44} visible={showPantrySkeletons} />)}
+            </div>
+          )}
           {!pantryQuery.trim() && stockItems.length > 200 && (
             <p className="m-0 text-sm text-ink-muted">
               Visar de första 200 varorna. Sök för att hitta andra varor.
             </p>
           )}
-          {!itemsLoading && pantryChoices.length === 0 && (
+          {!pantryPending && pantryChoices.length === 0 && (
             <p className="m-0 text-sm text-ink-muted">
               {pantryQuery.trim() ? 'Inga varor matchar sökningen.' : 'Skafferiet är tomt.'}
             </p>
@@ -441,29 +464,34 @@ export function RecipesPage() {
       </section>
       <Button variant="large" onClick={() => void loadRecipes()} disabled={loading}>
         <Icon name="dinner" />
-        {loading ? 'Hämtar recept…' : 'Vad kan jag laga?'}
+        Vad kan jag laga?
       </Button>
 
-      {loading && <p role="status" className="sk-small">Vi hämtar {count} recept utifrån ditt lager…</p>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      {itemsLoading && <p className="sk-small">Hämtar lagret…</p>}
 
-      {recipes.length ? (
+      {loading ? (
+        <div className="flex flex-col gap-5" aria-busy="true">
+          {Array.from({ length: count }, (_, index) => (
+            <SkeletonCard key={index} visible={showRecipeSkeletons} lines={4} />
+          ))}
+        </div>
+      ) : recipes.length ? (
         <div className="flex flex-col gap-5">
           {recipes.map((recipe, index) => (
-            <RecipeCard
-              key={`${recipe.title}-${index}`}
-              recipe={recipe}
-              items={items}
-              refreshItems={refresh}
-              addMissingFromRecipe={addMissingFromRecipe}
-              onSaveFavorite={saveFavorite}
-              onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
-                candidateIndex === index ? { ...candidate, cooked: true } : candidate
-              )))}
-              itemsLoading={itemsLoading}
-              askRestock={askRestock}
-            />
+            <Enter index={index} enabled={animateRecipeCards} key={`${recipe.title}-${index}`}>
+              <RecipeCard
+                recipe={recipe}
+                items={items}
+                refreshItems={refreshItems}
+                addMissingFromRecipe={addMissingFromRecipe}
+                onSaveFavorite={saveFavorite}
+                onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
+                  candidateIndex === index ? { ...candidate, cooked: true } : candidate
+                )))}
+                itemsLoading={itemsLoading}
+                askRestock={askRestock}
+              />
+            </Enter>
           ))}
         </div>
       ) : !loading && (

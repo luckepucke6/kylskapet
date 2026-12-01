@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useRef } from 'react';
 import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
 import { DateStatusPill } from '../DateStatusPill';
+import { Enter } from '../Motion/Enter';
+import { useCountUp } from '../Motion/useCountUp';
 
 export interface EatSoonItem {
   namn: string;
@@ -15,13 +18,17 @@ export interface EatSoonCardProps {
 
 export function EatSoonCard({ items, onShowAll }: EatSoonCardProps) {
   const visibleItems = items.slice(0, 3);
+  const count = useCountUp(items.length);
+  const entranceShown = useRef(false);
+  const animateRows = !entranceShown.current && visibleItems.length > 0;
+  if (visibleItems.length) entranceShown.current = true;
 
   return (
-    <section className="sk-card sk-eat-soon" aria-labelledby="sk-eat-soon-title">
+    <section className="sk-card sk-eat-soon" aria-labelledby="sk-eat-soon-title" data-tour="soon">
       <header className="sk-eat-soon__head">
         <div className="sk-eat-soon__title">
           <h2 className="sk-title-2" id="sk-eat-soon-title">Ät snart</h2>
-          <span className="sk-eat-soon__count">{items.length}</span>
+          <span className="sk-eat-soon__count">{count}</span>
         </div>
         {onShowAll ? (
           <button type="button" className="sk-text-link" onClick={onShowAll}>Visa alla</button>
@@ -32,11 +39,13 @@ export function EatSoonCard({ items, onShowAll }: EatSoonCardProps) {
       {visibleItems.length ? (
         <div className="sk-eat-soon__list">
           {visibleItems.map((item, index) => (
-            <div className="sk-eat-soon__row" key={`${item.namn}-${index}`}>
-              <CategoryIcon category={item.kategori} name={item.namn} small />
-              <p>{item.namn}</p>
-              <DateStatusPill date={item.utgångsdatum} />
-            </div>
+            <Enter index={index} enabled={animateRows} key={`${item.namn}-${index}`}>
+              <div className="sk-eat-soon__row">
+                <CategoryIcon category={item.kategori} name={item.namn} small />
+                <p>{item.namn}</p>
+                <DateStatusPill date={item.utgångsdatum} />
+              </div>
+            </Enter>
           ))}
         </div>
       ) : (

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addMissingFromRecipe as saveMissingFromRecipe,
   addShoppingItem as saveShoppingItem,
@@ -8,6 +9,7 @@ import {
   toggleDone as saveDone,
 } from './api';
 import type { AddShoppingItemOptions, ShoppingItem } from './api';
+import { keys } from '../../lib/queryKeys';
 
 export { addMissingFromRecipe } from './api';
 export type { AddShoppingItemOptions, ShoppingItem } from './api';
@@ -17,42 +19,35 @@ function normalizeName(name: string): string {
 }
 
 export function useShoppingItems(householdId: string | null) {
-  const [items, setItems] = useState<ShoppingItem[]>([]);
-  const [loading, setLoading] = useState(Boolean(householdId));
-  const [error, setError] = useState<string | null>(null);
-  const itemsRef = useRef(items);
+  const queryClient = useQueryClient();
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const mutationVersions = useRef(new Map<string, number>());
-  const refreshVersion = useRef(0);
-  itemsRef.current = items;
-
-  const refresh = useCallback(async () => {
-    if (!householdId) {
-      refreshVersion.current += 1;
-      setItems([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    const requestVersion = ++refreshVersion.current;
-    try {
-      const fetched = await fetchShoppingItems(householdId);
-      if (requestVersion === refreshVersion.current) setItems(fetched);
-    } catch (reason) {
-      if (requestVersion === refreshVersion.current) {
-        setError(reason instanceof Error ? reason.message : 'Kunde inte hämta inköpslistan.');
-      }
-    } finally {
-      if (requestVersion === refreshVersion.current) setLoading(false);
-    }
-  }, [householdId]);
+  // Rader med pågående avbockning: ignorera dubbelklick tills svaret kommit
+  const toggling = useRef(new Set<string>());
+  const query = useQuery({
+    queryKey: keys.shopping(householdId ?? ''),
+    queryFn: () => fetchShoppingItems(householdId!),
+    enabled: Boolean(householdId),
+  });
+  const items = query.data ?? [];
+  const getItems = useCallback(
+    () => queryClient.getQueryData<ShoppingItem[]>(keys.shopping(householdId ?? '')) ?? [],
+    [householdId, queryClient],
+  );
+  const setItems = useCallback((update: ShoppingItem[] | ((current: ShoppingItem[]) => ShoppingItem[])) => {
+    queryClient.setQueryData<ShoppingItem[]>(keys.shopping(householdId ?? ''), (current = []) => (
+      typeof update === 'function' ? update(current) : update
+    ));
+  }, [householdId, queryClient]);
+  const invalidate = useCallback(() => {
+    if (householdId) void queryClient.invalidateQueries({ queryKey: keys.shopping(householdId) });
+  }, [householdId, queryClient]);
 
   const addShoppingItem = useCallback(async (name: string, options: AddShoppingItemOptions = {}) => {
     if (!householdId) throw new Error('Hushållet kunde inte hämtas.');
     const cleanedName = name.trim();
     if (!cleanedName) return;
-    refreshVersion.current += 1;
-    setLoading(false);
+    await queryClient.cancelQueries({ queryKey: keys.shopping(householdId) });
     const optimisticId = `temp-${Date.now()}-${Math.random()}`;
     const optimisticItem: ShoppingItem = {
       id: optimisticId,
@@ -63,22 +58,24 @@ export function useShoppingItems(householdId: string | null) {
       done: false,
       created_at: new Date().toISOString(),
     };
-    setError(null);
+    setMutationError(null);
     setItems((current) => [optimisticItem, ...current]);
     try {
       const saved = await saveShoppingItem(householdId, cleanedName, options);
       setItems((current) => current.map((item) => item.id === optimisticId ? saved : item));
+      invalidate();
     } catch (reason) {
       setItems((current) => current.filter((item) => item.id !== optimisticId));
       const message = reason instanceof Error ? reason.message : 'Kunde inte lägga till varan på inköpslistan.';
-      setError(message);
+      setMutationError(message);
       throw new Error(message);
     }
-  }, [householdId]);
+  }, [householdId, invalidate, queryClient, setItems]);
 
   const addMissingFromRecipe = useCallback(async (names: string[], recipeTitle: string) => {
     if (!householdId) throw new Error('Hushållet kunde inte hämtas.');
-    const knownNames = new Set(itemsRef.current.map(({ name }) => normalizeName(name)));
+    await queryClient.cancelQueries({ queryKey: keys.shopping(householdId) });
+    const knownNames = new Set(getItems().map(({ name }) => normalizeName(name)));
     const missingNames = names.map((name) => name.trim()).filter((name) => {
       const normalized = normalizeName(name);
       if (!normalized || knownNames.has(normalized)) return false;
@@ -86,8 +83,6 @@ export function useShoppingItems(householdId: string | null) {
       return true;
     });
     if (!missingNames.length) return;
-    refreshVersion.current += 1;
-    setLoading(false);
 
     const temporaryItems = missingNames.map((name, index): ShoppingItem => ({
       id: `temp-recipe-${Date.now()}-${index}`,
@@ -99,29 +94,33 @@ export function useShoppingItems(householdId: string | null) {
       created_at: new Date().toISOString(),
     }));
     const temporaryIds = new Set(temporaryItems.map(({ id }) => id));
-    setError(null);
+    setMutationError(null);
     setItems((current) => [...temporaryItems, ...current]);
     try {
       const saved = await saveMissingFromRecipe(householdId, missingNames, recipeTitle);
       setItems((current) => [...saved, ...current.filter((item) => !temporaryIds.has(item.id))]);
+      invalidate();
     } catch (reason) {
       setItems((current) => current.filter((item) => !temporaryIds.has(item.id)));
       const message = reason instanceof Error ? reason.message : 'Kunde inte lägga till receptets varor på inköpslistan.';
-      setError(message);
+      setMutationError(message);
       throw new Error(message);
     }
-  }, [householdId]);
+  }, [getItems, householdId, invalidate, queryClient, setItems]);
 
   const toggleShoppingItem = useCallback(async (id: string) => {
     if (id.startsWith('temp-')) return;
-    const previous = itemsRef.current.find((item) => item.id === id);
-    if (!previous || !householdId) return;
-    refreshVersion.current += 1;
-    setLoading(false);
+    if (!householdId) return;
+    if (toggling.current.has(id)) return;
+    toggling.current.add(id);
+    try {
+    await queryClient.cancelQueries({ queryKey: keys.shopping(householdId) });
+    const previous = getItems().find((item) => item.id === id);
+    if (!previous) throw new Error('Varan hittades inte.');
     const version = (mutationVersions.current.get(id) ?? 0) + 1;
     mutationVersions.current.set(id, version);
     const done = !previous.done;
-    setError(null);
+    setMutationError(null);
     setItems((current) => current.map((item) => item.id === id ? { ...item, done } : item));
     try {
       const saved = await saveDone(id, done);
@@ -132,59 +131,61 @@ export function useShoppingItems(householdId: string | null) {
       if (mutationVersions.current.get(id) !== version) return;
       setItems((current) => current.map((item) => item.id === id ? previous : item));
       const message = reason instanceof Error ? reason.message : 'Kunde inte ändra varans status.';
-      setError(message);
+      setMutationError(message);
       throw new Error(message);
     }
-  }, [householdId]);
+    } finally {
+      toggling.current.delete(id);
+      // Synka alltid med servern, även om en nyare version passerat
+      invalidate();
+    }
+  }, [getItems, householdId, invalidate, queryClient, setItems]);
 
   const removeShoppingItem = useCallback(async (id: string) => {
     if (id.startsWith('temp-')) return;
-    const previous = itemsRef.current.find((item) => item.id === id);
+    if (!householdId) return;
+    await queryClient.cancelQueries({ queryKey: keys.shopping(householdId) });
+    const previous = getItems().find((item) => item.id === id);
     if (!previous) return;
-    refreshVersion.current += 1;
-    setLoading(false);
     const version = (mutationVersions.current.get(id) ?? 0) + 1;
     mutationVersions.current.set(id, version);
-    setError(null);
+    setMutationError(null);
     setItems((current) => current.filter((item) => item.id !== id));
     try {
       await removeItemRequest(id);
+      invalidate();
     } catch (reason) {
       if (mutationVersions.current.get(id) !== version) return;
       setItems((current) => current.some((item) => item.id === id) ? current : [previous, ...current]);
       const message = reason instanceof Error ? reason.message : 'Kunde inte ta bort varan från inköpslistan.';
-      setError(message);
+      setMutationError(message);
       throw new Error(message);
     }
-  }, []);
+  }, [getItems, householdId, invalidate, queryClient, setItems]);
 
   const clearDone = useCallback(async () => {
     if (!householdId) return;
-    const removed = itemsRef.current.filter((item) => item.done);
+    await queryClient.cancelQueries({ queryKey: keys.shopping(householdId) });
+    const removed = getItems().filter((item) => item.done);
     if (!removed.length) return;
-    refreshVersion.current += 1;
-    setLoading(false);
-    setError(null);
+    setMutationError(null);
     setItems((current) => current.filter((item) => !item.done));
     try {
       await clearDoneRequest(householdId);
+      invalidate();
     } catch (reason) {
       setItems((current) => [...removed.filter(({ id }) => !current.some((item) => item.id === id)), ...current]);
       const message = reason instanceof Error ? reason.message : 'Kunde inte rensa avbockade varor.';
-      setError(message);
+      setMutationError(message);
       throw new Error(message);
     }
-  }, [householdId]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  }, [getItems, householdId, invalidate, queryClient, setItems]);
 
   return {
     items,
-    loading,
-    error,
-    refresh,
+    loading: Boolean(householdId) && query.isPending,
+    error: mutationError ?? (query.error instanceof Error ? query.error.message : null),
+    refresh: query.refetch,
     addShoppingItem,
     addMissingFromRecipe,
     toggleDone: toggleShoppingItem,

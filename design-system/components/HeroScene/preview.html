@@ -1,0 +1,40 @@
+<!-- @dsCard group="Startsida" height=900 subtitle="Toppbilden följer tid på dygnet och årstid" -->
+<div class="sk-stage" style="display:block;max-width:760px">
+  <style>
+    .hs-big { width: 390px; height: 196px; border-radius: var(--radius-lg); overflow: hidden; position: relative; margin-bottom: 14px; }
+    .hs-big .sk-hero { margin: 0; height: 196px; }
+    .hs-ctl { display: grid; gap: 10px; max-width: 520px; margin-bottom: 22px; }
+    .hs-grid { display: grid; grid-template-columns: 70px repeat(4, 1fr); gap: 8px; align-items: center; }
+    .hs-grid .th { font-size: 12px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .hs-thumb { height: 82px; border-radius: 14px; overflow: hidden; position: relative; }
+    .hs-thumb .sk-ill { position: absolute; inset: 0; }
+  </style>
+  <div class="hs-big"><div class="sk-hero" id="hero"><span class="sk-ill" id="heroIll"></span><div class="sk-hero__text" style="top:56px"><p class="sk-small" id="heroDate">Tisdag 1 december</p><h1 class="sk-title-1" id="heroGreet">Hej</h1></div></div></div>
+  <div class="hs-ctl">
+    <div class="sk-segctl" id="tsel"><button data-v="">Nu</button><button data-v="morning">Morgon</button><button data-v="day">Dag</button><button data-v="evening">Kväll</button><button data-v="night">Natt</button></div>
+    <div class="sk-segctl" id="ssel"><button data-v="">Nu</button><button data-v="winter">Vinter</button><button data-v="spring">Vår</button><button data-v="summer">Sommar</button><button data-v="autumn">Höst</button></div>
+  </div>
+  <p class="sk-caption">Alla 16 lägen</p>
+  <div class="hs-grid" id="grid"></div>
+  <script>
+    // Stor förhandsvisning med val för tid och årstid, plus ett rutnät med alla kombinationer.
+    const S = Skafferi; let T = "", SE = "";
+    function draw() {
+      const info = S.heroInfo({ time: T || undefined, season: SE || undefined });
+      const ill = document.getElementById("heroIll");
+      ill.innerHTML = S.hero({ time: info.time, season: info.season });
+      document.getElementById("heroGreet").textContent = info.greeting;
+      document.getElementById("hero").classList.toggle("sk-hero--dark", info.dark);
+      document.querySelectorAll("#tsel button").forEach(b => b.classList.toggle("on", b.dataset.v === T));
+      document.querySelectorAll("#ssel button").forEach(b => b.classList.toggle("on", b.dataset.v === SE));
+    }
+    document.getElementById("tsel").onclick = e => { const b = e.target.closest("button"); if (b) { T = b.dataset.v; draw(); } };
+    document.getElementById("ssel").onclick = e => { const b = e.target.closest("button"); if (b) { SE = b.dataset.v; draw(); } };
+    const times = [["morning","Morgon"],["day","Dag"],["evening","Kväll"],["night","Natt"]], seasons = [["winter","Vinter"],["spring","Vår"],["summer","Sommar"],["autumn","Höst"]];
+    const g = document.getElementById("grid");
+    g.insertAdjacentHTML("beforeend", "<span></span>" + seasons.map(s => `<span class="th">${s[1]}</span>`).join(""));
+    times.forEach(([t, tl]) => { g.insertAdjacentHTML("beforeend", `<span class="th">${tl}</span>` + seasons.map(([s]) => `<div class="hs-thumb"><span class="sk-ill">${S.hero({ time: t, season: s })}</span></div>`).join("")); });
+    const d = new Date(); document.getElementById("heroDate").textContent = d.toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
+    draw();
+  </script>
+</div>

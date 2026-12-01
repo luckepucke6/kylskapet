@@ -1,0 +1,314 @@
+/* Tryckfeedback: interaktiva knappar, brickor, chips, kort och rader */
+.sk-btn,
+.sk-round,
+.sk-quick-chip,
+.sk-store-search__option,
+.sk-segctl button,
+.sk-stepper button,
+.sk-lvlpick button,
+.sk-tile,
+.sk-chip,
+.sk-place,
+.sk-feature,
+.sk-item,
+.sk-shopping-row,
+.sk-shopping-row__check,
+.sk-card:is(a, button),
+.sk-nav__plus,
+.sk-press {
+  transition:
+    transform var(--duration-instant) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sk-btn:active,
+.sk-round:active,
+.sk-quick-chip:active,
+.sk-store-search__option:active,
+.sk-segctl button:active,
+.sk-stepper button:active,
+.sk-lvlpick button:active,
+.sk-tile:active,
+.sk-chip:active,
+.sk-place:active,
+.sk-feature:active,
+.sk-item:active,
+.sk-shopping-row:active,
+.sk-shopping-row__check:active,
+.sk-card:is(a, button):active,
+.sk-press:active {
+  transform: scale(0.97);
+}
+
+.sk-nav__plus:active {
+  transform: scale(0.92);
+}
+
+.sk-tile .tick {
+  display: grid;
+  opacity: 0;
+  transform: scale(0);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.sk-tile.on .tick {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Intåg med --i som löpnummer ger listor en kort, begränsad fördröjning. */
+@keyframes sk-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sk-enter {
+  animation: sk-enter var(--duration-base) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+@keyframes sk-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.sk-fade {
+  animation: sk-fade var(--duration-fast) var(--ease-out) both;
+}
+
+/* Skeleton i innehållets form med ett mjukt skimmer. */
+.sk-skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.sk-skel::after {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.6) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+  content: "";
+}
+
+@keyframes sk-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.sk-skel--circle {
+  border-radius: var(--radius-pill);
+}
+
+.sk-skel--line {
+  height: 12px;
+  border-radius: 6px;
+}
+
+/* Bilder tonar in när de laddats. */
+.sk-img {
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.sk-img.loaded {
+  opacity: 1;
+}
+
+/* Avbockning: bock ritas och text stryks över. */
+.sk-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset var(--duration-base) var(--ease-out);
+}
+
+.is-done .sk-check-path {
+  stroke-dashoffset: 0;
+}
+
+.sk-shopping-row__check::before {
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.sk-shopping-row.is-done .sk-shopping-row__check::before {
+  transform: scale(1.08);
+}
+
+.sk-strike {
+  position: relative;
+  display: inline-block;
+}
+
+.sk-strike::after {
+  position: absolute;
+  top: 52%;
+  right: 0;
+  left: 0;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: currentColor;
+  transition: transform var(--duration-base) var(--ease-out);
+  content: "";
+}
+
+.is-done .sk-strike::after {
+  transform: scaleX(1);
+}
+
+/* Ark nerifrån. */
+.sk-backdrop {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(28, 27, 25, 0.35);
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+.sk-sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateY(105%);
+  padding: 12px var(--space-5) var(--space-6);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-bg);
+  box-shadow: 0 -10px 30px rgba(28, 27, 25, 0.15);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.sk-sheet__grip {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: 3px;
+  background: var(--color-border);
+}
+
+.is-open .sk-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.is-open .sk-sheet {
+  transform: none;
+}
+
+/* Reduced motion keeps state changes visible without spatial movement. */
+@media (prefers-reduced-motion: reduce) {
+  .sk-enter {
+    animation-name: sk-fade;
+  }
+
+  .sk-btn:active,
+  .sk-round:active,
+  .sk-quick-chip:active,
+  .sk-store-search__option:active,
+  .sk-segctl button:active,
+  .sk-stepper button:active,
+  .sk-lvlpick button:active,
+  .sk-tile:active,
+  .sk-chip:active,
+  .sk-place:active,
+  .sk-feature:active,
+  .sk-item:active,
+  .sk-shopping-row:active,
+  .sk-shopping-row__check:active,
+  .sk-card:is(a, button):active,
+  .sk-press:active {
+    transform: none;
+  }
+
+  .sk-tile .tick,
+  .sk-tile.on .tick {
+    transform: none;
+    transition-property: opacity;
+  }
+
+  .sk-shopping-row.is-done .sk-shopping-row__check::before {
+    transform: none;
+  }
+
+  .sk-check-path {
+    opacity: 0;
+    stroke-dashoffset: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .is-done .sk-check-path {
+    opacity: 1;
+  }
+
+  .sk-strike::after {
+    transform: scaleX(1);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .is-done .sk-strike::after {
+    opacity: 1;
+  }
+
+  .sk-skel::after {
+    animation: none;
+  }
+
+  .sk-switch::after {
+    transition: none;
+  }
+
+  /* Stängda ark döljs utan rörelse (inte bara transform:none, som skulle visa dem). */
+  .sk-sheet {
+    transition-property: opacity, visibility;
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .is-open .sk-sheet {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+
+  .sk-nav__plus:active {
+    transform: none;
+  }
+}
+
+/* Den avgående vyn under en routeövergång ska inte visa fasta element (menyn dubbleras annars). */
+[data-route-leaving] .sk-nav,
+[data-route-leaving] .sk-back-button {
+  visibility: hidden;
+}

@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { BackButton } from '../../../components/BackButton/BackButton';
 import { Icon } from '../../../icons';
 import { Button } from '../../../components/Button';
 import { supabase } from '../../../lib/supabase';
-import { useHousehold } from '../../auth/useHousehold';
+import { resetHouseholdCache, useHousehold } from '../../auth/useHousehold';
+import { useAuth } from '../../auth/AuthProvider';
+import { keys } from '../../../lib/queryKeys';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 
 function inviteError(reason: unknown): string {
@@ -17,7 +21,9 @@ function inviteError(reason: unknown): string {
 }
 
 export function HouseholdPage() {
-  const { householdId } = useHousehold();
+  const queryClient = useQueryClient();
+  const { session } = useAuth();
+  const { householdId, error: householdError } = useHousehold();
   const [invite, setInvite] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -55,11 +61,17 @@ export function HouseholdPage() {
       setError(inviteError(rpcError));
       return;
     }
+    resetHouseholdCache();
+    if (session?.user.id) {
+      await queryClient.invalidateQueries({ queryKey: keys.household(session.user.id) });
+    }
     window.location.assign(import.meta.env.BASE_URL);
   }
 
   return (
-    <InventoryFrame title="Hushåll" active="home">
+    <InventoryFrame back title="Hushåll" active="home">
+      <BackButton />
+      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <section className="sk-card flex flex-col gap-3">
         <h2 className="sk-title-2">Bjud in någon</h2>

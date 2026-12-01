@@ -1,0 +1,17 @@
+<!-- @dsCard group="Rörelse" height=500 subtitle="Kort och rader glider in efter varandra" -->
+<div class="sk-stage" style="display:block;max-width:400px">
+  <div id="list" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px"></div>
+  <button class="sk-btn sk-btn--soft sk-btn--sm" data-replay><i class="sk-i" data-icon="arrow-up-right"></i>Spela igen</button>
+  <script>
+    // Bygger fyra platskort med --i och startar om animationen vid "Spela igen".
+    const places = [["fridge","fridge","Kyl",5],["freezer","freezer","Frys",1],["pantry","pantry","Skafferi",4],["fruit","fruitbowl","Fruktskål",3]];
+    const css = {fridge:"place-fridge",freezer:"place-freezer",pantry:"place-pantry",fruit:"place-fruit"};
+    function play() {
+      const list = document.getElementById("list");
+      list.innerHTML = places.map(([ill,ic,name,n],i) => `<a class="sk-place sk-enter" style="--i:${i};background:var(--${css[ill]})"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="${ic}"></i></span></div><span class="sk-ill" data-ill="${ill}"></span><div class="sk-place__text"><span class="sk-display">${n}</span><p class="sk-place__name">${name}</p></div></a>`).join("");
+      Skafferi.mount(list);
+    }
+    document.querySelector("[data-replay]").onclick = play;
+    play();
+  </script>
+</div>

@@ -6,17 +6,20 @@ export function InventoryFrame({
   title,
   active,
   hero,
+  back = false,
   children,
 }: {
   title: string;
   /** Illustrerad toppbild i stället för rubriken (Hem). */
   hero?: ReactNode;
   active: BottomNavTab;
+  /** Sidan har en fast BackButton: lämna plats så rubriken inte hamnar under den. */
+  back?: boolean;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
   return (
-    <main className={`mx-auto min-h-screen max-w-md px-5 pb-32 ${hero ? 'pt-0' : 'pt-8'}`}>
+    <main className={`mx-auto min-h-screen max-w-md px-5 pb-32 ${hero ? 'pt-0' : back ? 'pt-24' : 'pt-8'}`}>
       {hero ?? (
         <header className="mb-6">
           <h1 className="sk-title-1">{title}</h1>

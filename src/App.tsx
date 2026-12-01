@@ -1,4 +1,7 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { forwardRef, type ReactNode } from 'react';
+import { AnimatePresence, LayoutGroup, motion, useIsPresent, type Variants } from 'motion/react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
+import { BottomSheet } from './components/Motion/BottomSheet';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { PrintPage } from './features/inventory/PrintPage';
@@ -14,31 +17,127 @@ import { SavedRecipesPage } from './features/recipes/SavedRecipesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ShoppingPage } from './features/shopping/ShoppingPage';
 import { Gallery } from './routes/Gallery';
+import { duration, ease, useReducedMotion } from './motion';
+
+/** Egenskaper som skickas till övergångsvarianterna (nästa vy, delad övergång, webbläsar-Tillbaka). */
+interface RouteCustom {
+  nextPath: string;
+  shared: boolean;
+  pop: boolean;
+}
+
+/** Kapslar en vy och märker den som avgående så fasta element (meny, tillbaka) kan döljas. */
+const RouteShell = forwardRef<HTMLDivElement, { children: ReactNode; variants: Variants; custom: RouteCustom; instantIn: boolean }>(
+  function RouteShell({ children, variants, custom, instantIn }, ref) {
+    const isPresent = useIsPresent();
+    return (
+      <motion.div
+        ref={ref}
+        data-route-leaving={isPresent ? undefined : ''}
+        variants={variants}
+        // Delad övergång och webbläsar-Tillbaka ska inte blinka från opacity 0.
+        initial={instantIn ? 'show' : 'enter'}
+        animate="show"
+        exit="exit"
+        custom={custom}
+      >
+        {children}
+      </motion.div>
+    );
+  },
+);
+
+function RoutedApp() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const navigationType = useNavigationType();
+  const reduced = useReducedMotion();
+  const routeState = location.state as { backgroundLocation?: Location; fromPlaceCard?: boolean; returnPlaceId?: string } | null;
+  const backgroundLocation = routeState?.backgroundLocation;
+  const routeLocation = backgroundLocation ?? location;
+  const currentPath = routeLocation.pathname;
+  // Delad övergång (platskort <-> platssida) bara när den faktiskt har ett delat element och rörelse är på.
+  const shared = !reduced && Boolean(routeState?.fromPlaceCard || routeState?.returnPlaceId);
+  const pop = navigationType === 'POP';
+  const custom: RouteCustom = { nextPath: location.pathname, shared, pop };
+  const routeVariants: Variants = {
+    enter: { opacity: 0 },
+    show: { opacity: 1, transition: { duration: pop ? 0 : duration.fast, ease: ease.out } },
+    exit: (next: RouteCustom) => {
+      // Webbläsarens Tillbaka: ingen animation.
+      if (next.pop) return { opacity: 0, transition: { duration: 0 } };
+      if (next.shared && next.nextPath.startsWith('/plats/') && !currentPath.startsWith('/plats/')) {
+        return {
+          opacity: 0.6,
+          scale: 0.96,
+          transition: { duration: duration.slow, ease: ease.out },
+        };
+      }
+      if (next.shared && currentPath.startsWith('/plats/') && next.nextPath === '/') {
+        return {
+          opacity: 1,
+          scale: 1,
+          transition: { duration: duration.back, ease: ease.in },
+        };
+      }
+      return { opacity: 0, transition: { duration: duration.fast, ease: ease.out } };
+    },
+  };
+  // Stäng arket: gå tillbaka om det finns historik, annars till startsidan.
+  function closeSheet() {
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === 'number' && historyIndex > 0) navigate(-1);
+    else navigate('/', { replace: true });
+  }
+
+  return (
+    <LayoutGroup id="app-routes">
+      {/* popLayout: avgående vy tas ur flödet så vyerna inte staplas under övergången. */}
+      <AnimatePresence initial={false} mode="popLayout" custom={custom}>
+        <RouteShell
+          key={routeLocation.pathname}
+          variants={routeVariants}
+          custom={custom}
+          instantIn={pop || shared}
+        >
+          <Routes location={routeLocation}>
+            {import.meta.env.DEV && <Route path="/dev/gallery" element={<Gallery />} />}
+            <Route element={<RequireAuth><Outlet /></RequireAuth>}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/lager" element={<InventoryPage />} />
+              <Route path="/lager/utskrift" element={<PrintPage />} />
+              <Route path="/plats/:id" element={<PlacePage />} />
+              <Route path="/vara/ny" element={<ItemFormPage />} />
+              <Route path="/vara/:id" element={<ItemFormPage />} />
+              <Route path="/grundvaror" element={<StaplesPage />} />
+              <Route path="/hushall" element={<HouseholdPage />} />
+              <Route path="/installningar" element={<SettingsPage />} />
+              <Route path="/lista" element={<ShoppingPage />} />
+              <Route path="/recept" element={<RecipesPage />} />
+              <Route path="/recept/sparade" element={<SavedRecipesPage />} />
+              <Route path="/recept/nytt" element={<SavedRecipeFormPage />} />
+              <Route path="/recept/:id/redigera" element={<SavedRecipeFormPage />} />
+            </Route>
+            <Route path="*" element={<RequireAuth><Navigate to="/" replace /></RequireAuth>} />
+          </Routes>
+        </RouteShell>
+      </AnimatePresence>
+      {backgroundLocation && location.pathname === '/vara/ny' && (
+        <RequireAuth>
+          <BottomSheet label="Ny vara" onClose={closeSheet}>
+            {(requestClose) => <ItemFormPage sheet onClose={requestClose} />}
+          </BottomSheet>
+        </RequireAuth>
+      )}
+    </LayoutGroup>
+  );
+}
 
 export function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
-        <Routes>
-          {import.meta.env.DEV && <Route path="/dev/gallery" element={<Gallery />} />}
-          <Route element={<RequireAuth><Outlet /></RequireAuth>}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/lager" element={<InventoryPage />} />
-            <Route path="/lager/utskrift" element={<PrintPage />} />
-            <Route path="/plats/:id" element={<PlacePage />} />
-            <Route path="/vara/ny" element={<ItemFormPage />} />
-            <Route path="/vara/:id" element={<ItemFormPage />} />
-            <Route path="/grundvaror" element={<StaplesPage />} />
-            <Route path="/hushall" element={<HouseholdPage />} />
-            <Route path="/installningar" element={<SettingsPage />} />
-            <Route path="/lista" element={<ShoppingPage />} />
-            <Route path="/recept" element={<RecipesPage />} />
-            <Route path="/recept/sparade" element={<SavedRecipesPage />} />
-            <Route path="/recept/nytt" element={<SavedRecipeFormPage />} />
-            <Route path="/recept/:id/redigera" element={<SavedRecipeFormPage />} />
-          </Route>
-          <Route path="*" element={<RequireAuth><Navigate to="/" replace /></RequireAuth>} />
-        </Routes>
+        <RoutedApp />
       </AuthProvider>
     </BrowserRouter>
   );

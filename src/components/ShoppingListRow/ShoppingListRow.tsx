@@ -35,10 +35,19 @@ export function ShoppingListRow({
         aria-pressed={checked}
         onClick={onToggle}
       >
-        {checked && <Icon name="check" />}
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            className="sk-check-path"
+            d="M6 12.5l4 4 8-9"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </button>
       <div className="sk-shopping-row__text">
-        <p className="sk-title-3">{namn}</p>
+        <p className="sk-title-3"><span className="sk-strike">{namn}</span></p>
         <p className="sk-small">{description}</p>
       </div>
       {checked ? (

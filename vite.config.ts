@@ -12,8 +12,9 @@ const base = process.env.VITE_BASE ?? '/';
 export default defineConfig({
   base,
   test: {
-    // Deno-testerna under supabase/ körs med `deno test`, inte vitest
-    exclude: ['node_modules/**', 'dist/**', 'supabase/**'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    // Deno-testerna under supabase/ körs med `deno test`, inte vitest.
+    exclude: ['.claude/**', 'node_modules/**', 'dist/**', 'supabase/**'],
   },
   plugins: [
     react(),

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./components.css";
+@import "./motion.css";
 
 /* Mappar Tailwind v4-temat till CSS-variablerna från tokens.css */
 @theme inline {

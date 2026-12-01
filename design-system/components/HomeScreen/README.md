@@ -1,8 +1,8 @@
 # HomeScreen
 
-Startsidan: illustrerad toppbild med hälsning, snabbinmatning, Ät snart, platskort med illustrationer och funktionskort.
+Startsidan: toppbild som följer tid och årstid, hälsning, snabbinmatning, Ät snart, platskort och funktionskort.
 
-1. Toppbild (`sk-hero`, illustration `hero`) med datum och hälsning (sök finns i Lager).
+1. Toppbild (HeroScene) med datum och hälsning (God morgon / Hej / God kväll / God natt), frågetecken uppe till höger som startar Guiden.
 2. QuickAdd som överlappar toppbildens nederkant.
 3. EatSoonCard.
 4. Dina platser – PlaceCard i två kolumner.
