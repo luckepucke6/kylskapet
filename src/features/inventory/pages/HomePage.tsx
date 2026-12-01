@@ -2,17 +2,13 @@ import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { EatSoonCard } from '../../../components/EatSoonCard';
 import { PlaceCard } from '../../../components/PlaceCard';
-import { QuickAdd } from '../components/QuickAdd';
 import { daysUntil } from '../../../lib/dates';
 import { useAuth } from '../../auth/AuthProvider';
 import { useHousehold } from '../../auth/useHousehold';
-import { addItem } from '../api';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
-import { parseQuickAdd } from '../parse';
 import { isAvailable } from '../availability';
 import type { Item } from '../types';
 import { useItems, usePlaces } from '../hooks';
-import { useState } from 'react';
 
 function categoryLabel(category: Item['category']): string {
   return ({
@@ -33,40 +29,7 @@ export function HomePage() {
   const { signOut } = useAuth();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
-  const { items, loading: itemsLoading, error: itemsError, refresh } = useItems(householdId);
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function addQuickItems(text: string) {
-    const place = places[0];
-    if (!householdId || !place) {
-      const error = new Error('Det finns ingen plats att lägga varorna på.');
-      setMessage(error.message);
-      throw error;
-    }
-    setMessage(null);
-    try {
-      for (const draft of parseQuickAdd(text)) {
-        await addItem({
-          household_id: householdId,
-          place_id: place.id,
-          name: draft.name,
-          category: 'other',
-          qty_type: draft.qty_type,
-          level: draft.level,
-          count: draft.count,
-          amount: draft.amount,
-          unit: draft.unit,
-          expires_on: null,
-          barcode: null,
-        });
-      }
-    } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : 'Kunde inte lägga till varorna.');
-      throw reason;
-    } finally {
-      await refresh();
-    }
-  }
+  const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
 
   const availableItems = items.filter(isAvailable);
   const soon = availableItems
@@ -80,7 +43,6 @@ export function HomePage() {
 
   return (
     <InventoryFrame title="iSkafferi" active="home">
-      <QuickAdd onAdd={addQuickItems} />
       <div className="flex items-center justify-between">
         <span className="flex gap-4">
           <Link className="font-bold text-ink" to="/grundvaror">Alltid hemma</Link>
@@ -90,7 +52,6 @@ export function HomePage() {
           Logga ut
         </button>
       </div>
-      {message && <ErrorMessage>{message}</ErrorMessage>}
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}

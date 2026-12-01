@@ -106,8 +106,10 @@ export function ShoppingPage() {
   const [scanning, setScanning] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
+  const [showPutAway, setShowPutAway] = useState(false);
   const [pendingScanAdd, setPendingScanAdd] = useState<{ name: string; existingIds: Set<string> } | null>(null);
   const doneCount = shoppingItems.filter((item) => item.done).length;
+  useEffect(() => { if (doneCount === 0) setShowPutAway(false); }, [doneCount]);
   const restockSuggestions = !loading && !itemsLoading
     ? suggestRestock(items, staples, shoppingItems.map(({ name: shoppingName }) => shoppingName))
     : [];
@@ -586,7 +588,11 @@ export function ShoppingPage() {
         </div>
       )}
 
-      {doneCount > 0 && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
+      {doneCount > 0 && putAwayMode === 'later' && !showPutAway && (
+        <Button onClick={() => setShowPutAway(true)}>Klar – lägg in {doneCount} i skafferiet</Button>
+      )}
+
+      {doneCount > 0 && showPutAway && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
         <PutAwayPanel
           householdId={householdId}
           done={shoppingItems.filter((item) => item.done)}
@@ -603,6 +609,7 @@ export function ShoppingPage() {
               await clearDone();
             }
             await refreshItems();
+            setShowPutAway(false);
           }}
         />
       )}

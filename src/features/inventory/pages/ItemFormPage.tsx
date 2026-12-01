@@ -31,6 +31,7 @@ export function ItemFormPage() {
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { items, loading: itemsLoading } = useItems(householdId);
   const item = items.find((candidate) => candidate.id === id);
+  const [imageZoom, setImageZoom] = useState(false);
   const [name, setName] = useState('');
   const [placeId, setPlaceId] = useState('');
   const [category, setCategory] = useState<ItemCategory>('other');
@@ -296,7 +297,21 @@ export function ItemFormPage() {
           </Button>
         </div>
         {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
-        {imageUrl && <img src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />}
+        {imageUrl && (
+          <button type="button" aria-label="Förstora bilden" className="w-fit rounded-lg" onClick={() => setImageZoom(true)}>
+            <img src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />
+          </button>
+        )}
+        {imageUrl && imageZoom && (
+          <div
+            role="dialog"
+            aria-label="Förstorad bild"
+            className="fixed inset-0 z-30 flex items-center justify-center bg-ink/80 p-5"
+            onClick={() => setImageZoom(false)}
+          >
+            <img src={imageUrl} alt="" className="max-h-full max-w-full rounded-lg bg-surface object-contain" />
+          </div>
+        )}
         {nutrition && <NutritionPanel nutrition={nutrition} />}
         <Button type="submit" variant="large" disabled={busy || placesLoading || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}

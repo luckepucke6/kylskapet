@@ -15,6 +15,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const activeSessionRef = useRef(0);
   const [cameraError, setCameraError] = useState(false);
+  const [status, setStatus] = useState<'searching' | 'success' | 'failed'>('searching');
   // Håll senaste callback i en ref så att kameran inte startas om vid varje rendering.
   const onDetectedRef = useRef(onDetected);
   useEffect(() => {
@@ -38,6 +39,8 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
     let controls: Awaited<ReturnType<typeof reader.decodeFromConstraints>> | undefined;
     let disposed = false;
     let detected = false;
+    // Efter 10 s utan träff: rött och tydlig text
+    const failTimer = window.setTimeout(() => { if (!detected && !disposed) setStatus('failed'); }, 10_000);
 
     const stopCamera = () => {
       try {
@@ -60,8 +63,12 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
         (result) => {
           if (!result || detected || disposed) return;
           detected = true;
+          window.clearTimeout(failTimer);
           stopCamera();
-          onDetectedRef.current(result.getText());
+          setStatus('success');
+          const code = result.getText();
+          // Visa grön bekräftelse en kort stund innan skärmen stängs
+          window.setTimeout(() => { if (!disposed) onDetectedRef.current(code); }, 700);
         },
       )
       .then((startedControls) => {
@@ -70,25 +77,36 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
         if (disposed || detected) stopCamera();
       })
       .catch(() => {
-        if (!disposed) setCameraError(true);
+        if (!disposed) { setCameraError(true); setStatus('failed'); }
       });
 
     return () => {
       disposed = true;
+      window.clearTimeout(failTimer);
       stopCamera();
     };
   }, []);
 
   return (
-    <div className="fixed inset-0 z-30 bg-ink/80 flex flex-col items-center justify-center p-5">
+    <div
+      className={`fixed inset-0 z-30 flex flex-col items-center justify-center p-5 ${
+        status === 'success' ? 'bg-green-700/90' : status === 'failed' ? 'bg-red-700/90' : 'bg-ink/80'
+      }`}
+    >
       <video
         ref={videoRef}
         muted
         playsInline
         className="w-full max-w-md rounded-lg"
       />
-      <p className="mt-4 text-center text-surface">Rikta kameran mot streckkoden</p>
-      {cameraError && <p role="alert">{CAMERA_ERROR}</p>}
+      <p className="mt-4 text-center font-bold text-surface" role="status">
+        {status === 'success'
+          ? 'Klart! Koden lästes av.'
+          : status === 'failed'
+            ? 'Det gick inte att läsa koden. Håll kameran stadigt och nära, eller skriv in den manuellt.'
+            : 'Rikta kameran mot streckkoden'}
+      </p>
+      {cameraError && <p role="alert" className="text-surface">{CAMERA_ERROR}</p>}
       <Button variant="secondary" className="mt-5" onClick={onClose}>
         Avbryt
       </Button>
