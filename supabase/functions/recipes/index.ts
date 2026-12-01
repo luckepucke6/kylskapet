@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, validateRecipes, type ItemRow,
+  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, parseProfile, validateRecipes, type ItemRow,
 } from "./logic.ts";
 
 const cors = {
@@ -49,13 +49,14 @@ Deno.serve(async (req) => {
   const hid = member.household_id;
 
   // Lager och grundvaror
-  const [itemsRes, staplesRes] = await Promise.all([
+  const [itemsRes, staplesRes, settingsRes] = await Promise.all([
     supabase.from("items")
       .select("id,name,category,qty_type,level,count,amount,unit,expires_on,place:places(name)")
       .eq("household_id", hid),
     supabase.from("staples").select("name").eq("household_id", hid),
+    supabase.from("household_settings").select("allergies,diets,dislikes,tools").eq("household_id", hid).maybeSingle(),
   ]);
-  if (itemsRes.error || staplesRes.error) {
+  if (itemsRes.error || staplesRes.error || settingsRes.error) {
     return json({ error: "Kunde inte läsa lagret." }, 500);
   }
   // place kan komma som objekt eller lista beroende på relationstolkning
@@ -67,6 +68,8 @@ Deno.serve(async (req) => {
   if (inventory.length === 0) {
     return json({ error: "Lagret är tomt, inga recept kan föreslås." }, 422);
   }
+  // Profil läses från databasen, aldrig från klienten
+  const profile = parseProfile(settingsRes.data);
   const staples = (staplesRes.data ?? []).map((s: { name: string }) => s.name);
 
   // Beständig dygnskvot (efter 404/422-kontrollerna, före Claude-anropet)
@@ -90,10 +93,10 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
         max_tokens: maxTokensFor(opts.count),
-        system: buildSystemPrompt(opts),
+        system: buildSystemPrompt(opts, profile),
         messages: [{
           role: "user",
-          content: buildUserMessage(inventory, staples, opts.mustUse),
+          content: buildUserMessage(inventory, staples, opts.mustUse, profile),
         }],
       }),
     });
@@ -114,7 +117,8 @@ Deno.serve(async (req) => {
   // Extrahera och validera svaret
   let recipes;
   try {
-    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count);
+    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count, profile,
+      new Map(items.map((i) => [i.id, i.name])), staples);
   } catch {
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
   }

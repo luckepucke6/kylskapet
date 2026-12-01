@@ -10,6 +10,7 @@ import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
+import { useSettings } from '../settings/hooks';
 import { useShoppingItems } from '../shopping/hooks';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { searchItems } from '../shopping/match';
@@ -264,6 +265,9 @@ export function RecipesPage() {
   const { householdId, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError, refresh } = useItems(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
+  const { settings: householdSettings } = useSettings(householdId);
+  // Har hushållet allergier eller kost? Då visas en påminnelse om att kontrollera själv
+  const hasDietProfile = householdSettings.allergies.length + householdSettings.diets.length > 0;
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
@@ -368,6 +372,9 @@ export function RecipesPage() {
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
+      {hasDietProfile && (
+        <p className="sk-small">Recepten filtreras mot dina allergier, men kontrollera alltid ingredienserna själv.</p>
+      )}
       <section aria-label="Receptfilter" className="flex flex-col gap-4">
         <fieldset className="flex min-w-0 flex-col gap-3 border-0 p-0">
           <legend className="sk-field-label">Använd gärna</legend>

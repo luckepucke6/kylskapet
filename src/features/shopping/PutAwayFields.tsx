@@ -1,6 +1,8 @@
-import { Chips, ExpiryPicker, SegmentedControl } from '../../components/Choice';
+import { Chips, ExpiryPicker, SegmentedControl, Stepper } from '../../components/Choice';
+import { Button } from '../../components/Button';
 import { addItem, updateItem } from '../inventory/api';
 import type { Item, ItemCategory, Place, QtyType, Staple } from '../inventory/types';
+import { expiryTip } from '../inventory/expiryTips';
 import { matchPantry } from './match';
 
 const categories: { value: ItemCategory; label: string }[] = [
@@ -18,7 +20,8 @@ const categories: { value: ItemCategory; label: string }[] = [
 export interface PutAwayOptions {
   placeId: string;
   category: ItemCategory;
-  qtyType: 'count' | 'level';
+  qtyType: QtyType;
+  amount?: number;
   expiresOn: string;
 }
 
@@ -45,7 +48,7 @@ export function getPutAwayOptions(
     options: {
       placeId: existing?.place_id ?? places[0]?.id ?? '',
       category: existing?.category ?? 'other',
-      qtyType: existing?.qty_type === 'level' ? 'level' : 'count',
+      qtyType: existing?.qty_type ?? 'count',
       // Ny förpackning av en nivåvara ärver inte datum från den öppnade.
       expiresOn: existing && existing.qty_type !== 'level' ? existing.expires_on ?? '' : '',
     },
@@ -64,6 +67,16 @@ export function PutAwayFields({
   onChange,
 }: PutAwayFieldsProps) {
   const detailsDisabled = disabled || Boolean(existing);
+  const bestBeforeTip = expiryTip(options.category);
+
+  function applyBestBeforeTip() {
+    if (!bestBeforeTip) return;
+    const date = new Date();
+    date.setDate(date.getDate() + bestBeforeTip.days);
+    const pad = (part: number) => String(part).padStart(2, '0');
+    onChange({ expiresOn: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` });
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="m-0 border-0 p-0" disabled={detailsDisabled}>
@@ -90,14 +103,34 @@ export function PutAwayFields({
         <legend className="sk-field-label">Mängdtyp</legend>
         <SegmentedControl
           label={`Mängdtyp för ${name}`}
-          options={[{ value: 'count', label: 'Antal (1 st)' }, { value: 'level', label: 'Nivå (full)' }]}
+          options={[
+            { value: 'count', label: 'Antal (1 st)' },
+            { value: 'level', label: 'Nivå (full)' },
+            { value: 'weight', label: 'Vikt (gram)' },
+          ]}
           value={options.qtyType}
           onChange={(qtyType) => onChange({ qtyType })}
         />
+        {options.qtyType === 'weight' && (
+          <Stepper
+            label={`Vikt för ${name}`}
+            value={options.amount ?? 500}
+            min={0}
+            step={50}
+            onChange={(amount) => onChange({ amount })}
+            unit="g"
+          />
+        )}
       </fieldset>
       <fieldset className="m-0 border-0 p-0" disabled={disabled || expiresLocked}>
         <legend className="sk-field-label">Bäst före</legend>
         <ExpiryPicker value={options.expiresOn} onChange={(expiresOn) => onChange({ expiresOn })} />
+        {bestBeforeTip && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="sk-small">Förslag: {bestBeforeTip.days} dagar ({bestBeforeTip.note})</p>
+            <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={applyBestBeforeTip}>Använd</Button>
+          </div>
+        )}
         {expiresLocked && (
           <span className="sk-small font-normal">Varan har redan bäst före-datum, det ändras inte.</span>
         )}
@@ -140,8 +173,8 @@ export async function putAwayShoppingItem(
     qty_type: qtyType,
     level: qtyType === 'level' ? 4 : null,
     count: qtyType === 'count' ? 1 : null,
-    amount: null,
-    unit: null,
+    amount: qtyType === 'weight' ? options.amount ?? 500 : null,
+    unit: qtyType === 'weight' ? 'g' : null,
     expires_on: options.expiresOn || null,
     barcode: null,
   });

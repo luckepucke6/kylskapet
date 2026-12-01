@@ -8,6 +8,10 @@ export interface ScannedProduct {
   quantity: string | null;
   nutrition: Nutrition | null;
   searchTerms: string[];
+  allergens: string[];
+  traces: string[];
+  ingredientsText: string | null;
+  ingredientsKnown: boolean;
 }
 
 const CATEGORY_TAGS: Array<[ItemCategory, string[]]> = [
@@ -41,20 +45,22 @@ export function normalizeBarcode(raw: string): string | null {
   return /^\d{8,14}$/.test(barcode) ? barcode : null;
 }
 
-interface OpenFoodFactsProduct {
-  product_name_sv?: string | null;
-  product_name?: string | null;
-  categories_tags?: string[];
-  image_front_small_url?: string | null;
-  quantity?: string | null;
-  nutriscore_grade?: unknown;
-  nova_group?: unknown;
-  nutriments?: unknown;
+// OFF-svar är otrodd data: alla fält är unknown tills de validerats
+type OpenFoodFactsProduct = Record<string, unknown>;
+
+// Sträng eller null (fel typ blir null)
+function strOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
 }
 
-interface OpenFoodFactsResponse {
-  status?: number;
-  product?: OpenFoodFactsProduct;
+// Lista av strängar (fel typ blir tom lista, icke-strängar filtreras bort)
+function strArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+// Ingredienstext räknas bara om den har minst tre bokstäver
+function meaningful(text: string | null): text is string {
+  return text !== null && (text.match(/\p{L}/gu) ?? []).length >= 3;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -73,11 +79,11 @@ function isNova(value: unknown): value is NonNullable<Nutrition['nova']> {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 4;
 }
 
-function searchTermsFromTags(tags: string[] | undefined): string[] {
+function searchTermsFromTags(tags: string[]): string[] {
   const genericTerms = new Set(['foods', 'food', 'plant based foods', 'beverages']);
   const terms = new Set<string>();
 
-  for (const tag of (tags ?? []).slice(-8)) {
+  for (const tag of tags.slice(-8)) {
     const term = tag
       .replace(/^[a-z]{2,3}:/iu, '')
       .replace(/-/gu, ' ')
@@ -88,6 +94,17 @@ function searchTermsFromTags(tags: string[] | undefined): string[] {
   }
 
   return [...terms];
+}
+
+function cleanTags(tags: string[]): string[] {
+  // Open Food Facts prefixes tags with a language code, such as "en:milk".
+  return [
+    ...new Set(
+      tags
+        .map((tag) => tag.replace(/^[a-z]{2,3}:/iu, '').trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 export function parseNutrition(product: unknown): Nutrition | null {
@@ -129,7 +146,7 @@ export async function lookupBarcode(
   const code = normalizeBarcode(raw);
   if (!code) return null;
 
-  const url = `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_sv,brands,categories_tags,image_front_small_url,quantity,nutriscore_grade,nova_group,nutriments`;
+  const url = `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_sv,brands,categories_tags,allergens_tags,traces_tags,ingredients_text_sv,ingredients_text_en,image_front_small_url,quantity,nutriscore_grade,nova_group,nutriments`;
   let response: Response;
 
   try {
@@ -141,26 +158,31 @@ export async function lookupBarcode(
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(DATABASE_ERROR);
 
-  let data: OpenFoodFactsResponse;
+  let data: unknown;
   try {
-    data = (await response.json()) as OpenFoodFactsResponse;
+    data = await response.json();
   } catch {
     throw new Error(DATABASE_ERROR);
   }
 
-  if (data.status !== 1 || !data.product) return null;
+  if (!isRecord(data) || data.status !== 1 || !isRecord(data.product)) return null;
 
-  const product = data.product;
-  const name = (product.product_name_sv || product.product_name || '').trim();
+  const product: OpenFoodFactsProduct = data.product;
+  const name = (strOrNull(product.product_name_sv) || strOrNull(product.product_name) || '').trim();
   if (!name) return null;
+  const categoryTags = strArray(product.categories_tags);
+  const allergens = cleanTags(strArray(product.allergens_tags));
+  const traces = cleanTags(strArray(product.traces_tags));
+  // Bara svenska eller engelska ingredienser; generisk text kan vara på annat språk
+  const svText = strOrNull(product.ingredients_text_sv)?.trim() ?? null;
+  const enText = strOrNull(product.ingredients_text_en)?.trim() ?? null;
+  const ingredientsText = meaningful(svText) ? svText : meaningful(enText) ? enText : null;
 
   let imageUrl: string | null = null;
-  if (product.image_front_small_url) {
+  const rawImage = strOrNull(product.image_front_small_url);
+  if (rawImage) {
     try {
-      const parsedImageUrl = new URL(product.image_front_small_url);
-      if (parsedImageUrl.protocol === 'https:') {
-        imageUrl = product.image_front_small_url;
-      }
+      if (new URL(rawImage).protocol === 'https:') imageUrl = rawImage;
     } catch {
       imageUrl = null;
     }
@@ -169,10 +191,15 @@ export async function lookupBarcode(
   return {
     barcode: code,
     name: name.slice(0, 100),
-    category: categoryFromTags(product.categories_tags),
+    category: categoryFromTags(categoryTags),
     imageUrl,
-    quantity: product.quantity ?? null,
+    quantity: strOrNull(product.quantity),
     nutrition: parseNutrition(product),
-    searchTerms: searchTermsFromTags(product.categories_tags),
+    searchTerms: searchTermsFromTags(categoryTags),
+    allergens,
+    traces,
+    ingredientsText,
+    // Ingredienser är kända bara om en meningsfull sv/en-text finns
+    ingredientsKnown: ingredientsText !== null,
   };
 }

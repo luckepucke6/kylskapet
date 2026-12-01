@@ -11,7 +11,10 @@ import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/compone
 import { getLevelLabel } from '../../lib/levels';
 import { isAvailable } from '../inventory/availability';
 import { lookupBarcode, type ScannedProduct } from '../inventory/openfoodfacts';
+import { useSettings } from '../settings/hooks';
 import { lowStockSuggestions, matchPantry, matchShoppingItems, searchItems, suggestRestock } from './match';
+import { checkProduct, type ProductCheck } from './preferences';
+import { PreferenceFeedback } from './PreferenceFeedback';
 import { useShoppingItems } from './hooks';
 import { PutAwayPanel } from './PutAwayPanel';
 import {
@@ -24,10 +27,10 @@ import type { ShoppingItem } from './api';
 
 type PutAwayMode = 'now' | 'later';
 type ScanFeedback =
-  | { kind: 'matches'; product: ScannedProduct; matches: { id: string; name: string }[] }
-  | { kind: 'not-found'; product: ScannedProduct }
+  | { kind: 'matches'; product: ScannedProduct; check: ProductCheck; matches: { id: string; name: string }[] }
+  | { kind: 'not-found'; product: ScannedProduct; check: ProductCheck }
   | { kind: 'unknown' }
-  | { kind: 'message'; text: string }
+  | { kind: 'message'; text: string; check?: ProductCheck }
   | { kind: 'error'; text: string };
 
 function readPutAwayMode(): PutAwayMode {
@@ -80,6 +83,8 @@ function quantityLeft(item: Item): string {
 
 export function ShoppingPage() {
   const { householdId, error: householdError } = useHousehold();
+  const { settings, error: settingsError, ready: settingsReady } = useSettings(householdId);
+  const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
   const {
     items: shoppingItems,
     loading,
@@ -108,7 +113,7 @@ export function ShoppingPage() {
   const [scanBusy, setScanBusy] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
   const [showPutAway, setShowPutAway] = useState(false);
-  const [pendingScanAdd, setPendingScanAdd] = useState<{ name: string; existingIds: Set<string> } | null>(null);
+  const [pendingScanAdd, setPendingScanAdd] = useState<{ name: string; existingIds: Set<string>; check: ProductCheck } | null>(null);
   const doneCount = shoppingItems.filter((item) => item.done).length;
   useEffect(() => { if (doneCount === 0) setShowPutAway(false); }, [doneCount]);
   // Bara orockade rader räknas som "finns på listan".
@@ -184,7 +189,7 @@ export function ShoppingPage() {
     void (async () => {
       try {
         await markShoppingItemDone(addedItem);
-        setScanFeedback({ kind: 'message', text: `Lade till och bockade av ${pendingScanAdd.name}.` });
+        setScanFeedback({ kind: 'message', text: `Lade till och bockade av ${pendingScanAdd.name}.`, check: pendingScanAdd.check });
       } catch (reason) {
         setScanFeedback({
           kind: 'error',
@@ -310,6 +315,12 @@ export function ShoppingPage() {
   }
 
   async function handleBarcodeDetected(raw: string) {
+    // Undvik att tomma standardvärden ger ett missvisande godkännande innan inställningarna lästs in.
+    if (!settingsReady && !settingsError) {
+      setScanning(false);
+      setScanFeedback({ kind: 'error', text: 'Laddar preferenser… Försök igen om en stund.' });
+      return;
+    }
     scanAbort.current?.abort();
     const controller = new AbortController();
     scanAbort.current = controller;
@@ -324,22 +335,27 @@ export function ShoppingPage() {
         setScanFeedback({ kind: 'unknown' });
         return;
       }
+      // Går inställningarna inte att läsa är produkten alltid "okänd", aldrig godkänd
+      const check: ProductCheck = settingsError
+        ? { status: 'unknown', reasons: [settingsError] }
+        : checkProduct(product, settings);
       const matches = matchShoppingItems(
         product,
         shoppingItems.filter((item) => !item.done).map(({ id, name: itemName }) => ({ id, name: itemName })),
       );
-      if (matches.length === 1) {
+      // Bara en säker (ok) enda träff bockas av automatiskt; varning/okänt kräver ett val
+      if (matches.length === 1 && check.status === 'ok') {
         const shoppingItem = shoppingItems.find((item) => item.id === matches[0].id);
         if (!shoppingItem) {
           setScanFeedback({ kind: 'message', text: 'Varan finns inte längre på inköpslistan.' });
           return;
         }
         await markShoppingItemDone(shoppingItem);
-        setScanFeedback({ kind: 'message', text: `Bockade av ${shoppingItem.name}.` });
-      } else if (matches.length > 1) {
-        setScanFeedback({ kind: 'matches', product, matches });
+        setScanFeedback({ kind: 'message', text: `Bockade av ${shoppingItem.name}.`, check });
+      } else if (matches.length >= 1) {
+        setScanFeedback({ kind: 'matches', product, check, matches });
       } else {
-        setScanFeedback({ kind: 'not-found', product });
+        setScanFeedback({ kind: 'not-found', product, check });
       }
     } catch (reason) {
       if (controller.signal.aborted) return;
@@ -360,18 +376,18 @@ export function ShoppingPage() {
     setScanning(false);
   }
 
-  async function chooseScannedMatch(id: string) {
+  async function chooseScannedMatch(id: string, check: ProductCheck) {
     const shoppingItem = shoppingItems.find((item) => item.id === id && !item.done);
     if (!shoppingItem) return;
     await runAction(async () => {
       await markShoppingItemDone(shoppingItem);
-      setScanFeedback({ kind: 'message', text: `Bockade av ${shoppingItem.name}.` });
+      setScanFeedback({ kind: 'message', text: `Bockade av ${shoppingItem.name}.`, check });
     });
   }
 
-  async function addScannedAndCheckOff(product: ScannedProduct) {
+  async function addScannedAndCheckOff(product: ScannedProduct, check: ProductCheck) {
     const existingIds = new Set(shoppingItems.map(({ id }) => id));
-    setPendingScanAdd({ name: product.name, existingIds });
+    setPendingScanAdd({ name: product.name, existingIds, check });
     setScanFeedback({ kind: 'message', text: `Lägger till och bockar av ${product.name}…` });
     try {
       await addShoppingItem(product.name);
@@ -462,12 +478,13 @@ export function ShoppingPage() {
         />
       </div>
 
-      <Button variant="soft" onClick={() => {
+      <Button variant="soft" disabled={!settingsReady && !settingsError} onClick={() => {
         setScanFeedback(null);
         setScanning(true);
       }}>
-        Skanna för att bocka av
+        {!settingsReady && !settingsError ? 'Laddar preferenser…' : 'Skanna för att bocka av'}
       </Button>
+      {settingsError && <p role="alert" className="sk-small text-status-expired">{settingsError}</p>}
       {scanning && (
         <BarcodeScanner
           onDetected={(code) => void handleBarcodeDetected(code)}
@@ -478,10 +495,15 @@ export function ShoppingPage() {
         {scanBusy && <p className="sk-small">Söker efter streckkoden…</p>}
         {scanFeedback?.kind === 'matches' && (
           <section className="flex flex-col gap-2" aria-label="Välj vara på inköpslistan">
-            <p className="sk-small">Flera varor matchar. Välj vilken som ska bockas av:</p>
+            <p className="sk-small">
+              {scanFeedback.matches.length === 1
+                ? 'Varan kan inte godkännas automatiskt. Bocka av den ändå?'
+                : 'Flera varor matchar. Välj vilken som ska bockas av:'}
+            </p>
+            <PreferenceFeedback check={scanFeedback.check} hasPreferences={hasPreferences || Boolean(settingsError)} />
             {scanFeedback.matches.map((match) => (
-              <Button key={match.id} variant="soft" onClick={() => void chooseScannedMatch(match.id)}>
-                {match.name}
+              <Button key={match.id} variant="soft" onClick={() => void chooseScannedMatch(match.id, scanFeedback.check)}>
+                {scanFeedback.matches.length === 1 && scanFeedback.check.status !== 'ok' ? `Lägg till ändå: ${match.name}` : match.name}
               </Button>
             ))}
             <Button variant="secondary" onClick={() => setScanFeedback(null)}>Avbryt</Button>
@@ -490,19 +512,35 @@ export function ShoppingPage() {
         {scanFeedback?.kind === 'not-found' && (
           <div className="flex flex-col gap-2">
             <p className="sk-small">Finns inte på listan: {scanFeedback.product.name}</p>
+            <PreferenceFeedback check={scanFeedback.check} hasPreferences={hasPreferences || Boolean(settingsError)} />
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void addScannedAndCheckOff(scanFeedback.product)}>Lägg till och bocka av</Button>
+              <Button onClick={() => void addScannedAndCheckOff(scanFeedback.product, scanFeedback.check)}>
+                {scanFeedback.check.status !== 'ok' ? 'Lägg till ändå' : 'Lägg till och bocka av'}
+              </Button>
               <Button variant="secondary" onClick={() => setScanFeedback(null)}>Avbryt</Button>
             </div>
           </div>
         )}
         {scanFeedback?.kind === 'unknown' && (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="sk-small">Okänd streckkod</p>
+            <div className="sk-small">
+              <p>Okänd streckkod</p>
+              <p>Kontrollera alltid förpackningen.</p>
+            </div>
             <Button variant="secondary" onClick={() => setScanFeedback(null)}>Stäng</Button>
           </div>
         )}
-        {scanFeedback?.kind === 'message' && <p className="sk-small">{scanFeedback.text}</p>}
+        {scanFeedback?.kind === 'message' && (
+          <div className="flex flex-col gap-2">
+            <p className="sk-small">{scanFeedback.text}</p>
+            {scanFeedback.check && (
+              <PreferenceFeedback
+                check={scanFeedback.check}
+                hasPreferences={hasPreferences}
+              />
+            )}
+          </div>
+        )}
         {scanFeedback?.kind === 'error' && (
           <div className="flex flex-wrap items-center gap-2">
             <p className="sk-small" role="alert">{scanFeedback.text}</p>

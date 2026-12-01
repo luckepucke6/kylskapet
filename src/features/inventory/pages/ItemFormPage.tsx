@@ -2,15 +2,19 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BarcodeScanner } from '../../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../../components/Button';
-import { lookupBarcode, normalizeBarcode } from '../openfoodfacts';
+import { lookupBarcode, normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { useHousehold } from '../../auth/useHousehold';
 import { useRestockPrompt } from '../../shopping/RestockPrompt';
+import { useSettings } from '../../settings/hooks';
+import { checkProduct, type ProductCheck } from '../../shopping/preferences';
+import { PreferenceFeedback } from '../../shopping/PreferenceFeedback';
 import { addItem, deleteItem, updateItem } from '../api';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { NutritionPanel } from '../components/NutritionPanel';
 import { useItems, usePlaces } from '../hooks';
+import { expiryTip } from '../expiryTips';
 import type { ItemCategory, Nutrition, QtyType } from '../types';
 import type { Level } from '../../../lib/levels';
 
@@ -42,6 +46,7 @@ export function ItemFormPage() {
   const { householdId, loading: householdLoading } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { items, loading: itemsLoading } = useItems(householdId);
+  const { settings, ready: settingsReady, error: settingsError } = useSettings(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const item = items.find((candidate) => candidate.id === id);
   // Håller reda på om sidan fortfarande är monterad (så vi inte navigerar efter unmount).
@@ -67,6 +72,8 @@ export function ItemFormPage() {
   const [scanning, setScanning] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
+  // Senast uppslagna produkt; kontrollen mot preferenser räknas vid rendering så den följer inställningarna
+  const [scannedProduct, setScannedProduct] = useState<ScannedProduct | null>(null);
   const [guessed, setGuessed] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -130,21 +137,41 @@ export function ItemFormPage() {
     }
   }
 
+  // Versionsvakt: bara det senaste uppslaget får skriva till formuläret
+  const lookupVersion = useRef(0);
+  const lookupAbort = useRef<AbortController | null>(null);
+
+  // Manuell ändring av namn/streckkod gör att skannad produktdata inte längre gäller
+  function invalidateScan() {
+    lookupVersion.current += 1;
+    lookupAbort.current?.abort();
+    lookupAbort.current = null;
+    setLookupBusy(false);
+    setScannedProduct(null);
+  }
+
   async function lookup(raw: string) {
+    lookupAbort.current?.abort();
+    const controller = new AbortController();
+    lookupAbort.current = controller;
+    const version = ++lookupVersion.current;
     setBarcode(raw.trim());
     setNutrition(null);
     setLookupMessage(null);
+    setScannedProduct(null);
     if (!normalizeBarcode(raw)) {
       setLookupMessage('Streckkoden ska vara 8–14 siffror.');
       return;
     }
     setLookupBusy(true);
     try {
-      const product = await lookupBarcode(raw);
+      const product = await lookupBarcode(raw, controller.signal);
+      if (version !== lookupVersion.current || !mounted.current) return;
       if (!product) {
         setLookupMessage('Produkten hittades inte. Fyll i uppgifterna själv.');
         return;
       }
+      setScannedProduct(product);
       setBarcode(product.barcode);
       setName(product.name);
       setCategory(product.category);
@@ -156,9 +183,10 @@ export function ItemFormPage() {
       );
       setGuessed(true);
     } catch (reason) {
+      if (version !== lookupVersion.current || !mounted.current) return;
       setLookupMessage(reason instanceof Error ? reason.message : 'Uppslaget misslyckades.');
     } finally {
-      setLookupBusy(false);
+      if (version === lookupVersion.current) setLookupBusy(false);
     }
   }
 
@@ -167,6 +195,15 @@ export function ItemFormPage() {
     void lookup(code);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Samma kontroll som vid skanning på inköpslistan; okänd så länge inställningarna inte är hämtade
+  const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
+  let scannedCheck: ProductCheck | null = null;
+  if (scannedProduct) {
+    scannedCheck = settingsReady && !settingsError
+      ? checkProduct(scannedProduct, settings)
+      : { status: 'unknown', reasons: [settingsError ?? 'Laddar preferenser…'] };
+  }
 
   async function remove() {
     if (!id || !window.confirm(`Ta bort ${item?.name ?? 'varan'}?`)) return;
@@ -206,6 +243,14 @@ export function ItemFormPage() {
   }));
   const categoryLabel = categories.find((option) => option.value === category)?.label ?? '';
   const numberValue = (raw: string) => Number(raw) || 0;
+  const bestBeforeTip = expiryTip(category, { opened: qtyType === 'level' });
+  const applyBestBeforeTip = () => {
+    if (!bestBeforeTip) return;
+    const date = new Date();
+    date.setDate(date.getDate() + bestBeforeTip.days);
+    const pad = (part: number) => String(part).padStart(2, '0');
+    setExpiresOn(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
+  };
 
   return (
     <InventoryFrame
@@ -236,10 +281,11 @@ export function ItemFormPage() {
             aria-label="Namn"
             placeholder="Vad har du köpt?"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => { invalidateScan(); setLookupMessage(null); setName(event.target.value); }}
           />
         </label>
         {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
+        {scannedCheck && <PreferenceFeedback check={scannedCheck} hasPreferences={hasPreferences || !settingsReady} />}
         <section>
           <span className="sk-field-label">Var ska den ligga?</span>
           {places.length ? (
@@ -278,12 +324,18 @@ export function ItemFormPage() {
         <section>
           <span className="sk-field-label">Bäst före</span>
           <ExpiryPicker value={expiresOn} onChange={setExpiresOn} />
+          {bestBeforeTip && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <p className="sk-small">Förslag: {bestBeforeTip.days} dagar ({bestBeforeTip.note})</p>
+              <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={applyBestBeforeTip}>Använd</Button>
+            </div>
+          )}
         </section>
         <section className="flex flex-col gap-3">
           <span className="sk-field-label">Streckkod (valfritt)</span>
           <label className="sk-input">
             <Icon name="barcode" />
-            <input aria-label="Streckkod" value={barcode} onChange={(event) => setBarcode(event.target.value)} inputMode="numeric" />
+            <input aria-label="Streckkod" value={barcode} onChange={(event) => { invalidateScan(); setLookupMessage(null); setBarcode(event.target.value); }} inputMode="numeric" />
           </label>
           <Button variant="secondary" disabled={lookupBusy || !barcode.trim()} onClick={() => void lookup(barcode)}>
             {lookupBusy ? 'Söker…' : 'Slå upp'}

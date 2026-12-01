@@ -76,10 +76,64 @@ describe('lookupBarcode', () => {
       quantity: '400 g',
       nutrition: null,
       searchTerms: ['spreads'],
+      allergens: [],
+      traces: [],
+      ingredientsText: null,
+      ingredientsKnown: false,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [calledUrl] = fetchMock.mock.calls[0];
     expect(String(calledUrl)).toContain('3017620422003');
+  });
+
+  it('ingredientsKnown is false when only allergen/trace tags exist without ingredient text', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: { product_name: 'X', allergens_tags: [], traces_tags: ['en:milk'] },
+      }),
+    );
+    const result = await lookupBarcode('3017620422003');
+    expect(result?.ingredientsKnown).toBe(false);
+  });
+
+  it('ingredientsKnown is false for meaningless or generic-language ingredient text', async () => {
+    for (const product of [
+      { product_name: 'X', ingredients_text_sv: '-' },
+      { product_name: 'X', ingredients_text: 'Zutaten: Weizenmehl, Milch' },
+    ]) {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ status: 1, product }));
+      const result = await lookupBarcode('3017620422003');
+      expect(result?.ingredientsKnown).toBe(false);
+    }
+  });
+
+  it('ingredientsKnown is true for Swedish text and falls back to English', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ status: 1, product: { product_name: 'X', ingredients_text_en: 'Water, salt' } }),
+    );
+    const result = await lookupBarcode('3017620422003');
+    expect(result?.ingredientsKnown).toBe(true);
+    expect(result?.ingredientsText).toBe('Water, salt');
+  });
+
+  it('does not throw on wrongly typed OFF fields', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        status: 1,
+        product: {
+          product_name: 'X',
+          categories_tags: 'en:milks',
+          allergens_tags: 'en:milk',
+          traces_tags: { a: 1 },
+          ingredients_text_sv: ['a'],
+          image_front_small_url: 5,
+          quantity: 7,
+        },
+      }),
+    );
+    const result = await lookupBarcode('3017620422003');
+    expect(result).toMatchObject({ allergens: [], traces: [], ingredientsKnown: false, quantity: null, imageUrl: null });
   });
 
   it('prefers product_name_sv over product_name', async () => {
