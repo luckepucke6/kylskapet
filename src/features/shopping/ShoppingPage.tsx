@@ -10,7 +10,7 @@ import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/compone
 import { getLevelLabel } from '../../lib/levels';
 import { isAvailable } from '../inventory/availability';
 import { lookupBarcode, type ScannedProduct } from '../inventory/openfoodfacts';
-import { matchPantry, matchShoppingItems, searchItems, suggestRestock } from './match';
+import { lowStockSuggestions, matchPantry, matchShoppingItems, searchItems, suggestRestock } from './match';
 import { useShoppingItems } from './hooks';
 import { PutAwayPanel } from './PutAwayPanel';
 import {
@@ -106,10 +106,22 @@ export function ShoppingPage() {
   const [scanning, setScanning] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
+  const [showPutAway, setShowPutAway] = useState(false);
   const [pendingScanAdd, setPendingScanAdd] = useState<{ name: string; existingIds: Set<string> } | null>(null);
   const doneCount = shoppingItems.filter((item) => item.done).length;
+  useEffect(() => { if (doneCount === 0) setShowPutAway(false); }, [doneCount]);
+  // Bara orockade rader räknas som "finns på listan".
+  const openShoppingNames = shoppingItems.filter(({ done }) => !done).map(({ name: shoppingName }) => shoppingName);
   const restockSuggestions = !loading && !itemsLoading
-    ? suggestRestock(items, staples, shoppingItems.map(({ name: shoppingName }) => shoppingName))
+    ? suggestRestock(items, staples, openShoppingNames)
+    : [];
+  const restockSuggestionNames = new Set(
+    restockSuggestions.map(({ name: suggestionName }) => suggestionName.trim().toLocaleLowerCase('sv')),
+  );
+  // Undvik att visa samma namn både som slut och snart slut.
+  const lowStockSuggestionItems = !loading && !itemsLoading
+    ? lowStockSuggestions(items, staples, openShoppingNames)
+      .filter((item) => !restockSuggestionNames.has(item.name.trim().toLocaleLowerCase('sv')))
     : [];
   const searchMatch = pantryQuery.trim() ? matchPantry(pantryQuery.trim(), items, staples) : null;
   const suggestions = !itemsLoading && pantryQuery.trim() && !suggestionsDismissed
@@ -586,7 +598,11 @@ export function ShoppingPage() {
         </div>
       )}
 
-      {doneCount > 0 && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
+      {doneCount > 0 && putAwayMode === 'later' && !showPutAway && (
+        <Button onClick={() => setShowPutAway(true)}>Klar – lägg in {doneCount} i skafferiet</Button>
+      )}
+
+      {doneCount > 0 && showPutAway && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
         <PutAwayPanel
           householdId={householdId}
           done={shoppingItems.filter((item) => item.done)}
@@ -603,6 +619,7 @@ export function ShoppingPage() {
               await clearDone();
             }
             await refreshItems();
+            setShowPutAway(false);
           }}
         />
       )}
@@ -612,6 +629,24 @@ export function ShoppingPage() {
           <h2 className="text-base font-semibold">Slut hemma – lägg till?</h2>
           <div className="flex flex-wrap gap-2">
             {restockSuggestions.map((item) => (
+              <button
+                key={`${item.id}-${item.name}`}
+                type="button"
+                className="sk-quick-chip"
+                onClick={() => void runAction(() => addShoppingItem(item.name))}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!loading && !itemsLoading && lowStockSuggestionItems.length > 0 && (
+        <section>
+          <h2 className="text-base font-semibold">Snart slut – lägg till?</h2>
+          <div className="flex flex-wrap gap-2">
+            {lowStockSuggestionItems.map((item) => (
               <button
                 key={`${item.id}-${item.name}`}
                 type="button"

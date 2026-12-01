@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sidans titel: planens namn -->
+<title>Inköpsförslag</title>
+<style>
+  /* ===== Färger =====
+     Alla färger samlas här som variabler, så att ljust och mörkt läge
+     bara behöver byta värden på ett ställe. */
+  :root {
+    --bg: #f7f6f3;          /* sidans bakgrund, varm off-white */
+    --card: #ffffff;        /* bakgrund för kort och rutor */
+    --text: #2b2b2b;        /* huvudtext */
+    --muted: #6b6b6b;       /* mindre viktig text (datum, filnamn) */
+    --line: #e4e2dc;        /* tunna kantlinjer */
+    --accent: #4a6fa5;      /* lugn blå, används för TL;DR och pilar */
+    --accent-soft: #eaf0f8; /* ljus blå bakgrund till TL;DR */
+    --s: #5a9a6e;           /* grön  = liten storlek */
+    --m: #c9a227;           /* gul   = mellanstorlek */
+    --l: #c0614f;           /* röd   = stor storlek */
+    --risk-bg: #fdf4e3;     /* varm gul/orange bakgrund för risker */
+    --risk-line: #e8c07a;   /* kantlinje för riskrutan */
+    --code-bg: #f1efea;     /* bakgrund för kodblock */
+  }
+
+  /* Mörkt läge: samma variabler, mörkare värden.
+     Aktiveras automatiskt om datorn står i mörkt läge. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1d1f;
+      --card: #25272a;
+      --text: #e6e4df;
+      --muted: #9a9893;
+      --line: #36383c;
+      --accent: #8fb0dc;
+      --accent-soft: #263240;
+      --s: #7fbf92;
+      --m: #d9bc5c;
+      --l: #d98a7a;
+      --risk-bg: #2f2a1f;
+      --risk-line: #6b5a34;
+      --code-bg: #1f2023;
+    }
+  }
+
+  /* ===== Grundlayout =====
+     Smal, centrerad spalt med mycket luft runt texten. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 56px 20px 96px;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 6px; font-weight: 650; }
+  h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 56px 0 16px;
+    font-weight: 600;
+  }
+  .meta { color: var(--muted); font-size: 0.9rem; margin: 0 0 32px; }
+  code {
+    font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  /* ===== TL;DR-rutan =====
+     Det första man ser: en tydlig ruta med blå kant till vänster. */
+  .tldr {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-size: 1.08rem;
+  }
+  .tldr strong { display: block; font-size: 0.8rem; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px; }
+
+  /* ===== Flödesschemat =====
+     Ritas med inline SVG. Rutor och text använder samma färgvariabler,
+     så schemat fungerar i både ljust och mörkt läge. */
+  .flow {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+  }
+  .flow svg { width: 100%; height: auto; display: block; }
+  .flow .box  { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+  .flow .label { fill: var(--text); font-size: 14px; font-family: inherit; }
+  .flow .sub   { fill: var(--muted); font-size: 11.5px; font-family: inherit; }
+  .flow .arrow { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+  .flow .head  { fill: var(--accent); }
+
+  /* ===== Stegkort =====
+     Numrerad lista där varje steg är ett kort.
+     Färgen på vänsterkanten och etiketten visar storleken. */
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: steg; display: grid; gap: 14px; }
+  .step {
+    counter-increment: steg;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--size);
+    border-radius: 10px;
+    padding: 18px 20px 18px 64px;
+    position: relative;
+  }
+  /* Stegnumret i en cirkel till vänster */
+  .step::before {
+    content: counter(steg);
+    position: absolute; left: 18px; top: 18px;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid var(--size); color: var(--size);
+    display: grid; place-items: center;
+    font-weight: 600; font-size: 0.9rem;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 1.02rem; font-weight: 600; }
+  .step .files { color: var(--muted); font-size: 0.9rem; }
+  /* Liten etikett med storleken, uppe till höger */
+  .step .size {
+    float: right; margin-left: 12px;
+    font-size: 0.78rem; color: var(--size);
+    border: 1px solid var(--size); border-radius: 999px; padding: 1px 10px;
+  }
+  .size-s { --size: var(--s); }
+  .size-m { --size: var(--m); }
+  .size-l { --size: var(--l); }
+
+  /* ===== Riskrutan =====
+     Varm gul/orange ruta så att risker syns utan att skrika. */
+  .risks {
+    background: var(--risk-bg);
+    border: 1px solid var(--risk-line);
+    border-radius: 10px;
+    padding: 16px 24px;
+  }
+  .risks ul { margin: 0; padding: 0; list-style: none; }
+  .risks li { padding: 8px 0; }
+  .risks li + li { border-top: 1px solid var(--risk-line); }
+
+  /* ===== Detaljer =====
+     Hopfällbara sektioner, stängda från början. */
+  details {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 10px;
+  }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 10px; }
+  pre {
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Inköpsförslag</h1>
+<p class="meta">2026-12-01 · kylskåpet · nivå Stor</p>
+<div class="tldr"><strong>TL;DR</strong>Vi verifierar först de oprövade små fixarna. Sedan bygger vi inköpsförslag: en lista "Snart slut", en fråga när en vara tar slut och saldo på Alltid hemma. Räkningen görs per varunamn.</div>
+<h2>Översikt</h2>
+<div class="flow"><svg viewBox="0 0 700 190" role="img" aria-label="Flödesschema"><rect class="box" x="10" y="10" width="190" height="60" rx="8"/><text class="label" x="105" y="36" text-anchor="middle">Varor (items)</text><text class="sub" x="105" y="54" text-anchor="middle">nivå / antal / vikt</text><line class="arrow" x1="200" y1="40" x2="236" y2="40"/><polygon class="head" points="236,35 245,40 236,45"/><rect class="box" x="250" y="10" width="190" height="60" rx="8"/><text class="label" x="345" y="36" text-anchor="middle">Summera per namn</text><text class="sub" x="345" y="54" text-anchor="middle">match.ts</text><line class="arrow" x1="440" y1="40" x2="476" y2="40"/><polygon class="head" points="476,35 485,40 476,45"/><rect class="box" x="490" y="10" width="190" height="60" rx="8"/><text class="label" x="585" y="36" text-anchor="middle">Snart slut-lista</text><text class="sub" x="585" y="54" text-anchor="middle">ShoppingPage</text><line class="arrow" x1="345" y1="70" x2="336" y2="110"/><polygon class="head" points="336,105 345,110 336,115"/><rect class="box" x="250" y="110" width="190" height="60" rx="8"/><text class="label" x="345" y="136" text-anchor="middle">Slut-fråga</text><text class="sub" x="345" y="154" text-anchor="middle">efter avdrag / redigering</text><rect class="box" x="10" y="110" width="190" height="60" rx="8"/><text class="label" x="105" y="136" text-anchor="middle">Alltid hemma</text><text class="sub" x="105" y="154" text-anchor="middle">saldo per grundvara</text><line class="arrow" x1="200" y1="140" x2="236" y2="140"/><polygon class="head" points="236,135 245,140 236,145"/></svg></div>
+<h2>Steg</h2>
+<ol class="steps"><li class="step size-s"><span class="size">🟢 liten</span><h3>Verifiera WIP-commiten (tsc, vitest, build, granska diff)</h3><div class="files"><code>BarcodeScanner.tsx, HomePage.tsx, ItemFormPage.tsx, ShoppingPage.tsx</code> · 🟩 Gemini</div></li><li class="step size-m"><span class="size">🟡 mellan</span><h3>Ren logik lowStockSuggestions och shouldAskRestock (gräns ¼ / 1 st / under 100 g eller ml)</h3><div class="files"><code>shopping/match.ts</code> · 🟨 Copilot</div></li><li class="step size-s"><span class="size">🟢 liten</span><h3>Tester för steget ovan (skrivs av annan än implementeraren)</h3><div class="files"><code>shopping/match.test.ts</code> · 🟩 Gemini</div></li><li class="step size-m"><span class="size">🟡 mellan</span><h3>Lista "Snart slut" bredvid "Slut hemma"</h3><div class="files"><code>ShoppingPage.tsx</code> · 🟨 Copilot</div></li><li class="step size-m"><span class="size">🟡 mellan</span><h3>Fråga vid slut efter receptavdrag och redigering till 0</h3><div class="files"><code>recipes/api.ts, ItemFormPage.tsx, ny dialog</code> · 🟦 Claude</div></li><li class="step size-m"><span class="size">🟡 mellan</span><h3>Alltid hemma: saldo per grundvara och välj från lagret</h3><div class="files"><code>StaplesPage.tsx, inventory/hooks.ts</code> · 🟨 Copilot</div></li><li class="step size-s"><span class="size">🟢 liten</span><h3>Validera, sedan agy-reviewer en gång</h3><div class="files"><code>–</code> · 🟩 Gemini</div></li></ol>
+<h2>Risker &amp; frågor</h2>
+<div class="risks"><ul>
+<li>⚠️ agy-ask fungerar inte: modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.</li>
+<li>⚠️ Viktvaror med okänd mängd i recept sänks inte av apply_usage, så "Snart slut" för vikt blir osäkert.</li>
+<li>⚠️ Varor på 0 tas inte bort automatiskt och ligger kvar som "Slut".</li>
+</ul></div>
+<h2>Detaljer</h2>
+<details><summary>Regler för "Snart slut"</summary><p>Total per namn ≤ ¼ (nivå 1), ≤ 1 st eller under 100 g/ml. Namn som redan står på listan eller i Alltid hemma filtreras bort. Frågan visas bara när varan går till 0 och övrigt saldo med samma namn är lågt. Inga migrationer behövs.</p></details>
+</main>
+</body>
+</html>

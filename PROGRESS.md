@@ -46,11 +46,13 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Inköpslistan: växel direkt/efteråt (sparas i localStorage), bäst före vid inläggning, skanning för avbockning via `match.ts` – `PutAwayPanel.tsx`, `ShoppingPage.tsx`
 - Ingredienser som data (`ingredients_parsed`, migration 0011), Har hemma/Saknas och "Välj från skafferiet" – `src/features/recipes/`
 - Migration 0009 (dessert) och 0012 (array-härdning) körda. Testat: tsc, 103 vitest, build, Deno 14 + 16
+- Inköpsförslag (2026-12-01, ocommittat): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
 
 ## 🔄 Pågår
-- Inget just nu
+- Inget just nu (inköpsförslag byggda, ocommittade, ej provade i webbläsaren)
 
 ## ⏭️ Nästa
+0. Mobiltesta inköpsförslagen (se Klart) och de små fixarna från WIP-commiten, committa sedan
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
 3. Mobiltest av nattens arbete enligt listan överst (receptsidan, butikssök, inköpslistan, import från länk/foto)
@@ -97,6 +99,8 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-11-30 – Kryddor-plats, bäst före manuellt efter skanning, butiksläge med sök och förslag. Ej committat.
 - 2026-11-30 – Näringsvärden och hälsoomdöme vid skanning. Ej committat.
 - 2026-12-01 – Nattkörning: recept, butikssök, inköpslista, ingredienser som data, recipe-import. PR #1 mergad, `recipes` v4 och `recipe-import` v3 deployade.
+
+- 2026-12-01 – Byggde inköpsförslag (Snart slut, fråga vid slut, saldo på Alltid hemma). Känt: namesMatch är asymmetrisk (Tomat/Tomater), gruppering på exakt namn. `agy-ask` research-modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.

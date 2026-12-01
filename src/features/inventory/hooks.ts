@@ -63,10 +63,11 @@ export function useItems(householdId: string | null) {
     }
   }, [householdId]);
 
-  const changeLevel = useCallback(async (id: string, level: Level) => {
-    if (id.startsWith('temp-')) return;
+  // Returnerar den sparade varan (eller null om inget sparades).
+  const changeLevel = useCallback(async (id: string, level: Level): Promise<Item | null> => {
+    if (id.startsWith('temp-')) return null;
     const previous = items.find((item) => item.id === id);
-    if (!previous) return;
+    if (!previous) return null;
     requestVersion.current += 1;
     setLoading(false);
     const version = (changeVersions.current.get(id) ?? 0) + 1;
@@ -78,10 +79,12 @@ export function useItems(householdId: string | null) {
       if (changeVersions.current.get(id) === version) {
         setItems((current) => current.map((item) => item.id === id ? saved : item));
       }
+      return saved;
     } catch (reason) {
-      if (changeVersions.current.get(id) !== version) return;
+      if (changeVersions.current.get(id) !== version) return null;
       setItems((current) => current.map((item) => item.id === id ? previous : item));
       setError(reason instanceof Error ? reason.message : 'Kunde inte ändra nivån.');
+      return null;
     }
   }, [items]);
 

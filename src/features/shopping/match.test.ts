@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Staple } from '../inventory/types';
 import {
+  isGroupLow,
+  isLow,
+  lowStockSuggestions,
   matchPantry,
   matchShoppingItems,
   searchItems,
+  shouldAskRestock,
   suggestRestock,
   type PantryItem,
 } from './match';
@@ -297,5 +301,102 @@ describe('search_terms med null', () => {
     expect(() => matchShoppingItems(
       { name: 'x', searchTerms: [null] as unknown as string[] }, [{ id: '1', name: 'x' }],
     )).not.toThrow();
+  });
+});
+
+describe('isLow', () => {
+  it('markerar nivå 1 som låg men inte nivå 2', () => {
+    expect(isLow(item('Mjölk', { level: 1 }))).toBe(true);
+    expect(isLow(item('Mjölk', { level: 2 }))).toBe(false);
+  });
+
+  it('markerar count 1 som låg men inte count 2', () => {
+    expect(isLow(item('Ägg', { qty_type: 'count', count: 1, level: null }))).toBe(true);
+    expect(isLow(item('Ägg', { qty_type: 'count', count: 2, level: null }))).toBe(false);
+  });
+
+  it('markerar vikt under 100 som låg (99) men inte 100', () => {
+    expect(isLow(item('Ost', { qty_type: 'weight', amount: 99, unit: 'g', level: null }))).toBe(true);
+    expect(isLow(item('Ost', { qty_type: 'weight', amount: 100, unit: 'g', level: null }))).toBe(false);
+  });
+});
+
+describe('lowStockSuggestions', () => {
+  it('ger inte "snart slut" när två nivå-1-varor med samma namn summerar till 2', () => {
+    // Två öppnade förpackningar på nivå 1 motsvarar tillsammans nivå 2.
+    const first = item('Mjölk', { id: 'mjolk-1', level: 1 });
+    const second = item('Mjölk', { id: 'mjolk-2', level: 1 });
+
+    expect(lowStockSuggestions([first, second], [], [])).toEqual([]);
+  });
+
+  it('ger inte "snart slut" när en nivå-1-vara kombineras med en nivå-4-vara', () => {
+    const lowMilk = item('Mjölk', { id: 'mjolk-low', level: 1 });
+    const fullMilk = item('Mjölk', { id: 'mjolk-full', level: 4 });
+
+    expect(lowStockSuggestions([lowMilk, fullMilk], [], [])).toEqual([]);
+  });
+
+  it('filtrerar bort basvaror (staple) och varor som redan finns i shoppingNames', () => {
+    const oil = item('Olivolja', { level: 1 });
+    const oatMilk = item('Havremjölk', { level: 1 });
+    const butter = item('Smör', { level: 1 });
+
+    // Basvara och vara på inköpslistan ska inte föreslås, men övrig låg vara ska vara kvar.
+    expect(
+      lowStockSuggestions([oil, oatMilk, butter], [staple('olivolja')], ['havremjölk']),
+    ).toEqual([butter]);
+  });
+
+  it('räknar inte en ensam slut-vara (nivå 0) som snart slut', () => {
+    // Slut-varor hanteras av suggestRestock, inte lowStockSuggestions.
+    const emptyMilk = item('Mjölk', { level: 0 });
+
+    expect(lowStockSuggestions([emptyMilk], [], [])).toEqual([]);
+  });
+});
+
+describe('shouldAskRestock', () => {
+  it('returnerar true för slut-vara utan andra varor', () => {
+    const emptyMilk = item('Mjölk', { id: 'mjolk-1', level: 0 });
+
+    expect(shouldAskRestock(emptyMilk, [emptyMilk], [], [])).toBe(true);
+  });
+
+  it('returnerar false för slut-vara när en annan vara finns på nivå 4', () => {
+    const emptyMilk = item('Mjölk', { id: 'mjolk-empty', level: 0 });
+    const fullMilk = item('Mjölk', { id: 'mjolk-full', level: 4 });
+
+    expect(shouldAskRestock(emptyMilk, [emptyMilk, fullMilk], [], [])).toBe(false);
+  });
+
+  it('returnerar true för slut-vara när en annan vara bara är på nivå 1', () => {
+    // Kvarvarande lager är lågt (nivå 1), så användaren bör ändå få frågan om påfyllning.
+    const emptyMilk = item('Mjölk', { id: 'mjolk-empty', level: 0 });
+    const lowMilk = item('Mjölk', { id: 'mjolk-low', level: 1 });
+
+    expect(shouldAskRestock(emptyMilk, [emptyMilk, lowMilk], [], [])).toBe(true);
+  });
+
+  it('returnerar false när namnet redan finns på inköpslistan', () => {
+    const emptyMilk = item('Mjölk', { id: 'mjolk-1', level: 0 });
+
+    expect(shouldAskRestock(emptyMilk, [emptyMilk], [], ['mjölk'])).toBe(false);
+  });
+
+  it('returnerar false när den uppdaterade varan fortfarande är tillgänglig', () => {
+    const availableMilk = item('Mjölk', { id: 'mjolk-1', level: 1 });
+
+    expect(shouldAskRestock(availableMilk, [availableMilk], [], [])).toBe(false);
+  });
+});
+
+describe('isGroupLow', () => {
+  it('summerar nivåer inom samma mängdtyp', () => {
+    expect(isGroupLow([item('Mjölk', { level: 1 })])).toBe(true);
+    expect(isGroupLow([item('Mjölk', { level: 1 }), item('Mjölk 2', { level: 1 })])).toBe(false);
+  });
+  it('är inte låg utan tillgängliga varor', () => {
+    expect(isGroupLow([])).toBe(false);
   });
 });

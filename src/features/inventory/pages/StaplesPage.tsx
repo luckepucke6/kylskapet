@@ -1,27 +1,68 @@
 import { useState, type FormEvent } from 'react';
 import { Trash } from '@phosphor-icons/react';
+import { getLevelLabel, type Level } from '../../../lib/levels';
 import { useHousehold } from '../../auth/useHousehold';
 import { addStaple, deleteStaple } from '../api';
+import { isAvailable } from '../availability';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
-import { useStaples } from '../hooks';
+import { useItems, useStaples } from '../hooks';
+import { isGroupLow, namesMatch } from '../../shopping/match';
+import type { Item } from '../types';
+
+function stockSummary(items: Item[], stapleName: string): string {
+  const matchingItems = items.filter((item) => namesMatch(stapleName, item.name) && isAvailable(item));
+  if (!matchingItems.length) return 'Inget i lager';
+
+  // Summera bara samma mängdtyp och, för vikt, samma enhet.
+  const groups = new Map<string, Item[]>();
+  for (const item of matchingItems) {
+    const unit = item.qty_type === 'weight' ? item.unit ?? '' : '';
+    const key = `${item.qty_type}:${unit}`;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+
+  return [...groups.values()].map((group) => {
+    const first = group[0];
+    if (first.qty_type === 'level') {
+      const total = group.reduce((sum, item) => sum + (item.level ?? 0), 0);
+      return `Finns: ${getLevelLabel(Math.min(4, total) as Level)}`;
+    }
+    if (first.qty_type === 'count') {
+      return `${group.reduce((sum, item) => sum + (item.count ?? 0), 0)} st`;
+    }
+    const amount = group.reduce((sum, item) => sum + (item.amount ?? 0), 0);
+    return `${amount} ${first.unit ?? ''}`.trim();
+  }).join(', ');
+}
 
 export function StaplesPage() {
   const { householdId } = useHousehold();
   const { staples, loading, error: loadError, refresh } = useStaples(householdId);
+  const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [addingName, setAddingName] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!householdId || !name.trim()) return;
+  async function add(nameToAdd: string) {
+    if (!householdId || !nameToAdd.trim() || addingName) return;
     setError(null);
+    setAddingName(nameToAdd);
     try {
-      await addStaple(householdId, name.trim());
-      setName('');
+      await addStaple(householdId, nameToAdd.trim());
+      if (nameToAdd === name) setName('');
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte lägga till grundvaran.');
+    } finally {
+      setAddingName(null);
     }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await add(name);
   }
 
   async function remove(id: string, label: string) {
@@ -39,6 +80,7 @@ export function StaplesPage() {
     <InventoryFrame title="Alltid hemma" active="home">
       <p className="text-ink-muted">Grundvaror finns alltid hemma och behöver ingen mängd.</p>
       {loadError && <ErrorMessage>{loadError}</ErrorMessage>}
+      {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <form className="flex gap-2" onSubmit={(event) => void submit(event)}>
         <input
@@ -49,17 +91,48 @@ export function StaplesPage() {
           onChange={(event) => setName(event.target.value)}
           className="min-h-14 min-w-0 flex-1 rounded-lg border border-border bg-surface px-4 text-ink"
         />
-        <button type="submit" aria-label="Lägg till" className="min-h-14 rounded-pill bg-ink px-5 font-bold text-on-ink">
+        <button type="submit" aria-label="Lägg till" disabled={Boolean(addingName)} className="min-h-14 rounded-pill bg-ink px-5 font-bold text-on-ink disabled:opacity-60">
           Lägg till
         </button>
       </form>
+      <section className="flex flex-col gap-2">
+        <h2 className="font-bold">Välj från lagret</h2>
+        {itemsLoading ? (
+          <p className="sk-small">Hämtar varor…</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {items
+              .filter((item) => !staples.some((staple) => namesMatch(item.name, staple.name)))
+              .filter((item, index, candidates) => (
+                !candidates.slice(0, index).some((candidate) => namesMatch(item.name, candidate.name))
+              ))
+              .map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={Boolean(addingName)}
+                  onClick={() => void add(item.name)}
+                  className="rounded-pill border border-border bg-surface px-4 py-2 text-ink disabled:opacity-60"
+                >
+                  {item.name}
+                </button>
+              ))}
+          </div>
+        )}
+      </section>
       {loading ? (
         <p className="sk-small">Hämtar grundvaror…</p>
       ) : staples.length ? (
         <ul className="flex list-none flex-col gap-3 p-0">
           {staples.map((staple) => (
             <li key={staple.id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 shadow-card">
-              <span className="flex-1 font-bold">{staple.name}</span>
+              <div className="flex-1">
+                <span className="font-bold">{staple.name}</span>
+                <div className="sk-small text-ink-muted">{stockSummary(items, staple.name)}</div>
+                {isGroupLow(items.filter((item) => namesMatch(staple.name, item.name))) && (
+                  <span className="sk-small text-status-expired">Snart slut</span>
+                )}
+              </div>
               <button
                 type="button"
                 aria-label={`Ta bort ${staple.name}`}
