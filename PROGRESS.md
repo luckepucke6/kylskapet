@@ -49,9 +49,11 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Inköpsförslag + små fixar (2026-12-01, PR #2 mergad och live på GitHub Pages): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
 
 ## 🔄 Pågår
-- Inget just nu (PR #2 mergad och publicerad; inköpsförslag och små fixar ej provade på mobil)
+- Steg 1–7 (profil, redskap, inställningar, butiksskanner, bäst före-tips, datumväljare, utskrift) byggda och granskade, ocommittade på main. Väntar på Lucas OK för migration 0013, deploy av `recipes` och commit.
+- (tidigare: PR #2 mergad och publicerad; inköpsförslag och små fixar ej provade på mobil)
 
 ## ⏭️ Nästa
+00. Kör migration 0013 → `functions deploy recipes` → merga/pusha (i den ordningen, annars ger recipes 500). Mobiltesta Inställningar, skannern och utskrift.
 0. Mobiltesta inköpsförslagen (se Klart) och de små fixarna från WIP-commiten, committa sedan
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
@@ -102,6 +104,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 
 - 2026-12-01 – PR #2 (små fixar + inköpsförslag) mergad, Pages-publicering lyckades.
 - 2026-12-01 – Byggde inköpsförslag (Snart slut, fråga vid slut, saldo på Alltid hemma). Känt: namesMatch är asymmetrisk (Tomat/Tomater), gruppering på exakt namn. `agy-ask` research-modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.
+- 2026-12-01 – Designsystem v2 (PR #3) mergad. Byggde steg 1–7: household_settings (migration 0013, ej körd), Inställningar, allergi-/kostkontroll i skanner och recept (klient + server), bäst före-tips, datumväljare, utskrift JSON/text. Slutgranskning rättad. Känt: konservativa falska varningar (t.ex. majskorn), hushållsval klient/server kan skilja.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.

@@ -121,6 +121,7 @@ export function HomePage() {
         <span className="flex gap-4">
           <Link className="font-bold text-ink" to="/grundvaror">Alltid hemma</Link>
           <Link className="font-bold text-ink" to="/hushall">Hushåll</Link>
+          <Link className="font-bold text-ink" to="/installningar">Inställningar</Link>
         </span>
         <button type="button" className="text-sm font-bold text-ink-muted" onClick={() => void signOut()}>
           Logga ut
