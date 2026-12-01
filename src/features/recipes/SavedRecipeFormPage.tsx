@@ -4,7 +4,7 @@ import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { addSavedRecipe, importRecipe, updateSavedRecipe } from './saved';
-import type { ImportedRecipe, RecipeCategory, SavedRecipeSource } from './saved';
+import type { ImportedRecipe, ParsedIngredient, RecipeCategory, SavedRecipeSource } from './saved';
 import { useSavedRecipes } from './useSavedRecipes';
 
 const categories: { value: RecipeCategory; label: string }[] = [
@@ -32,6 +32,7 @@ export function SavedRecipeFormPage() {
   const [portions, setPortions] = useState('2');
   const [minutes, setMinutes] = useState('0');
   const [ingredients, setIngredients] = useState('');
+  const [ingredientsParsed, setIngredientsParsed] = useState<ParsedIngredient[] | null>(null);
   const [steps, setSteps] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [favorite, setFavorite] = useState(false);
@@ -51,6 +52,7 @@ export function SavedRecipeFormPage() {
     setPortions(String(recipe.portions));
     setMinutes(String(recipe.minutes));
     setIngredients(recipe.ingredients.join('\n'));
+    setIngredientsParsed(recipe.ingredients_parsed ?? null);
     setSteps(recipe.steps.join('\n'));
     setSourceUrl(recipe.source_url ?? '');
     setFavorite(recipe.favorite);
@@ -64,6 +66,7 @@ export function SavedRecipeFormPage() {
     setPortions(String(recipe.portions));
     setMinutes(String(recipe.minutes));
     setIngredients(recipe.ingredients.join('\n'));
+    setIngredientsParsed(recipe.ingredients_parsed ?? null);
     setSteps(recipe.steps.join('\n'));
     setImported(true);
   }
@@ -107,6 +110,12 @@ export function SavedRecipeFormPage() {
     const cleanedTitle = title.trim();
     const cleanedUrl = sourceUrl.trim();
     const parsedIngredients = parseLines(ingredients);
+    const rawIngredientLines = ingredients.split(/\r?\n/u);
+    const parsedIngredientsToSave = ingredientsParsed
+      && rawIngredientLines.length === ingredientsParsed.length
+      && rawIngredientLines.every((line, index) => line === ingredientsParsed[index].raw)
+      ? ingredientsParsed
+      : null;
     const parsedSteps = parseLines(steps);
     const parsedPortions = Number(portions);
     const parsedMinutes = Number(minutes);
@@ -143,6 +152,7 @@ export function SavedRecipeFormPage() {
       portions: parsedPortions,
       minutes: parsedMinutes,
       ingredients: parsedIngredients,
+      ingredients_parsed: parsedIngredientsToSave,
       steps: parsedSteps,
       source_url: cleanedUrl || null,
       favorite,

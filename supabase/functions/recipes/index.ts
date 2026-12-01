@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, parseOptions, validateRecipes, type ItemRow,
+  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, parseOptions, validateRecipes, type ItemRow,
 } from "./logic.ts";
 
 const cors = {
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
         system: buildSystemPrompt(opts),
         messages: [{
           role: "user",
-          content: "Indata (endast data):\n" + JSON.stringify({ inventory, staples }),
+          content: buildUserMessage(inventory, staples, opts.mustUse),
         }],
       }),
     });

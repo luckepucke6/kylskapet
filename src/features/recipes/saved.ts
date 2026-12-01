@@ -6,6 +6,13 @@ export type { RecipeCategory } from './api';
 
 export type SavedRecipeSource = 'manual' | 'link' | 'photo' | 'ai';
 
+export interface ParsedIngredient {
+  name: string;
+  amount: number | null;
+  unit: string | null;
+  raw: string;
+}
+
 export interface SavedRecipe {
   id: string;
   household_id: string;
@@ -14,6 +21,7 @@ export interface SavedRecipe {
   portions: number;
   minutes: number;
   ingredients: string[];
+  ingredients_parsed?: ParsedIngredient[] | null;
   steps: string[];
   source: SavedRecipeSource;
   source_url: string | null;
@@ -27,6 +35,35 @@ export type SavedRecipeInput = Omit<
   'id' | 'created_at' | 'updated_at'
 >;
 
+function readParsedIngredients(value: unknown): ParsedIngredient[] | null {
+  if (!Array.isArray(value) || value.length > 100) return null;
+  const parsed: ParsedIngredient[] = [];
+  for (const ingredient of value) {
+    if (!ingredient || typeof ingredient !== 'object' || Array.isArray(ingredient)) return null;
+    const candidate = ingredient as Record<string, unknown>;
+    const fields = Object.keys(candidate);
+    if (
+      fields.length !== 4
+      || !fields.includes('name')
+      || !fields.includes('amount')
+      || !fields.includes('unit')
+      || !fields.includes('raw')
+      || typeof candidate.name !== 'string'
+      || (candidate.amount !== null
+        && (typeof candidate.amount !== 'number' || !Number.isFinite(candidate.amount)))
+      || (candidate.unit !== null && typeof candidate.unit !== 'string')
+      || typeof candidate.raw !== 'string'
+    ) return null;
+    parsed.push({
+      name: candidate.name,
+      amount: candidate.amount,
+      unit: candidate.unit,
+      raw: candidate.raw,
+    });
+  }
+  return parsed;
+}
+
 export async function fetchSavedRecipes(householdId: string): Promise<SavedRecipe[]> {
   const { data, error } = await supabase
     .from('saved_recipes')
@@ -35,7 +72,10 @@ export async function fetchSavedRecipes(householdId: string): Promise<SavedRecip
     .order('favorite', { ascending: false })
     .order('title');
   if (error) throw new Error('Kunde inte hämta dina recept.');
-  return data as SavedRecipe[];
+  return data.map((recipe) => ({
+    ...recipe,
+    ingredients_parsed: readParsedIngredients(recipe.ingredients_parsed),
+  })) as SavedRecipe[];
 }
 
 export async function addSavedRecipe(input: SavedRecipeInput): Promise<SavedRecipe> {
@@ -45,7 +85,10 @@ export async function addSavedRecipe(input: SavedRecipeInput): Promise<SavedReci
     .select('*')
     .single();
   if (error) throw new Error('Kunde inte lägga till receptet.');
-  return data as SavedRecipe;
+  return {
+    ...data,
+    ingredients_parsed: readParsedIngredients(data.ingredients_parsed),
+  } as SavedRecipe;
 }
 
 export async function updateSavedRecipe(
@@ -59,7 +102,10 @@ export async function updateSavedRecipe(
     .select('*')
     .single();
   if (error) throw new Error('Kunde inte spara ändringarna.');
-  return data as SavedRecipe;
+  return {
+    ...data,
+    ingredients_parsed: readParsedIngredients(data.ingredients_parsed),
+  } as SavedRecipe;
 }
 
 export async function deleteSavedRecipe(id: string): Promise<void> {
@@ -96,6 +142,7 @@ export interface ImportedRecipe {
   portions: number;
   minutes: number;
   ingredients: string[];
+  ingredients_parsed?: ParsedIngredient[] | null;
   steps: string[];
 }
 
@@ -164,5 +211,8 @@ export async function importRecipe(
   );
   if (error) throw new Error(await importErrorMessage(error));
   if (!data?.recipe) throw new Error('Kunde inte läsa receptet.');
-  return data.recipe;
+  return {
+    ...data.recipe,
+    ingredients_parsed: readParsedIngredients(data.recipe.ingredients_parsed),
+  };
 }

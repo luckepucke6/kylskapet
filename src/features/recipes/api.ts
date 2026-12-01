@@ -15,6 +15,7 @@ export interface RecipeOptions {
   maxMissing: number;
   count: number;
   healthLevel: HealthLevel;
+  mustUse?: string[];
 }
 
 function functionErrorStatus(error: unknown): number | undefined {
@@ -35,6 +36,7 @@ export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
       max_missing: options.maxMissing,
       count: options.count,
       health_level: options.healthLevel,
+      ...(options.mustUse?.length ? { must_use: options.mustUse.slice(0, 20) } : {}),
     },
   });
   if (error) {
