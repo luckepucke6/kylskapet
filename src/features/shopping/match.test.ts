@@ -289,3 +289,13 @@ describe('matchShoppingItems', () => {
     ).toEqual([]);
   });
 });
+
+describe('search_terms med null', () => {
+  it('kraschar inte på ARRAY[NULL] eller icke-strängar', () => {
+    const bad = item('Mjölk', { search_terms: [null, 5, 'mjölk'] as unknown as string[] });
+    expect(() => matchPantry('Havregryn', [bad], [])).not.toThrow();
+    expect(() => matchShoppingItems(
+      { name: 'x', searchTerms: [null] as unknown as string[] }, [{ id: '1', name: 'x' }],
+    )).not.toThrow();
+  });
+});

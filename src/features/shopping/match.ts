@@ -11,6 +11,11 @@ export type PantryItem = Item & {
   search_terms?: string[] | null;
 };
 
+// Behåller bara strängar (databasen kan ge ARRAY[NULL] eller annat skräp)
+export function onlyStrings(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
+
 function words(name: string): string[] {
   const normalized = name.toLocaleLowerCase('sv')
     .normalize('NFD')
@@ -26,7 +31,7 @@ export function matchShoppingItems(
   scanned: { name: string; searchTerms?: string[] },
   shoppingNames: { id: string; name: string }[],
 ): { id: string; name: string }[] {
-  const scannedWords = [scanned.name, ...(scanned.searchTerms ?? [])].flatMap(words);
+  const scannedWords = [scanned.name, ...onlyStrings(scanned.searchTerms)].flatMap(words);
   if (!scannedWords.length) return [];
 
   return shoppingNames.filter(({ name }) => {
@@ -76,7 +81,7 @@ function itemMatchScore(shoppingName: string, item: PantryItem): { rank: number;
   const nameScore = matchScore(shoppingName, item.name);
   if (nameScore) return nameScore;
 
-  const terms = item.searchTerms ?? item.search_terms ?? [];
+  const terms = onlyStrings(item.searchTerms ?? item.search_terms);
   const termScores = terms
     .map((term) => matchScore(shoppingName, term))
     .filter((score): score is { rank: number; length: number } => score !== null);

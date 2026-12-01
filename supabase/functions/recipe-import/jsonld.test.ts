@@ -1,6 +1,6 @@
 import { assertEquals, assertExists } from "jsr:@std/assert@1";
 import {
-  CATEGORIES, importFromHtmlWithoutAi, parseIngredient, validateImported,
+  CATEGORIES, findJsonLdRecipe, htmlToText, importFromHtmlWithoutAi, parseIngredient, recipeFromJsonLd, validateImported,
 } from "./logic.ts";
 
 const page = (ld: unknown) =>
@@ -53,4 +53,21 @@ Deno.test("gammalt svarsformat validerar och dessert accepteras", () => {
   assertExists(validateImported({ ...old, ingredients_parsed: "skräp" }));
   assertEquals(validateImported({ ...old, category: "dessert" })?.category, "dessert");
   assertEquals(CATEGORIES.includes("dessert"), true);
+});
+
+Deno.test("många oavslutade script-taggar ger snabbt svar", () => {
+  const html = "<script>".repeat(100_000) + "<<<<".repeat(50_000);
+  const t0 = performance.now();
+  assertEquals(importFromHtmlWithoutAi(html), null);
+  assertEquals(typeof htmlToText(html), "string");
+  assertEquals(findJsonLdRecipe("<script type='application/ld+json'>".repeat(50_000)), null);
+  if (performance.now() - t0 > 2000) throw new Error("för långsamt");
+});
+
+Deno.test("djupt nästlade recipeInstructions ger null utan krasch", () => {
+  let deep: unknown = "steg";
+  for (let i = 0; i < 5000; i++) deep = { itemListElement: [deep] };
+  const ld = { "@type": "Recipe", name: "X", recipeIngredient: ["1 dl mjölk"], recipeInstructions: deep };
+  assertEquals(recipeFromJsonLd(ld), null);
+  assertEquals(importFromHtmlWithoutAi(page({ ...ld, recipeYield: { a: 1 }, keywords: [null, {}] })), null);
 });

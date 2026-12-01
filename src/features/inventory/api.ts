@@ -5,6 +5,12 @@ export type ItemWithSearchTerms = Item & { search_terms?: string[] | null };
 type ItemInputWithSearchTerms = ItemInput & { search_terms?: string[] | null };
 type ItemUpdateWithSearchTerms = ItemUpdate & { search_terms?: string[] | null };
 
+// Rensar search_terms till bara strängar vid läsning
+function cleanTerms<T extends { search_terms?: unknown }>(row: T): T {
+  if (!Array.isArray(row.search_terms)) return row;
+  return { ...row, search_terms: row.search_terms.filter((x): x is string => typeof x === 'string') };
+}
+
 const defaultPlaces = [
   { name: 'Kyl', kind: 'fridge', sort_order: 0 },
   { name: 'Frys', kind: 'freezer', sort_order: 1 },
@@ -48,7 +54,7 @@ export async function fetchItems(householdId: string): Promise<ItemWithSearchTer
     .eq('household_id', householdId)
     .order('name');
   if (error) throw new Error('Kunde inte hämta varorna.');
-  return data as ItemWithSearchTerms[];
+  return (data as ItemWithSearchTerms[]).map(cleanTerms);
 }
 
 export async function fetchStaples(householdId: string): Promise<Staple[]> {
@@ -64,7 +70,7 @@ export async function fetchStaples(householdId: string): Promise<Staple[]> {
 export async function addItem(input: ItemInputWithSearchTerms): Promise<ItemWithSearchTerms> {
   const { data, error } = await supabase.from('items').insert(input).select('*').single();
   if (error) throw new Error('Kunde inte lägga till varan.');
-  return data as ItemWithSearchTerms;
+  return cleanTerms(data as ItemWithSearchTerms);
 }
 
 export async function updateItem(id: string, input: ItemUpdateWithSearchTerms): Promise<ItemWithSearchTerms> {
@@ -75,7 +81,7 @@ export async function updateItem(id: string, input: ItemUpdateWithSearchTerms): 
     .select('*')
     .single();
   if (error) throw new Error('Kunde inte spara ändringarna.');
-  return data as ItemWithSearchTerms;
+  return cleanTerms(data as ItemWithSearchTerms);
 }
 
 export async function deleteItem(id: string): Promise<void> {

@@ -68,32 +68,78 @@ export function parseSafeUrl(raw: string): URL | null {
 
 // --- Textutdrag ur HTML ---
 
-export function findJsonLdRecipe(html: string): unknown | null {
-  const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
-  let m: RegExpExecArray | null;
+const MAX_HTML_CHARS = 1_500_000; // samma tak som fetchHtml
+const MAX_LD_BLOCKS = 20; // högst så många JSON-LD-block provas
+const MAX_LD_BLOCK_CHARS = 300_000; // större block hoppas över
+const MAX_SCRIPT_SCAN = 500; // högst så många script-taggar skannas
+
+// Gemener som behåller strängens längd (toLowerCase kan ändra längden för vissa tecken)
+const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+
+export function findJsonLdRecipe(htmlIn: string): unknown | null {
+  const html = htmlIn.slice(0, MAX_HTML_CHARS);
+  const lower = asciiLower(html);
   const isRecipe = (n: any): boolean => {
     const t = n?.["@type"];
     return t === "Recipe" || (Array.isArray(t) && t.includes("Recipe"));
   };
-  const search = (n: any): unknown | null => {
-    if (!n || typeof n !== "object") return null;
-    if (Array.isArray(n)) { for (const x of n) { const r = search(x); if (r) return r; } return null; }
+  const search = (n: any, depth = 0): unknown | null => {
+    if (!n || typeof n !== "object" || depth > 5) return null;
+    if (Array.isArray(n)) { for (const x of n.slice(0, 100)) { const r = search(x, depth + 1); if (r) return r; } return null; }
     if (isRecipe(n)) return n;
-    return search(n["@graph"]);
+    return search(n["@graph"], depth + 1);
   };
-  while ((m = re.exec(html))) {
+  // Linjär skanning med indexOf: varje sökning går bara framåt
+  let pos = 0, scripts = 0, blocks = 0;
+  while (scripts < MAX_SCRIPT_SCAN && blocks < MAX_LD_BLOCKS) {
+    const open = lower.indexOf("<script", pos);
+    if (open < 0) break;
+    scripts++;
+    const tagEnd = lower.indexOf(">", open);
+    if (tagEnd < 0) break;
+    pos = tagEnd + 1;
+    // Öppningstaggen ska vara kort och vara av typen ld+json
+    if (tagEnd - open > 1000 || !/type=["']application\/ld\+json["']/.test(lower.slice(open, tagEnd))) continue;
+    const close = lower.indexOf("</script", pos);
+    if (close < 0) break; // inget avslut: inga fler block går att läsa
+    blocks++;
+    const start = pos;
+    pos = close + 1;
+    if (close - start > MAX_LD_BLOCK_CHARS) continue;
     try {
-      const r = search(JSON.parse(m[1]));
+      const r = search(JSON.parse(html.slice(start, close)));
       if (r) return r;
     } catch { /* hoppa över trasig JSON */ }
   }
   return null;
 }
 
-export function htmlToText(html: string, max = 20000): string {
-  return html
-    .replace(/<(script|style|noscript|svg|nav|footer|header)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
+const STRIP_TAGS = ["script", "style", "noscript", "svg", "nav", "footer", "header"];
+
+// Tar bort script/style m.fl. inklusive innehåll. Linjär: ingen bakåtreferens, sökningar går bara framåt.
+function stripBlocks(html: string): string {
+  const lower = asciiLower(html);
+  const openRe = /<(script|style|noscript|svg|nav|footer|header)\b/g;
+  const noClose = new Set<string>(); // taggar som saknar avslut längre fram
+  let out = "", pos = 0;
+  let m: RegExpExecArray | null;
+  while ((m = openRe.exec(lower))) {
+    const tag = m[1];
+    if (m.index < pos) continue;
+    if (noClose.has(tag)) continue;
+    const close = lower.indexOf("</" + tag, m.index + m[0].length);
+    if (close < 0) { noClose.add(tag); continue; }
+    const end = lower.indexOf(">", close);
+    out += html.slice(pos, m.index) + " ";
+    pos = end < 0 ? html.length : end + 1;
+    openRe.lastIndex = pos;
+  }
+  return out + html.slice(pos);
+}
+
+export function htmlToText(htmlIn: string, max = 20000): string {
+  return stripBlocks(htmlIn.slice(0, 400_000))
+    .replace(/<[^<>]{1,2000}>/g, " ") // begränsad längd så att oavslutade "<" inte ger kvadratisk tid
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
     .replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/\s+/g, " ").trim().slice(0, max);
@@ -178,19 +224,20 @@ export function parseIngredient(rawIn: string): ParsedIngredient {
 
 const asArray = (v: unknown): unknown[] => v == null ? [] : Array.isArray(v) ? v : [v];
 const clean = (v: unknown): string =>
-  typeof v === "string" ? htmlToText(v, 1500) : "";
+  typeof v === "string" ? htmlToText(v.slice(0, 10_000), 1500) : "";
 
 // Plattar ut recipeInstructions (sträng, HowToStep, HowToSection, listor) till steg
-function collectSteps(v: unknown, out: string[] = []): string[] {
+function collectSteps(v: unknown, out: string[] = [], depth = 0): string[] {
+  if (depth > 5 || out.length >= 100) return out; // maxdjup och maxantal
   if (typeof v === "string") {
     // En enda sträng med radbrytningar delas i flera steg
-    for (const line of v.split(/\r?\n+/)) { const c = clean(line); if (c) out.push(c); }
+    for (const line of v.slice(0, 50_000).split(/\r?\n+/).slice(0, 100)) { const c = clean(line); if (c) out.push(c); }
   } else if (Array.isArray(v)) {
-    for (const x of v) collectSteps(x, out);
+    for (const x of v.slice(0, 100)) collectSteps(x, out, depth + 1);
   } else if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    if (o.itemListElement) collectSteps(o.itemListElement, out);
-    else collectSteps(o.text ?? o.name, out);
+    if (o.itemListElement) collectSteps(o.itemListElement, out, depth + 1);
+    else collectSteps(o.text ?? o.name, out, depth + 1);
   }
   return out;
 }
@@ -205,13 +252,14 @@ export function parseDuration(v: unknown): number {
 
 function parsePortions(v: unknown): number {
   const first = asArray(v)[0];
+  if (typeof first !== "number" && typeof first !== "string") return 2;
   const n = typeof first === "number" ? first : parseFloat(String(first ?? "").match(/\d+/)?.[0] ?? "");
   return Number.isFinite(n) && n >= 1 && n <= 50 ? Math.round(n) : 2;
 }
 
 // Mappar recipeCategory/keywords till våra kategorier, default dinner
 export function mapCategory(ld: Record<string, unknown>): (typeof CATEGORIES)[number] {
-  const text = [...asArray(ld.recipeCategory), ...asArray(ld.keywords)].join(" ").toLowerCase();
+  const text = [...asArray(ld.recipeCategory), ...asArray(ld.keywords)].filter((x) => typeof x === "string").slice(0, 100).join(" ").toLowerCase();
   if (/dessert|efterr|sweet|kak|bak|cake|cookie|pudding|glass/.test(text)) return "dessert";
   if (/breakfast|frukost|brunch/.test(text)) return "breakfast";
   if (/lunchbox|matlåda/.test(text)) return "lunchbox";
@@ -224,7 +272,7 @@ export function mapCategory(ld: Record<string, unknown>): (typeof CATEGORIES)[nu
 export function recipeFromJsonLd(ld: unknown): Imported | null {
   if (!ld || typeof ld !== "object") return null;
   const o = ld as Record<string, unknown>;
-  const ingredients = asArray(o.recipeIngredient ?? o.ingredients).map(clean).filter(Boolean).slice(0, 60);
+  const ingredients = asArray(o.recipeIngredient ?? o.ingredients).slice(0, 100).filter((x) => typeof x === "string").map(clean).filter(Boolean).slice(0, 60);
   const steps = collectSteps(o.recipeInstructions).slice(0, 40);
   const title = clean(o.name).slice(0, 200);
   if (!title || ingredients.length === 0 || steps.length === 0) return null;
@@ -243,5 +291,9 @@ export function recipeFromJsonLd(ld: unknown): Imported | null {
 
 // Försöker bygga receptet från HTML utan AI. Null betyder: använd AI-flödet.
 export function importFromHtmlWithoutAi(html: string): Imported | null {
-  return recipeFromJsonLd(findJsonLdRecipe(html));
+  try {
+    return recipeFromJsonLd(findJsonLdRecipe(html));
+  } catch {
+    return null; // vid fel tar AI-reserven över
+  }
 }

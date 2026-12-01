@@ -53,6 +53,9 @@ function readParsedIngredients(value: unknown): ParsedIngredient[] | null {
         && (typeof candidate.amount !== 'number' || !Number.isFinite(candidate.amount)))
       || (candidate.unit !== null && typeof candidate.unit !== 'string')
       || typeof candidate.raw !== 'string'
+      || candidate.name.length > 120
+      || (typeof candidate.unit === 'string' && candidate.unit.length > 30)
+      || candidate.raw.length > 300
     ) return null;
     parsed.push({
       name: candidate.name,
