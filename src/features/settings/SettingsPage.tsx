@@ -157,7 +157,7 @@ export function SettingsPage() {
   }
 
   return (
-    <InventoryFrame back title="Inställningar" active="settings">
+    <InventoryFrame back title="Inställningar" active="home">
       <BackButton />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
