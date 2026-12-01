@@ -1,14 +1,10 @@
 # LevelIndicator
 
-Visar hur mycket som finns kvar av en vara på skalan Full, ¾, ½, ¼, Slut – tre varianter finns att välja mellan.
+Visar och väljer hur mycket som finns kvar av en vara: Full, ¾, ½, ¼ eller Slut.
 
-**Status:** Inte vald än. Lucas väljer en av A, B eller C; de andra tas bort.
+**Vald variant:** fyra segment (B). Färgstyrka på ikonen används som extra signal.
 
-- **A · Stapel** – liten liggande stapel i `ink` på spår i `surface-muted`. Lättläst i listor, men kräver ett eget reglage för att ändras.
-- **B · Fyra segment** – fyra små staplar, fyllda i `ink`. Samma element går att trycka på för att ändra nivå direkt i listan. Stor variant (`sk-seg--large`) för butiksläget och bekräfta-skärmen.
-- **C · Bara färgstyrka** – ingen extra symbol; kategoriikonens cirkel bleknar via `level-*`-tokens. Lugnast, men svårast att läsa exakt.
-
-Regler:
-- Skriv alltid ut nivån i text någonstans i närheten ("½ kvar") – färg eller form ensam räcker inte.
-- Vid Slut: ikoncirkeln blir `cat-other` med `level-out`, och varunamnet går i `ink-muted` med genomstrykning.
-- Konsumenten ger: nivå 0–4 och en callback när nivån ändras.
+- **I varuraden:** små segment (7×18 px, `ink` fyllda, `surface-muted` tomma) till höger, med nivån i text i metadataraden ("½ kvar").
+- **Nivåväljare** (`sk-level`) i formulär och på bekräfta-skärmen: fem knappar med en liten stapel som visar mängden; vald knapp blir svart.
+- Vid Slut: ikonen blir grå (`sk-icon--out`) och raden visar en "Till listan"-knapp i stället.
+- Skriv alltid ut nivån i text också – form ensam räcker inte.

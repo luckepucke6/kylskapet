@@ -1,14 +1,4 @@
-import {
-  Bread,
-  Carrot,
-  Cheese,
-  Coffee,
-  DotsThreeCircle,
-  Fish,
-  Grains,
-  Pepper,
-  Snowflake,
-} from '@phosphor-icons/react';
+import { Icon, iconFor } from '../../icons';
 import type { CSSProperties } from 'react';
 import type { Level } from '../../lib/levels';
 import { getLevelOpacityToken } from '../../lib/levels';
@@ -28,33 +18,35 @@ export interface CategoryIconProps {
   category: FoodCategory | string;
   level?: Level;
   small?: boolean;
+  /** Varunamn – ger en egen ikon (ägg, mjölk …) före kategorins ikon. */
+  name?: string;
   imageUrl?: string;
   className?: string;
 }
 
-const categories: Record<string, { icon: typeof Cheese; color: string }> = {
-  mejeri: { icon: Cheese, color: 'var(--color-cat-dairy)' },
-  'kött & fisk': { icon: Fish, color: 'var(--color-cat-meat)' },
-  'frukt & grönt': { icon: Carrot, color: 'var(--color-cat-produce)' },
-  torrvaror: { icon: Grains, color: 'var(--color-cat-dry)' },
-  'kryddor & såser': { icon: Pepper, color: 'var(--color-cat-spice)' },
-  fryst: { icon: Snowflake, color: 'var(--color-cat-frozen)' },
-  'bröd & bakat': { icon: Bread, color: 'var(--color-cat-bread)' },
-  dryck: { icon: Coffee, color: 'var(--color-cat-drink)' },
-  övrigt: { icon: DotsThreeCircle, color: 'var(--color-cat-other)' },
+const categoryColors: Record<string, string> = {
+  mejeri: 'var(--color-cat-dairy)',
+  'kött & fisk': 'var(--color-cat-meat)',
+  'frukt & grönt': 'var(--color-cat-produce)',
+  torrvaror: 'var(--color-cat-dry)',
+  'kryddor & såser': 'var(--color-cat-spice)',
+  fryst: 'var(--color-cat-frozen)',
+  'bröd & bakat': 'var(--color-cat-bread)',
+  dryck: 'var(--color-cat-drink)',
+  övrigt: 'var(--color-cat-other)',
 };
 
 export function CategoryIcon({
   category,
+  name,
   level = 4,
   small = false,
   imageUrl,
   className = '',
 }: CategoryIconProps) {
-  const selected = categories[category.toLocaleLowerCase('sv')] ?? categories.övrigt;
-  const Icon = selected.icon;
+  const color = categoryColors[category.toLocaleLowerCase('sv')] ?? categoryColors.övrigt;
   const style = {
-    '--cat': level === 0 ? 'var(--color-cat-other)' : selected.color,
+    '--cat': level === 0 ? 'var(--color-cat-other)' : color,
     '--lvl': getLevelOpacityToken(level),
   } as CSSProperties;
 
@@ -64,7 +56,7 @@ export function CategoryIcon({
       style={style}
       aria-hidden="true"
     >
-      {imageUrl ? <img src={imageUrl} alt="" /> : <Icon weight="bold" />}
+      {imageUrl ? <img src={imageUrl} alt="" /> : <Icon name={iconFor(name, category)} size={small ? 20 : 24} />}
     </span>
   );
 }

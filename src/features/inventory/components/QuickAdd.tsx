@@ -1,4 +1,4 @@
-import { PlusCircle } from '@phosphor-icons/react';
+import { Icon } from '../../../icons';
 import { useState } from 'react';
 import { Button } from '../../../components/Button';
 
@@ -29,7 +29,7 @@ export function QuickAdd({ onAdd }: { onAdd: (text: string) => Promise<void> }) 
           void submit(text);
         }}
       >
-        <PlusCircle weight="bold" aria-hidden="true" />
+        <Icon name="plus" />
         <input
           aria-label="Lägg till varor"
           placeholder="Lägg till… t.ex. mjölk, 6 ägg, pasta"
@@ -38,7 +38,7 @@ export function QuickAdd({ onAdd }: { onAdd: (text: string) => Promise<void> }) 
           disabled={adding}
         />
         <Button type="submit" variant="icon" className="sk-btn--soft" aria-label="Lägg till varor" disabled={adding}>
-          <PlusCircle weight="bold" aria-hidden="true" />
+          <Icon name="plus" />
         </Button>
       </form>
     </div>

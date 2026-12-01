@@ -1,23 +1,10 @@
-<!-- @dsCard group="Startsida" height=380 subtitle="Varor som går ut inom 3 dagar" -->
-<div class="sk-stage">
-  <style>
-    .es { width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
-    .es__head { display: flex; align-items: center; justify-content: space-between; }
-    .es__count { min-width: 28px; height: 28px; padding: 0 8px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); display: inline-grid; place-items: center; font-size: 14px; font-weight: 800; }
-    .es__row { display: flex; align-items: center; gap: 12px; }
-    .es__row p { flex: 1; margin: 0; font-size: 16px; font-weight: 700; }
-    .es__list { display: flex; flex-direction: column; gap: 10px; }
-  </style>
-  <div class="sk-card es">
-    <div class="es__head">
-      <div style="display:flex;align-items:center;gap:10px"><h2 class="sk-title-2">Ät snart</h2><span class="es__count">3</span></div>
-      <a class="sk-small" style="text-decoration:none;color:var(--ink)">Visa alla</a>
-    </div>
-    <div class="es__list">
-      <div class="es__row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-meat)"><i class="ph-bold ph-fish"></i></span><p>Laxfilé</p><span class="sk-pill sk-pill--soon">Imorgon</span></div>
-      <div class="es__row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="ph-bold ph-cheese"></i></span><p>Crème fraiche</p><span class="sk-pill sk-pill--soon">Om 2 dagar</span></div>
-      <div class="es__row"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-produce)"><i class="ph-bold ph-leaf"></i></span><p>Spenat</p><span class="sk-pill sk-pill--soon">Om 3 dagar</span></div>
-    </div>
-    <button class="sk-btn sk-btn--primary" style="width:100%"><i class="ph-bold ph-cooking-pot"></i>Recept med dessa</button>
+<!-- @dsCard group="Startsida" height=320 subtitle="Varor som går ut inom 3 dagar" -->
+<div class="sk-stage" style="max-width:420px">
+  <div class="sk-card" style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+    <div class="sk-section" style="margin:0"><div style="display:flex;align-items:center;gap:10px"><h2 class="sk-title-2">Ät snart</h2><span class="sk-pill" style="background:var(--ink);color:var(--on-ink)">2</span></div><a class="sk-small" style="color:var(--ink);text-decoration:none">Visa alla</a></div>
+    <div style="display:flex;align-items:center;gap:12px"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-meat)"><i class="sk-i" data-icon="meat"></i></span><p class="sk-title-3" style="flex:1">Kycklingfilé</p><span class="sk-pill sk-pill--expired"><i class="sk-i" data-icon="warning"></i>Idag</span></div>
+    <div style="display:flex;align-items:center;gap:12px"><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="milk"></i></span><p class="sk-title-3" style="flex:1">Mjölk</p><span class="sk-pill sk-pill--soon"><i class="sk-i" data-icon="clock"></i>Imorgon</span></div>
+    <button class="sk-btn sk-btn--soft sk-btn--block"><i class="sk-i" data-icon="pot"></i>Laga något med dessa</button>
   </div>
+  <script>window.Skafferi && Skafferi.mount();</script>
 </div>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Copy, UserPlus } from '@phosphor-icons/react';
+import { Icon } from '../../../icons';
 import { Button } from '../../../components/Button';
 import { supabase } from '../../../lib/supabase';
 import { useHousehold } from '../../auth/useHousehold';
@@ -68,13 +68,13 @@ export function HouseholdPage() {
           <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
             <strong className="text-2xl tracking-widest" aria-label="Inbjudningskod">{invite}</strong>
             <button type="button" onClick={() => void copy()} className="grid h-11 w-11 place-items-center rounded-pill bg-surface" aria-label="Kopiera kod">
-              <Copy weight="bold" aria-hidden="true" />
+              <Icon name="other" />
             </button>
           </div>
         )}
         {copied && <p role="status" className="sk-pill sk-pill--ok self-start">Kopierad</p>}
         <Button variant="soft" onClick={() => void createInvite()} disabled={creating || !householdId}>
-          <UserPlus weight="bold" aria-hidden="true" />
+          <Icon name="plus" />
           {creating ? 'Skapar…' : 'Skapa kod'}
         </Button>
       </section>

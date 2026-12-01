@@ -1,9 +1,8 @@
 # BottomNav
 
-Den flytande svarta menyn längst ner, med fyra flikar och en stor plusknapp i mitten.
+Den flytande svarta menyn längst ner: Hem, Lager, plusknapp, Lista, Recept.
 
-- Bakgrund `ink`, `radius-xl`, 68 px hög, `shadow-nav`. Svävar `space-4` ovanför skärmens nederkant med `space-4` sidomarginal.
-- Flikar: Hem, Lager, Lista, Recept. Aktiv flik i `on-ink` med fylld ikon (`ph-fill`), övriga i `on-ink-muted` med `ph-bold`.
-- Plusknappen: 60 px cirkel i `place-pantry`, ikon i `ink`, kant i `bg` så den ser utskuren ut. Öppnar snabbinmatningen (QuickAdd) som ett ark nerifrån.
-- Recept-fliken hör till version 2; i version 1 kan den ersättas av Butik (`ph-storefront`) eller döljas.
-- På dator (bredd över 900 px) blir menyn en vänsterspalt med samma ikoner och ordning.
+- `ink`-bakgrund, `radius-xl`, 70 px, `shadow-nav`, 14 px från skärmkanterna.
+- Egna ikoner 25 px. Aktiv flik i `on-ink`, övriga `on-ink-muted`.
+- Plusknappen: 62 px i `il-yellow` med `bg`-kant så den ser utskuren ut; öppnar "Ny vara".
+- På dator (över 900 px bred) blir menyn en vänsterspalt med samma ordning.

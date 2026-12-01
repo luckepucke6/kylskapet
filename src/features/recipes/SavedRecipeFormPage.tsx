@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/Button';
+import { Chips } from '../../components/Choice';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { addSavedRecipe, importRecipe, updateSavedRecipe } from './saved';
@@ -237,16 +238,10 @@ export function SavedRecipeFormPage() {
             className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
-        <label className="flex flex-col gap-2 font-bold">
-          Kategori
-          <select
-            value={category}
-            onChange={(event) => setCategory(event.target.value as RecipeCategory)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
-          >
-            {categories.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
+        <div>
+          <span className="sk-field-label">Kategori</span>
+          <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
+        </div>
         <label className="flex flex-col gap-2 font-bold">
           Portioner
           <input

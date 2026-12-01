@@ -33,7 +33,7 @@ export function EatSoonCard({ items, onShowAll }: EatSoonCardProps) {
         <div className="sk-eat-soon__list">
           {visibleItems.map((item, index) => (
             <div className="sk-eat-soon__row" key={`${item.namn}-${index}`}>
-              <CategoryIcon category={item.kategori} small />
+              <CategoryIcon category={item.kategori} name={item.namn} small />
               <p>{item.namn}</p>
               <DateStatusPill date={item.utgångsdatum} />
             </div>

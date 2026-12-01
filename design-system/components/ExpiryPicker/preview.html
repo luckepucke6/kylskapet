@@ -1,0 +1,17 @@
+<!-- @dsCard group="Val" height=230 subtitle="Bäst före med AI-förslag" -->
+<div class="sk-stage" style="display:block;max-width:420px">
+  <p class="sk-field-label">Bäst före <span class="sk-pill sk-pill--ai"><i class="sk-i" data-icon="sparkle"></i>Förslag: om 7 dagar</span></p>
+  <div class="sk-chips" data-single>
+    <button class="sk-chip sk-chip--plain">Idag</button>
+    <button class="sk-chip sk-chip--plain">Imorgon</button>
+    <button class="sk-chip sk-chip--plain">3 dagar</button>
+    <button class="sk-chip sk-chip--plain on">1 vecka</button>
+    <button class="sk-chip sk-chip--plain">2 veckor</button>
+    <button class="sk-chip" style="--cat:var(--surface-muted)"><span class="dot"><i class="sk-i" data-icon="calendar"></i></span>Välj datum</button>
+    <button class="sk-chip sk-chip--plain">Inget datum</button>
+  </div>
+  <script>
+    document.querySelectorAll("[data-single]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }));
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

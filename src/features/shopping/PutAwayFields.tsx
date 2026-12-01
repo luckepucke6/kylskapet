@@ -1,3 +1,4 @@
+import { Chips, ExpiryPicker, SegmentedControl } from '../../components/Choice';
 import { addItem, updateItem } from '../inventory/api';
 import type { Item, ItemCategory, Place, QtyType, Staple } from '../inventory/types';
 import { matchPantry } from './match';
@@ -32,8 +33,6 @@ interface PutAwayFieldsProps {
   onChange: (change: Partial<PutAwayOptions>) => void;
 }
 
-const selectClass = 'min-h-11 rounded-lg border border-border bg-surface px-3 text-ink';
-
 export function getPutAwayOptions(
   name: string,
   items: Item[],
@@ -66,58 +65,43 @@ export function PutAwayFields({
 }: PutAwayFieldsProps) {
   const detailsDisabled = disabled || Boolean(existing);
   return (
-    <div className="flex flex-wrap gap-2">
-      <label className="flex flex-col gap-1 font-bold">
-        <span className="sk-small">Plats</span>
-        <select
-          aria-label={`Plats för ${name}`}
-          className={selectClass}
+    <div className="flex flex-col gap-4">
+      <fieldset className="m-0 border-0 p-0" disabled={detailsDisabled}>
+        <legend className="sk-field-label">Plats</legend>
+        <Chips
+          scroll
+          label={`Plats för ${name}`}
+          options={places.map((place) => ({ value: place.id, label: place.name }))}
           value={options.placeId}
-          disabled={detailsDisabled}
-          onChange={(event) => onChange({ placeId: event.target.value })}
-        >
-          {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 font-bold">
-        <span className="sk-small">Kategori</span>
-        <select
-          aria-label={`Kategori för ${name}`}
-          className={selectClass}
-          value={options.category}
-          disabled={detailsDisabled}
-          onChange={(event) => onChange({ category: event.target.value as ItemCategory })}
-        >
-          {categories.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 font-bold">
-        <span className="sk-small">Mängdtyp</span>
-        <select
-          aria-label={`Mängdtyp för ${name}`}
-          className={selectClass}
-          value={options.qtyType}
-          disabled={detailsDisabled}
-          onChange={(event) => onChange({ qtyType: event.target.value as PutAwayOptions['qtyType'] })}
-        >
-          <option value="count">Antal (1 st)</option>
-          <option value="level">Nivå (full)</option>
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 font-bold">
-        <span className="sk-small">Bäst före</span>
-        <input
-          aria-label={`Bäst före för ${name}`}
-          type="date"
-          className={selectClass}
-          value={options.expiresOn}
-          disabled={disabled || expiresLocked}
-          onChange={(event) => onChange({ expiresOn: event.target.value })}
+          onChange={(placeId) => onChange({ placeId })}
         />
+      </fieldset>
+      <fieldset className="m-0 border-0 p-0" disabled={detailsDisabled}>
+        <legend className="sk-field-label">Kategori</legend>
+        <Chips
+          scroll
+          label={`Kategori för ${name}`}
+          options={categories}
+          value={options.category}
+          onChange={(category) => onChange({ category })}
+        />
+      </fieldset>
+      <fieldset className="m-0 border-0 p-0" disabled={detailsDisabled}>
+        <legend className="sk-field-label">Mängdtyp</legend>
+        <SegmentedControl
+          label={`Mängdtyp för ${name}`}
+          options={[{ value: 'count', label: 'Antal (1 st)' }, { value: 'level', label: 'Nivå (full)' }]}
+          value={options.qtyType}
+          onChange={(qtyType) => onChange({ qtyType })}
+        />
+      </fieldset>
+      <fieldset className="m-0 border-0 p-0" disabled={disabled || expiresLocked}>
+        <legend className="sk-field-label">Bäst före</legend>
+        <ExpiryPicker value={options.expiresOn} onChange={(expiresOn) => onChange({ expiresOn })} />
         {expiresLocked && (
           <span className="sk-small font-normal">Varan har redan bäst före-datum, det ändras inte.</span>
         )}
-      </label>
+      </fieldset>
     </div>
   );
 }

@@ -1,39 +1,19 @@
-<!-- @dsCard group="Inköpslista" height=470 subtitle="Vanlig rad och butiksläge" -->
-<div class="sk-stage" style="gap:32px">
+<!-- @dsCard group="Inköpslista" height=380 subtitle="Rad i inköpslistan, vanlig och avbockad" -->
+<div class="sk-stage" style="flex-direction:column;align-items:stretch;max-width:420px;gap:10px">
   <style>
-    .sl { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: var(--radius-md); padding: 12px 16px 12px 12px; box-shadow: var(--shadow-card); width: 340px; box-sizing: border-box; }
-    .sl__check { width: 28px; height: 28px; flex: none; border-radius: var(--radius-pill); border: 2px solid var(--ink); background: transparent; display: grid; place-items: center; color: var(--on-ink); font-size: 16px; padding: 0; cursor: pointer; }
-    .sl__text { flex: 1; min-width: 0; }
-    .sl.done .sl__check { background: var(--ink); }
-    .sl.done .sk-title-3 { color: var(--ink-muted); text-decoration: line-through; }
-    .sl.done { box-shadow: none; background: var(--surface-muted); }
-    .sl--store { padding: 18px 20px 18px 16px; gap: 16px; border-radius: var(--radius-lg); }
-    .sl--store .sl__check { width: 40px; height: 40px; font-size: 22px; border-width: 2.5px; }
-    .sl--store .sk-title-3 { font-size: 20px; line-height: 26px; }
+    .sl { display:flex; align-items:center; gap:12px; background:var(--surface); border-radius:var(--radius-lg); padding:12px 14px 12px 12px; box-shadow:var(--shadow-card); }
+    .sl__check { width:30px; height:30px; flex:none; border-radius:var(--radius-pill); border:2.5px solid var(--ink); background:transparent; display:grid; place-items:center; color:var(--on-ink); padding:0; cursor:pointer; }
+    .sl__check .sk-i { font-size:18px; }
+    .sl__text { flex:1; min-width:0; }
+    .sl.done { background:var(--surface-muted); box-shadow:none; }
+    .sl.done .sl__check { background:var(--ink); }
+    .sl.done .sk-title-3 { color:var(--ink-muted); text-decoration:line-through; }
   </style>
-
-  <div class="sk-col">
-    <p class="sk-caption">Inköpslista</p>
-    <div class="sl"><button class="sl__check" aria-label="Bocka av"></button><div class="sl__text"><p class="sk-title-3">Mjölk 3%</p><p class="sk-small">Hemma: ¼ kvar</p></div><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="ph-bold ph-cheese"></i></span></div>
-    <div class="sl"><button class="sl__check" aria-label="Bocka av"></button><div class="sl__text"><p class="sk-title-3">Ägg, 12 st</p><p class="sk-small">Hemma: slut</p></div><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dairy)"><i class="ph-bold ph-egg"></i></span></div>
-    <div class="sl done"><button class="sl__check" aria-label="Avbockad"><i class="ph-bold ph-check"></i></button><div class="sl__text"><p class="sk-title-3">Pasta</p><p class="sk-small">Läggs in i Skafferi</p></div><span class="sk-pill sk-pill--ok"><i class="ph-bold ph-check"></i>Tillagd</span></div>
-  </div>
-
-  <div class="sk-col">
-    <p class="sk-caption">Butiksläge · stora rader</p>
-    <div class="sl sl--store"><button class="sl__check" aria-label="Bocka av"></button><div class="sl__text"><p class="sk-title-3">Kokosmjölk</p><p class="sk-small">Hemma: 1 st i Skafferi</p></div></div>
-    <div class="sl sl--store"><button class="sl__check" aria-label="Bocka av"></button><div class="sl__text"><p class="sk-title-3">Gurka</p><p class="sk-small">Hemma: slut</p></div></div>
-    <div class="sl sl--store done"><button class="sl__check" aria-label="Avbockad"><i class="ph-bold ph-check"></i></button><div class="sl__text"><p class="sk-title-3">Kycklingfilé</p><p class="sk-small">Läggs in i Kyl</p></div></div>
-  </div>
-
+  <div class="sl"><button class="sl__check" aria-label="Bocka av"></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-produce)"><i class="sk-i" data-icon="apple"></i></span><div class="sl__text"><p class="sk-title-3">Äpplen</p><p class="sk-small">Hemma: inget</p></div><button class="sk-btn sk-btn--soft sk-btn--icon" style="width:40px;height:40px" aria-label="Ta bort"><i class="sk-i" data-icon="trash"></i></button></div>
+  <div class="sl"><button class="sl__check" aria-label="Bocka av"></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-produce)"><i class="sk-i" data-icon="banana"></i></span><div class="sl__text"><p class="sk-title-3">Bananer</p><p class="sk-small">Hemma: ¼ kvar i Fruktskål</p></div><button class="sk-btn sk-btn--soft sk-btn--icon" style="width:40px;height:40px" aria-label="Ta bort"><i class="sk-i" data-icon="trash"></i></button></div>
+  <div class="sl done"><button class="sl__check" aria-label="Avbockad"><i class="sk-i" data-icon="check"></i></button><span class="sk-icon sk-icon--sm" style="--cat:var(--cat-dry)"><i class="sk-i" data-icon="pasta"></i></span><div class="sl__text"><p class="sk-title-3">Pasta</p><p class="sk-small">Läggs in i Skafferi</p></div><span class="sk-pill sk-pill--ok"><i class="sk-i" data-icon="check"></i>Tillagd</span></div>
   <script>
-    // Tryck på cirkeln för att bocka av eller ångra.
-    document.querySelectorAll(".sl__check").forEach(btn => {
-      btn.onclick = () => {
-        const row = btn.closest(".sl");
-        const done = row.classList.toggle("done");
-        btn.innerHTML = done ? '<i class="ph-bold ph-check"></i>' : "";
-      };
-    });
+    document.querySelectorAll(".sl__check").forEach(b => b.onclick = () => { const r = b.closest(".sl"); const d = r.classList.toggle("done"); b.innerHTML = d ? '<i class="sk-i" data-icon="check"></i>' : ""; Skafferi.mount(r); });
+    window.Skafferi && Skafferi.mount();
   </script>
 </div>

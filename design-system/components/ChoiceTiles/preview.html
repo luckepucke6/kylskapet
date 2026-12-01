@@ -1,0 +1,20 @@
+<!-- @dsCard group="Val" height=330 subtitle="Stora brickor i stället för rullgardinsmeny" -->
+<div class="sk-stage" style="display:block;max-width:400px">
+  <p class="sk-field-label">Var ska den ligga?</p>
+  <div class="sk-tiles" data-single>
+    <button class="sk-tile on" style="--tile-soft:var(--place-fridge-soft)"><span class="sk-icon" style="--cat:var(--place-fridge)"><i class="sk-i" data-icon="fridge"></i></span>Kyl<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+    <button class="sk-tile" style="--tile-soft:var(--place-freezer-soft)"><span class="sk-icon" style="--cat:var(--place-freezer)"><i class="sk-i" data-icon="freezer"></i></span>Frys<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+    <button class="sk-tile" style="--tile-soft:var(--place-pantry-soft)"><span class="sk-icon" style="--cat:var(--place-pantry)"><i class="sk-i" data-icon="pantry"></i></span>Skafferi<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+    <button class="sk-tile" style="--tile-soft:var(--place-spice-soft)"><span class="sk-icon" style="--cat:var(--place-spice)"><i class="sk-i" data-icon="spice"></i></span>Kryddhylla<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+    <button class="sk-tile" style="--tile-soft:var(--place-fruit-soft)"><span class="sk-icon" style="--cat:var(--place-fruit)"><i class="sk-i" data-icon="fruitbowl"></i></span>Fruktskål<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+    <button class="sk-tile" style="--tile-soft:var(--place-custom-1-soft)"><span class="sk-icon" style="--cat:var(--place-custom-1)"><i class="sk-i" data-icon="cabinet"></i></span>Övre skåpet<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+  </div>
+  <script>
+    // Ett val i taget: trycket flyttar markeringen.
+    document.querySelectorAll("[data-single]").forEach(g => g.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    }));
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

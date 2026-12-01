@@ -1,0 +1,25 @@
+<!-- @dsCard group="Grund" height=560 subtitle="Egna ikoner – fyllda och tvåtonade" -->
+<div class="sk-stage" style="display:block">
+  <style>
+    .ic-group { margin-bottom: 18px; }
+    .ic-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .ic { width: 78px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+    .ic .sk-i { font-size: 30px; color: var(--ink); }
+  </style>
+  <div id="ic"></div>
+  <script>
+    // Ritar alla ikoner i bundle.js, grupperade.
+    const groups = {
+      "Navigering & handlingar": ["home","grid","cart","pot","store","plus","minus","close","check","chevron-right","chevron-down","arrow-up-right","search","barcode","receipt","clock","calendar","sparkle","trash","household","warning"],
+      "Platser": ["fridge","freezer","pantry","spice","fruitbowl","cabinet"],
+      "Kategorier": ["dairy","meat","fish","produce","grains","chili","bread","bottle","other"],
+      "Vanliga varor": ["egg","milk","cheese","butter","yogurt","apple","banana","carrot","onion","tomato","sausage","pasta","can"],
+      "Måltider & receptfilter": ["breakfast","lunch","dinner","snack","evening","lunchbox","healthy","protein","weekend","quick"]
+    };
+    const root = document.getElementById("ic");
+    for (const [g, names] of Object.entries(groups)) {
+      root.insertAdjacentHTML("beforeend", `<div class="ic-group"><p class="sk-caption">${g}</p><div class="ic-grid">${names.map(n => `<div class="ic"><i class="sk-i" data-icon="${n}"></i>${n}</div>`).join("")}</div></div>`);
+    }
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

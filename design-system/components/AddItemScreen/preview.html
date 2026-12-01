@@ -1,0 +1,66 @@
+<!-- @dsCard group="Skärmar" height=930 subtitle="Ny vara – utan rullgardinsmenyer" -->
+<div class="sk-stage" style="justify-content:center">
+  <div class="sk-phone">
+    <div class="sk-phone__scroll" style="gap:24px">
+      <div class="sk-phone__head"><button class="sk-btn sk-btn--soft sk-btn--icon" aria-label="Stäng"><i class="sk-i" data-icon="close"></i></button><h1 class="sk-title-2">Ny vara</h1><button class="sk-btn sk-btn--soft sk-btn--icon" aria-label="Skanna streckkod"><i class="sk-i" data-icon="barcode"></i></button></div>
+
+      <div>
+        <div class="sk-input sk-input--big"><span class="sk-icon" id="prev" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="milk"></i></span><input id="name" value="Mjölk" aria-label="Varans namn"></div>
+        <div class="sk-chips sk-chips--scroll" style="margin-top:12px">
+          <button class="sk-chip" style="--cat:var(--cat-dairy)"><span class="dot"><i class="sk-i" data-icon="egg"></i></span>Ägg</button>
+          <button class="sk-chip" style="--cat:var(--cat-dairy)"><span class="dot"><i class="sk-i" data-icon="cheese"></i></span>Ost</button>
+          <button class="sk-chip" style="--cat:var(--cat-bread)"><span class="dot"><i class="sk-i" data-icon="bread"></i></span>Bröd</button>
+          <button class="sk-chip" style="--cat:var(--cat-produce)"><span class="dot"><i class="sk-i" data-icon="banana"></i></span>Bananer</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sk-field-label">Var ska den ligga?</p>
+        <div class="sk-tiles" data-single>
+          <button class="sk-tile on" style="--tile-soft:var(--place-fridge-soft)"><span class="sk-icon sk-icon--sm" style="--cat:var(--place-fridge)"><i class="sk-i" data-icon="fridge"></i></span>Kyl<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+          <button class="sk-tile" style="--tile-soft:var(--place-freezer-soft)"><span class="sk-icon sk-icon--sm" style="--cat:var(--place-freezer)"><i class="sk-i" data-icon="freezer"></i></span>Frys<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+          <button class="sk-tile" style="--tile-soft:var(--place-pantry-soft)"><span class="sk-icon sk-icon--sm" style="--cat:var(--place-pantry)"><i class="sk-i" data-icon="pantry"></i></span>Skafferi<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+          <button class="sk-tile" style="--tile-soft:var(--place-fruit-soft)"><span class="sk-icon sk-icon--sm" style="--cat:var(--place-fruit)"><i class="sk-i" data-icon="fruitbowl"></i></span>Fruktskål<span class="tick"><i class="sk-i" data-icon="check"></i></span></button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sk-field-label">Kategori <span class="sk-pill sk-pill--ai"><i class="sk-i" data-icon="sparkle"></i>Gissad</span></p>
+        <div class="sk-chips" data-single>
+          <button class="sk-chip on" style="--cat:var(--cat-dairy)"><span class="dot"><i class="sk-i" data-icon="dairy"></i></span>Mejeri</button>
+          <button class="sk-chip" style="--cat:var(--cat-meat)"><span class="dot"><i class="sk-i" data-icon="meat"></i></span>Kött & fisk</button>
+          <button class="sk-chip" style="--cat:var(--cat-produce)"><span class="dot"><i class="sk-i" data-icon="produce"></i></span>Frukt & grönt</button>
+          <button class="sk-chip" style="--cat:var(--cat-dry)"><span class="dot"><i class="sk-i" data-icon="grains"></i></span>Torrvaror</button>
+          <button class="sk-chip" style="--cat:var(--cat-other)"><span class="dot"><i class="sk-i" data-icon="chevron-down"></i></span>Fler</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sk-field-label">Hur mycket finns?</p>
+        <div class="sk-segctl" data-single style="margin-bottom:12px"><button class="on">Nivå</button><button>Antal</button><button>Vikt</button></div>
+        <div class="sk-level" id="lvl"></div>
+      </div>
+
+      <div>
+        <p class="sk-field-label">Bäst före <span class="sk-pill sk-pill--ai"><i class="sk-i" data-icon="sparkle"></i>Förslag: 1 vecka</span></p>
+        <div class="sk-chips sk-chips--scroll" data-single>
+          <button class="sk-chip sk-chip--plain">Idag</button><button class="sk-chip sk-chip--plain">Imorgon</button><button class="sk-chip sk-chip--plain">3 dagar</button><button class="sk-chip sk-chip--plain on">1 vecka</button><button class="sk-chip" style="--cat:var(--surface-muted)"><span class="dot"><i class="sk-i" data-icon="calendar"></i></span>Välj datum</button>
+        </div>
+      </div>
+
+      <button class="sk-btn sk-btn--primary sk-btn--large sk-btn--block"><i class="sk-i" data-icon="check"></i>Spara vara</button>
+    </div>
+  </div>
+  <script>
+    // Nivåväljare
+    const lvl = document.getElementById("lvl");
+    [["Slut",0],["¼",25],["½",50],["¾",75],["Full",100]].forEach(([t,p],i) => lvl.insertAdjacentHTML("beforeend", `<button class="${i===4?"on":""}"><span class="bar"><i style="height:${p}%"></i></span>${t}</button>`));
+    lvl.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; lvl.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
+    // Ikonen bredvid namnet byts när man skriver
+    const name = document.getElementById("name"), prev = document.getElementById("prev");
+    name.addEventListener("input", () => { prev.innerHTML = '<i class="sk-i" data-icon="' + Skafferi.iconFor(name.value, "other") + '"></i>'; Skafferi.mount(prev); });
+    document.querySelectorAll("[data-single]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }));
+    document.querySelectorAll("[data-multi]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (b) b.classList.toggle("on"); }));
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

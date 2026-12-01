@@ -1,10 +1,10 @@
 # ItemCard
 
-En vara i lagerlistan: kategoriikon, namn, plats och nivå, eventuellt datumvarning, och nivåvisning till höger.
+En vara i lagerlistan: egen ikon, namn, mängd och eventuell datumvarning, med mängden till höger.
 
-- Vitt kort (`surface`, `radius-md`, `shadow-card`), `space-3`/`space-4` padding, `space-2` mellan rader.
-- Vänster: `sk-icon` med kategorins färg (`cat-*`). Cirkeln bleknar med nivån via `level-*`.
-- Mitten: varunamn i `title-3`; under det metadata i `small`/`ink-muted` ("Kyl · ½ kvar") och vid behov ett piller: `sk-pill--soon` (inom 3 dagar) eller `sk-pill--expired`.
-- Höger: vald LevelIndicator. När varan är Slut byts den mot en "Lista"-knapp som lägger varan på inköpslistan.
-- Har varan en produktbild från streckkoden visas den i stället för ikonen, i samma 44 px-cirkel.
-- Konsumenten ger: namn, kategori, plats, nivå, utgångsdatum (valfritt), bild-URL (valfritt).
+- Vitt kort, `radius-lg`, `shadow-card`. Ikoncirkel 44 px i kategorins färg; ikonen väljs med `Skafferi.iconFor(namn, kategori)` så ägg får ägg, tomatburk får burk.
+- Produktbild från streckkoden ersätter ikonen när den finns (samma cirkel, `object-fit: cover`).
+- Metadata: mängden i text ("½ kvar", "6 st", "500 g"); platsen visas inte här eftersom listan redan är grupperad per plats.
+- Höger: nivåvaror visar små segment; antal och vikt står bara i metadataraden.
+- Datum: `sk-pill--soon` (inom 3 dagar), `sk-pill--expired` (idag eller passerat). Alltid i ord.
+- Slut: grå ikon och "Till listan"-knapp.

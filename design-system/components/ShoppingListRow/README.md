@@ -1,10 +1,8 @@
 # ShoppingListRow
 
-En rad i inköpslistan: avbockningscirkel, varunamn och vad som redan finns hemma.
+En rad i inköpslistan: avbockningscirkel, varans ikon, namn och vad som redan finns hemma.
 
-- Vanlig rad: vitt kort, `radius-md`, cirkel 28 px med `ink`-kant.
-- Raden visar alltid "Hemma: …" i `small` – det är hela poängen med butiksläget.
-- Avbockad: cirkeln fylls i `ink` med bock, raden blir `surface-muted` och namnet stryks över; texten säger vart varan läggs in ("Läggs in i Kyl"), och ett `sk-pill--ok` "Tillagd" kan visas kort.
-- Butiksläge (`sl--store`): större rad, cirkel 40 px, namn i 20 px – ska gå att träffa med tummen med en hand på kundvagnen.
-- Sorteras efter varukategori; avbockade rader flyttas längst ner.
-- Konsumenten ger: varunamn, mängd (valfritt), vad som finns hemma, målplats, avbockad ja/nej.
+- Vitt kort `radius-lg`; cirkel 30 px med 2.5 px `ink`-ram; ikoncirkel 36 px; ta bort-knapp mjuk 40 px.
+- Raden visar alltid "Hemma: …" med plats – det är hela poängen med listan.
+- Avbockad: fylld cirkel med bock, raden `surface-muted`, namnet överstruket, texten säger vart varan läggs in.
+- I butiksläget blir raderna större (cirkel 40 px, namn 20 px) och ta bort-knappen döljs.

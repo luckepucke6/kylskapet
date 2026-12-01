@@ -1,0 +1,18 @@
+<!-- @dsCard group="Val" height=210 subtitle="Två till fyra alternativ på en rad" -->
+<div class="sk-stage" style="display:block;max-width:400px">
+  <p class="sk-field-label">Hur räknas den?</p>
+  <div class="sk-segctl" data-single>
+    <button class="on"><i class="sk-i" data-icon="grid"></i>Nivå</button>
+    <button><i class="sk-i" data-icon="egg"></i>Antal</button>
+    <button><i class="sk-i" data-icon="can"></i>Vikt</button>
+  </div>
+  <p class="sk-field-label" style="margin-top:20px">Lägg in i lagret</p>
+  <div class="sk-segctl" data-single>
+    <button class="on">Direkt</button>
+    <button>När jag är klar</button>
+  </div>
+  <script>
+    document.querySelectorAll("[data-single]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }));
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

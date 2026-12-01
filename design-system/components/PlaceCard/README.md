@@ -1,10 +1,8 @@
 # PlaceCard
 
-Ett kort per plats på startsidan: platsens färg som bakgrund, en stor siffra för antal varor och en kort status.
+Ett kort per plats på startsidan: platsens färg, en illustration som sticker ut i hörnet, och antal varor i stor siffra.
 
-- Bakgrund `place-*` (full styrka), `radius-xl`, ingen skugga. Text och ikoner alltid i `ink` – alla platsfärger klarar minst 9:1 mot ink.
-- Topp: vit ikoncirkel (`sk-icon--white`) med platsikonen, och en svart pil-cirkel som visar att kortet går att trycka på.
-- Botten: antal varor i `display`, platsens namn, och status ("3 går ut snart", "Allt ok").
-- Rutnät: två kolumner med `space-3` gap. Kyl kan vara högre (två rader) om den har flest varor.
-- Platsikoner: Kyl `ph-thermometer-cold`, Frys `ph-snowflake`, Skafferi `ph-package`, Kryddhylla `ph-pepper`, Fruktskål `ph-orange-slice`, egna platser `ph-cube`.
-- Konsumenten ger: plats, antal varor, antal som går ut snart.
+- Bakgrund `place-*`, `radius-xl`, ingen skugga, minst 168 px högt. Två kolumner med `space-3` gap.
+- Uppe till vänster: vit ikoncirkel med platsikonen. Illustrationen uppe till höger, beskuren av kortet. Texten (siffra, namn, status) nere till vänster, fri från illustrationen.
+- Pilcirkeln från v1 är borttagen – illustrationen och hela kortet visar att det är tryckbart.
+- Platsillustrationer: Kyl `fridge`, Frys `freezer`, Skafferi `pantry`, Kryddhylla `spice`, Fruktskål `fruit`. Egna platser: `pantry` på sin egen färg.
