@@ -369,6 +369,7 @@
   box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 0 0 2400px rgba(28, 27, 25, .62);
   transition: left 400ms ease-out, top 400ms ease-out, width 400ms ease-out, height 400ms ease-out, border-radius 400ms ease-out;
 }
+.sk-tour.is-scrolling .sk-tour__spot { transition: none; }
 .sk-tour__spot.pulse::after {
   position: absolute;
   inset: -3px;
@@ -930,7 +931,8 @@
 
 /* ---------- Chips ---------- */
 .sk-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.sk-chips--scroll { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--space-5)); padding: 2px var(--space-5) 6px; scrollbar-width: none; }
+/* Kantfade visar att raden går att scrolla */
+.sk-chips--scroll { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent 100%); flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--space-5)); padding: 2px var(--space-5) 6px; scrollbar-width: none; }
 .sk-chip { font: inherit; cursor: pointer; border: 0; height: 42px; padding: 0 16px 0 8px; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--color-border); display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--color-ink); white-space: nowrap; flex: none; }
 .sk-chip--plain { padding: 0 16px; }
 .sk-chip .dot { width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--cat, var(--color-surface-muted)); display: grid; place-items: center; }
@@ -973,3 +975,6 @@
 .sk-storecard { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: var(--color-place-pantry-soft); }
 .sk-storecard h2 { margin: 0; }
 .sk-storecard p { margin: 0; }
+
+/* Hjälpknappen: osynlig tryckyta på minst 44x44 px runt ikonen */
+.sk-hero__help::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }

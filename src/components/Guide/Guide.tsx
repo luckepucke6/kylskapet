@@ -131,13 +131,26 @@ export function Guide({ steps: allSteps, onEnd }: GuideProps) {
     timer = window.setTimeout(updatePosition, wait ? 400 : 0);
     window.addEventListener('resize', updatePosition);
     // Capture-lyssnaren fångar även scroll i föräldracontainrar.
-    window.addEventListener('scroll', updatePosition, true);
+    // Under scroll stängs spotlightens glidning av så den följer med direkt;
+    // en sista uppdatering efter scroll-slut rättar ev. kvarvarande avvikelse.
+    let settle = 0;
+    const onScroll = () => {
+      rootRef.current?.classList.add('is-scrolling');
+      updatePosition();
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        updatePosition();
+        rootRef.current?.classList.remove('is-scrolling');
+      }, 120);
+    };
+    window.addEventListener('scroll', onScroll, true);
 
     return () => {
       active = false;
       window.clearTimeout(timer);
       window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.clearTimeout(settle);
     };
   }, [step, stepIndex]);
 
@@ -281,7 +294,8 @@ export function Guide({ steps: allSteps, onEnd }: GuideProps) {
           )}
           <span className="sk-tour__step">{stepLabel}</span>
           <div className="sk-tour__dots" aria-hidden="true">
-            {steps.map((item, index) => <span className={index === stepIndex ? 'on' : ''} key={`${item.title}-${index}`} />)}
+            {/* Prickar bara för numrerade steg, så de stämmer med "Steg N av M". */}
+            {steps.map((item, index) => item.target && <span className={index === stepIndex ? 'on' : ''} key={`${item.title}-${index}`} />)}
           </div>
         </div>
         <h2 id="sk-tour-title">{step.title}</h2>
