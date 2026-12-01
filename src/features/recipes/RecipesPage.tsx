@@ -9,6 +9,7 @@ import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/compone
 import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { useShoppingItems } from '../shopping/hooks';
+import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { searchItems } from '../shopping/match';
 import { cookRecipe, fetchRecipes, type HealthLevel, type RecipeCategory } from './api';
 import { addSavedRecipe, recipeToSaved } from './saved';
@@ -89,6 +90,7 @@ function RecipeCard({
   onSaveFavorite,
   onCooked,
   itemsLoading,
+  askRestock,
 }: {
   recipe: Recipe;
   items: Item[];
@@ -97,6 +99,7 @@ function RecipeCard({
   onSaveFavorite: (recipe: Recipe) => Promise<void>;
   onCooked: () => void;
   itemsLoading: boolean;
+  askRestock: (before: Item[], after: Item[]) => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [cooking, setCooking] = useState(false);
@@ -131,10 +134,15 @@ function RecipeCard({
     setActionError(null);
     setCooking(true);
     try {
-      await cookRecipe(recipe, items);
+      const updated = await cookRecipe(recipe, items);
       await refreshItems();
       setConfirming(false);
       onCooked();
+      // Slå ihop uppdaterade varor med lagret och fråga om varor som blev slut.
+      const updatedById = new Map(updated.map((item) => [item.id, item]));
+      // Släpp "cooking" innan dialogen visas så att den inte hänger kvar medan frågan väntar.
+      setCooking(false);
+      await askRestock(items, items.map((item) => updatedById.get(item.id) ?? item));
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
     } finally {
@@ -254,6 +262,7 @@ export function RecipesPage() {
   const { householdId, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError, refresh } = useItems(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
+  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -475,12 +484,14 @@ export function RecipesPage() {
                 candidateIndex === index ? { ...candidate, cooked: true } : candidate
               )))}
               itemsLoading={itemsLoading}
+              askRestock={askRestock}
             />
           ))}
         </div>
       ) : !loading && (
         <EmptyMessage>Hämta recept utifrån varorna du har hemma.</EmptyMessage>
       )}
+      {restockDialog}
     </InventoryFrame>
   );
 }

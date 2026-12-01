@@ -73,7 +73,7 @@ function matchScore(shoppingName: string, pantryName: string): { rank: number; l
   return bestLength ? { rank: 0, length: bestLength } : null;
 }
 
-function namesMatch(shoppingName: string, pantryName: string): boolean {
+export function namesMatch(shoppingName: string, pantryName: string): boolean {
   return matchScore(shoppingName, pantryName) !== null;
 }
 
@@ -96,6 +96,84 @@ function itemMatchScore(shoppingName: string, item: PantryItem): { rank: number;
 function normalizedName(name: string): string {
   // Use the same token normalization as matching so spelling and punctuation variants deduplicate.
   return words(name).join(' ');
+}
+
+export function isLow(item: Item): boolean {
+  if (!isAvailable(item)) return false;
+  if (item.qty_type === 'level') return (item.level ?? 0) === 1;
+  if (item.qty_type === 'count') return (item.count ?? 0) <= 1;
+  return (item.amount ?? 0) < 100;
+}
+
+// Gruppen är "snart slut" när summan per mängdtyp/enhet är låg (samma regel som inköpsförslagen).
+export function isGroupLow(items: Item[]): boolean {
+  return availableItemsAreLow(items);
+}
+
+function availableItemsAreLow(items: Item[]): boolean {
+  const groups = new Map<string, Item[]>();
+  for (const item of items.filter(isAvailable)) {
+    const unit = item.qty_type === 'weight' ? item.unit ?? 'null' : '';
+    const key = `${item.qty_type}:${unit}`;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  if (!groups.size) return false;
+
+  // Summera bara varor med samma mängdtyp och enhet.
+  return [...groups.values()].every((group) => {
+    const first = group[0];
+    if (first.qty_type === 'level') {
+      return group.reduce((sum, item) => sum + (item.level ?? 0), 0) === 1;
+    }
+    if (first.qty_type === 'count') {
+      return group.reduce((sum, item) => sum + (item.count ?? 0), 0) <= 1;
+    }
+    return group.reduce((sum, item) => sum + (item.amount ?? 0), 0) < 100;
+  });
+}
+
+export function lowStockSuggestions(
+  items: Item[],
+  staples: Staple[],
+  shoppingNames: string[],
+): Item[] {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = normalizedName(item.name);
+    if (!key) continue;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+
+  const knownNames = [...staples.map(({ name }) => name), ...shoppingNames];
+  return [...groups.values()]
+    .filter((group) => group.some(isAvailable) && availableItemsAreLow(group))
+    .filter((group) => !knownNames.some((name) => namesMatch(group[0].name, name)))
+    .flatMap((group) => {
+      const representative = group.find((item) => isAvailable(item) && isLow(item));
+      return representative ? [representative] : [];
+    })
+    .sort((left, right) => left.name.localeCompare(right.name, 'sv'));
+}
+
+export function shouldAskRestock(
+  removed: Item,
+  items: Item[],
+  staples: Staple[],
+  shoppingNames: string[],
+): boolean {
+  if (isAvailable(removed)) return false;
+  const knownNames = [...staples.map(({ name }) => name), ...shoppingNames];
+  if (knownNames.some((name) => namesMatch(removed.name, name))) return false;
+
+  const remaining = items.filter((item) => (
+    item.id !== removed.id && namesMatch(removed.name, item.name)
+  ));
+  const availableRemaining = remaining.filter(isAvailable);
+  return availableRemaining.length === 0 || availableItemsAreLow(availableRemaining);
 }
 
 export function suggestRestock(items: Item[], staples: Staple[], shoppingNames: string[]): Item[] {

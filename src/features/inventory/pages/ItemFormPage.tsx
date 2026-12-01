@@ -5,6 +5,7 @@ import { Button } from '../../../components/Button';
 import { lookupBarcode, normalizeBarcode } from '../openfoodfacts';
 import { LevelIndicator } from '../../../components/LevelIndicator';
 import { useHousehold } from '../../auth/useHousehold';
+import { useRestockPrompt } from '../../shopping/RestockPrompt';
 import { addItem, deleteItem, updateItem } from '../api';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { NutritionPanel } from '../components/NutritionPanel';
@@ -30,7 +31,14 @@ export function ItemFormPage() {
   const { householdId, loading: householdLoading } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { items, loading: itemsLoading } = useItems(householdId);
+  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const item = items.find((candidate) => candidate.id === id);
+  // Håller reda på om sidan fortfarande är monterad (så vi inte navigerar efter unmount).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [imageZoom, setImageZoom] = useState(false);
   const [name, setName] = useState('');
   const [placeId, setPlaceId] = useState('');
@@ -97,8 +105,12 @@ export function ItemFormPage() {
       ...(searchTerms !== null ? { search_terms: searchTerms } : {}),
     };
     try {
-      if (id) await updateItem(id, input);
-      else await addItem({ household_id: householdId, ...input });
+      if (id) {
+        const saved = await updateItem(id, input);
+        // Blev varan slut? Fråga om den ska på inköpslistan.
+        await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
+      } else await addItem({ household_id: householdId, ...input });
+      if (!mounted.current) return;
       navigate(`/plats/${placeId}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte spara varan.');
@@ -174,6 +186,7 @@ export function ItemFormPage() {
 
   return (
     <InventoryFrame title={id ? 'Redigera vara' : 'Ny vara'} active="pantry">
+      {restockDialog}
       {scanning && <BarcodeScanner onDetected={handleDetected} onClose={() => setScanning(false)} />}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
