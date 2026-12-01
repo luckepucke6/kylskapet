@@ -46,10 +46,10 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Inköpslistan: växel direkt/efteråt (sparas i localStorage), bäst före vid inläggning, skanning för avbockning via `match.ts` – `PutAwayPanel.tsx`, `ShoppingPage.tsx`
 - Ingredienser som data (`ingredients_parsed`, migration 0011), Har hemma/Saknas och "Välj från skafferiet" – `src/features/recipes/`
 - Migration 0009 (dessert) och 0012 (array-härdning) körda. Testat: tsc, 103 vitest, build, Deno 14 + 16
-- Inköpsförslag (2026-12-01, ocommittat): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
+- Inköpsförslag + små fixar (2026-12-01, PR #2 mergad och live på GitHub Pages): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
 
 ## 🔄 Pågår
-- Inget just nu (inköpsförslag byggda, ocommittade, ej provade i webbläsaren)
+- Inget just nu (PR #2 mergad och publicerad; inköpsförslag och små fixar ej provade på mobil)
 
 ## ⏭️ Nästa
 0. Mobiltesta inköpsförslagen (se Klart) och de små fixarna från WIP-commiten, committa sedan
@@ -100,6 +100,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-11-30 – Näringsvärden och hälsoomdöme vid skanning. Ej committat.
 - 2026-12-01 – Nattkörning: recept, butikssök, inköpslista, ingredienser som data, recipe-import. PR #1 mergad, `recipes` v4 och `recipe-import` v3 deployade.
 
+- 2026-12-01 – PR #2 (små fixar + inköpsförslag) mergad, Pages-publicering lyckades.
 - 2026-12-01 – Byggde inköpsförslag (Snart slut, fråga vid slut, saldo på Alltid hemma). Känt: namesMatch är asymmetrisk (Tomat/Tomater), gruppering på exakt namn. `agy-ask` research-modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
