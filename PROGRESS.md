@@ -1,14 +1,14 @@
 # Progress – Skafferiappen
 
 ## 🌅 Morgonrapport (natt/recept, 2026-12-01)
-**Läge:** alla steg 1–7 är klara och pushade på `natt/recept` (senaste commit `6f4a58e`). Inget är mergat till `main`, så live-appen är orörd. Gröna grindar: tsc, 103 vitest, build, Deno 14 (recipes) + 16 (recipe-import).
+**Läge:** alla steg 1–7 är klara. PR #1 är mergad till `main` och allt är live. Gröna grindar: tsc, 103 vitest, build, Deno 14 (recipes) + 16 (recipe-import).
 **Blockerat:** inget. Credits/veckogräns: ingen stopp, ingen övergång till extra användning noterad.
 **Gjort:** receptsida (rullistor, antal, efterrätt, nyttighet), butikssök med OFF-kategorier, inköpslistans direkt/efteråt + skanning, `ingredients_parsed` + Har hemma/Saknas + "Välj från skafferiet", recipe-import med JSON-LD först och härdning, kritisk granskning (agy-reviewer + final-reviewer) med fixar.
 **Deploy:** `recipes` deployad (v4). `recipe-import` deployad (v3) efter att PR #1 mergats till `main` (2026-12-01).
 **Migrationer (alla additiva, körda):** 0009 dessert-kategori, 0010 item_search_terms, 0011 ingredients_parsed, 0012 array_hardening (NOT VALID, 0 rader bryter mot dem).
 
 ### Beslut jag tog själv
-- `recipe-import` hålls tillbaka tills klienten är mergad till `main`: live-appen känner inte till `dessert`, så importerade efterrätter skulle synas fel. Gör så här: merga `natt/recept` till `main`, deploya sedan `recipe-import` (migrationerna 0009 och 0011 finns redan).
+- `recipe-import` hölls tillbaka tills klienten var mergad (live-appen kände inte till `dessert`). Klart: mergad och deployad.
 - Kvoten i `recipe-import` dras före hämtning (skydd mot missbruk), efter lokal validering.
 - "Mjölk" vs "mjolk": å/ä/ö är egna bokstäver i matchningen, avsiktligt.
 - Känt och accepterat: DNS-rebinding mellan kontroll och hämtning (dokumenterat), storlekskontroll via content-length, kategorimappning kan vara oprecis.
@@ -17,14 +17,14 @@
 
 ### Testa på mobilen
 1. Receptsidan: rullistor för kategori, saknade, antal idéer; välj Efterrätt och nyttighet; spara en idé som favorit.
-2. Mina recept: lägg in ett recept från länk (JSON-LD-sida) och kolla Har hemma/Saknas. OBS: `dessert` i importen kräver mergen ovan.
+2. Mina recept: lägg in ett recept från länk (JSON-LD-sida) och kolla Har hemma/Saknas samt att efterrätt får rätt kategori.
 3. "Välj från skafferiet" och föreslå recept med valda varor.
 4. Butikssök: sök t.ex. "kabanos", kolla bild och kategori.
 5. Inköpslistan: växeln direkt/efteråt, bäst före vid inläggning, skanna en vara för att bocka av (osäker träff ska ge ett val).
 6. Receptförslag med 6 idéer ska inte kapas (max_tokens följer antalet).
 
 ## 📍 Var vi är nu
-Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsinbjudan). Det som är kvar är manuell test på riktig adress och uppföljning av öppna punkter.
+Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, ingredienser som data, recipe-import) är mergat och live. Det som är kvar är manuell test på mobil (se testlistan överst) och uppföljning av öppna punkter.
 
 ## ✅ Klart
 - Lager, platser, varor med nivå/antal/vikt – `src/features/inventory/`
@@ -39,9 +39,13 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 - Näringsvärden från Open Food Facts sparas på varan (migration 0007, körd) med omdöme Bra/Okej/Mindre bra och skäl, regelbaserat – `nutrition.ts`, `NutritionPanel.tsx`
 - Testat: tsc, 58 vitest-tester, build, Hem på 375 px, receptavdrag i appen
 
-- Receptkategorier, portioner och max antal saknade varor (Edge Function `recipes` v3 deployad, 9 Deno-tester, ej provkörd mot Claude i webbläsaren)
+- Receptsidan: kategorier inkl. efterrätt, portioner, max saknade, antal idéer och nyttighetsnivå (Edge Function `recipes` v4 deployad, 14 Deno-tester, ej provkörd mot Claude i webbläsaren)
 - Egna recept och favoriter: tabell `saved_recipes` (migration 0008, körd), sidorna Mina recept och receptformulär, "Spara som favorit" på AI-recept – `src/features/recipes/saved*.ts*`. Ej provkörd i webbläsaren.
-- Receptimport från länk/foto: Edge Function `recipe-import` (deployad v2, SSRF-skydd, delad dygnskvot) och "Importera recept" i formuläret för nya recept – `supabase/functions/recipe-import/`, `src/features/recipes/saved.ts`. Säkerhetsgranskad (IPv6 fail-closed, kvot före hämtning). Känd rest: DNS-rebinding mellan kontroll och anrop. Ej provkörd mot Claude.
+- Receptimport från länk/foto: Edge Function `recipe-import` (deployad v3, JSON-LD först med AI som reserv, SSRF-skydd, delad dygnskvot, 16 Deno-tester) och "Importera recept" i formuläret för nya recept – `supabase/functions/recipe-import/`, `src/features/recipes/saved.ts`. Säkerhetsgranskad två gånger (IPv6 fail-closed, kvot före hämtning, linjär HTML-skanning). Känd rest: DNS-rebinding mellan kontroll och anrop. Ej provkörd mot Claude.
+- Butikssök med bild, kategori och söktermer från Open Food Facts (migration 0010) – `src/features/shopping/`, `openfoodfacts.ts`
+- Inköpslistan: växel direkt/efteråt (sparas i localStorage), bäst före vid inläggning, skanning för avbockning via `match.ts` – `PutAwayPanel.tsx`, `ShoppingPage.tsx`
+- Ingredienser som data (`ingredients_parsed`, migration 0011), Har hemma/Saknas och "Välj från skafferiet" – `src/features/recipes/`
+- Migration 0009 (dessert) och 0012 (array-härdning) körda. Testat: tsc, 103 vitest, build, Deno 14 + 16
 
 ## 🔄 Pågår
 - Inget just nu
@@ -49,8 +53,8 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 ## ⏭️ Nästa
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
-3. Commit av skanner-ändringarna (när Lucas säger till)
-4. Provkör receptimporten (länk/foto) i webbläsaren och på mobilen; fler tester av `recipe-import` mot riktiga sidor
+3. Mobiltest av nattens arbete enligt listan överst (receptsidan, butikssök, inköpslistan, import från länk/foto)
+4. Fler tester av `recipe-import` mot riktiga sidor
 
 ### Små fixar
 - Ta bort rutan "lägg till" på startsidan (plusknappen sköter det). Rubriken "iSkafferi" är klar.
@@ -85,6 +89,7 @@ Appen fungerar end-to-end (lager, inköpslista, recept, Alltid hemma, hushållsi
 - 2026-11-30 – Publicerad på GitHub Pages (publikt repo luckepucke6/kylskapet). Skannern testad på mobil.
 - 2026-11-30 – Kryddor-plats, bäst före manuellt efter skanning, butiksläge med sök och förslag. Ej committat.
 - 2026-11-30 – Näringsvärden och hälsoomdöme vid skanning. Ej committat.
+- 2026-12-01 – Nattkörning: recept, butikssök, inköpslista, ingredienser som data, recipe-import. PR #1 mergad, `recipes` v4 och `recipe-import` v3 deployade.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.
