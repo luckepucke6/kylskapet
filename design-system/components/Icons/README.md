@@ -1,6 +1,6 @@
 # Icons
 
-Skafferiappens egna ikonuppsättning: 59 fyllda, tvåtonade ikoner för navigering, platser, kategorier, vanliga varor och måltider.
+Skafferiappens egna ikonuppsättning: 96 fyllda, tvåtonade ikoner för navigering, platser, kategorier, vanliga varor och måltider.
 
 - Ritade på 24×24, rundade former, inga konturer. Huvudformen i `currentColor`, andra tonen (klass `s`) i samma färg med 38 % opacitet – så ikonen följer textfärgen.
 - Källan finns i `components/bundle.js` (`Skafferi.icons`). I HTML: `<i class="sk-i" data-icon="egg"></i>`. Storlek styrs med `font-size`.

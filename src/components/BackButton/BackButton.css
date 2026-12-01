@@ -1,0 +1,10 @@
+.sk-back-button {
+  position: fixed;
+  z-index: 20;
+  top: max(var(--space-4), env(safe-area-inset-top));
+  left: max(var(--space-4), env(safe-area-inset-left));
+}
+
+.sk-back-button--inline {
+  position: static;
+}

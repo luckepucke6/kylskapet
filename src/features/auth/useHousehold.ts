@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from './AuthProvider';
+import { keys } from '../../lib/queryKeys';
 
 // Pågående/klara anrop per användare, skyddar mot dubbelkörning (StrictMode)
 const inflight = new Map<string, Promise<string>>();
@@ -45,30 +46,16 @@ export function resetHouseholdCache() {
 export function useHousehold() {
   const { session } = useAuth();
   const userId = session?.user.id;
-  const [householdId, setHouseholdId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) {
-      setHouseholdId(null);
-      setLoading(false);
-      setError(null);
-      resetHouseholdCache();
-      return;
-    }
-    let cancelled = false;
-    setHouseholdId(null);
-    setLoading(true);
-    setError(null);
-    ensureHousehold(supabase, userId)
-      .then((id) => !cancelled && setHouseholdId(id))
-      .catch(() => !cancelled && setError('Kunde inte hämta ditt hushåll.'))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  return { householdId, loading, error };
+  const query = useQuery({
+    queryKey: keys.household(userId ?? ''),
+    queryFn: () => ensureHousehold(supabase, userId!),
+    enabled: Boolean(userId),
+    // create_household muterar: ingen automatisk omkörning, visa det riktiga felet
+    retry: false,
+  });
+  return {
+    householdId: query.data ?? null,
+    loading: Boolean(userId) && query.isPending,
+    error: query.error ? (query.error instanceof Error && query.error.message ? query.error.message : 'Kunde inte hämta ditt hushåll.') : null,
+  };
 }

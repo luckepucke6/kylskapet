@@ -1,125 +1,106 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getPlaces, fetchItems, fetchStaples, updateItem as saveItem } from './api';
-import type { Item, Place, Staple } from './types';
+import type { Item, Staple } from './types';
 import type { Level } from '../../lib/levels';
+import { keys } from '../../lib/queryKeys';
 
 export function usePlaces(householdId: string | null) {
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [loading, setLoading] = useState(Boolean(householdId));
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    if (!householdId) {
-      setPlaces([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      setPlaces(await getPlaces(householdId));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Kunde inte hämta platserna.');
-    } finally {
-      setLoading(false);
-    }
-  }, [householdId]);
-
-  useEffect(() => { void refresh(); }, [refresh]);
-  return { places, loading, error, refresh };
+  const query = useQuery({
+    queryKey: keys.places(householdId ?? ''),
+    queryFn: () => getPlaces(householdId!),
+    enabled: Boolean(householdId),
+  });
+  return {
+    places: query.data ?? [],
+    loading: Boolean(householdId) && query.isPending,
+    error: query.error instanceof Error ? query.error.message : null,
+    refresh: query.refetch,
+  };
 }
 
-export function useItems(householdId: string | null) {
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(Boolean(householdId));
-  const [error, setError] = useState<string | null>(null);
-  const requestVersion = useRef(0);
+export function useItems(householdId: string | null, placeId?: string) {
+  const queryClient = useQueryClient();
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const changeVersions = useRef(new Map<string, number>());
-  const [loadedHouseholdId, setLoadedHouseholdId] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    if (!householdId) {
-      requestVersion.current += 1;
-      setItems([]);
-      setLoadedHouseholdId(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    const version = ++requestVersion.current;
-    try {
-      const fetched = await fetchItems(householdId);
-      if (requestVersion.current === version) setItems(fetched);
-    } catch (reason) {
-      if (requestVersion.current === version) {
-        setError(reason instanceof Error ? reason.message : 'Kunde inte hämta varorna.');
-      }
-    } finally {
-      if (requestVersion.current === version) {
-        setLoadedHouseholdId(householdId);
-        setLoading(false);
-      }
-    }
-  }, [householdId]);
+  // Rader med pågående nivåändring: ignorera dubbelklick
+  const changing = useRef(new Set<string>());
+  const query = useQuery({
+    queryKey: keys.items(householdId ?? '', placeId),
+    queryFn: async () => {
+      const items = await fetchItems(householdId!);
+      return placeId ? items.filter((item) => item.place_id === placeId) : items;
+    },
+    enabled: Boolean(householdId),
+  });
+  const items = query.data ?? [];
 
   // Returnerar den sparade varan (eller null om inget sparades).
   const changeLevel = useCallback(async (id: string, level: Level): Promise<Item | null> => {
     if (id.startsWith('temp-')) return null;
-    const previous = items.find((item) => item.id === id);
+    if (changing.current.has(id)) return null;
+    changing.current.add(id);
+    try {
+    // Avbryt pågående hämtningar innan vi tar ögonblicksbilden
+    if (householdId) await queryClient.cancelQueries({ queryKey: keys.items(householdId) });
+    const previous = queryClient.getQueryData<Item[]>(keys.items(householdId ?? '', placeId))?.find((item) => item.id === id);
     if (!previous) return null;
-    requestVersion.current += 1;
-    setLoading(false);
     const version = (changeVersions.current.get(id) ?? 0) + 1;
     changeVersions.current.set(id, version);
-    setItems((current) => current.map((item) => item.id === id ? { ...item, level } : item));
-    setError(null);
+    setMutationError(null);
+    queryClient.setQueryData<Item[]>(keys.items(householdId ?? '', placeId), (current) => (
+      current?.map((item) => item.id === id ? { ...item, level } : item)
+    ));
     try {
       const saved = await saveItem(id, { level });
       if (changeVersions.current.get(id) === version) {
-        setItems((current) => current.map((item) => item.id === id ? saved : item));
+        queryClient.setQueryData<Item[]>(keys.items(householdId ?? '', placeId), (current) => (
+          current?.map((item) => item.id === id ? saved : item)
+        ));
       }
       return saved;
     } catch (reason) {
       if (changeVersions.current.get(id) !== version) return null;
-      setItems((current) => current.map((item) => item.id === id ? previous : item));
-      setError(reason instanceof Error ? reason.message : 'Kunde inte ändra nivån.');
+      queryClient.setQueryData<Item[]>(keys.items(householdId ?? '', placeId), (current) => (
+        current?.map((item) => item.id === id ? previous : item)
+      ));
+      setMutationError(reason instanceof Error ? reason.message : 'Kunde inte ändra nivån.');
       return null;
     }
-  }, [items]);
+    } finally {
+      changing.current.delete(id);
+      // Synka alla items-nycklar (även syskon) med servern
+      if (householdId) void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+    }
+  }, [householdId, placeId, queryClient]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
   return {
     items,
-    loading: loading || Boolean(householdId && loadedHouseholdId !== householdId),
-    error,
-    refresh,
+    loading: Boolean(householdId) && query.isPending,
+    error: mutationError ?? (query.error instanceof Error ? query.error.message : null),
+    refresh: query.refetch,
     changeLevel,
   };
 }
 
 export function useStaples(householdId: string | null) {
-  const [staples, setStaples] = useState<Staple[]>([]);
-  const [loading, setLoading] = useState(Boolean(householdId));
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    if (!householdId) {
-      setStaples([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      setStaples(await fetchStaples(householdId));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Kunde inte hämta grundvarorna.');
-    } finally {
-      setLoading(false);
-    }
-  }, [householdId]);
-
-  useEffect(() => { void refresh(); }, [refresh]);
-  return { staples, setStaples, loading, error, refresh };
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: keys.staples(householdId ?? ''),
+    queryFn: () => fetchStaples(householdId!),
+    enabled: Boolean(householdId),
+  });
+  const setStaples = useCallback((update: Staple[] | ((current: Staple[]) => Staple[])) => {
+    if (householdId) void queryClient.cancelQueries({ queryKey: keys.staples(householdId) });
+    queryClient.setQueryData<Staple[]>(keys.staples(householdId ?? ''), (current = []) => (
+      typeof update === 'function' ? update(current) : update
+    ));
+  }, [householdId, queryClient]);
+  return {
+    staples: query.data ?? [],
+    setStaples,
+    loading: Boolean(householdId) && query.isPending,
+    error: query.error instanceof Error ? query.error.message : null,
+    refresh: query.refetch,
+  };
 }

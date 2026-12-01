@@ -161,3 +161,93 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .sk-phone__scroll > * { flex-shrink: 0; }
 .sk-phone .sk-nav { position: absolute; left: 14px; right: 14px; bottom: 18px; }
 .sk-phone__head { display: flex; align-items: center; justify-content: space-between; }
+
+/* =========================================================
+   Rörelse (v3). Tider och kurvor kommer från tokens: --duration-*, --stagger, --ease-*.
+   ========================================================= */
+
+/* Tryckfeedback: allt tryckbart krymper lite när det trycks */
+.sk-btn, .sk-tile, .sk-chip, .sk-place, .sk-feature, .sk-item, .sk-nav__plus, .sk-press {
+  transition: transform var(--duration-instant) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.sk-btn:active, .sk-tile:active, .sk-chip:active, .sk-place:active, .sk-feature:active, .sk-item:active, .sk-press:active { transform: scale(.97); }
+.sk-nav__plus:active { transform: scale(.92); }
+.sk-tile .tick { transform: scale(0); transition: transform var(--duration-fast) var(--ease-spring); display: grid; }
+.sk-tile.on .tick { transform: scale(1); }
+
+/* Intåg: kort och rader tonar in och glider upp. Sätt --i (0, 1, 2 …) per element för förskjutning. */
+@keyframes sk-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.sk-enter { animation: sk-enter var(--duration-base) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
+@keyframes sk-fade { from { opacity: 0; } to { opacity: 1; } }
+.sk-fade { animation: sk-fade var(--duration-fast) var(--ease-out) both; }
+
+/* Skeleton: grå former i innehållets storlek med ett mjukt skimmer */
+.sk-skel { background: var(--surface-muted); border-radius: var(--radius-md); position: relative; overflow: hidden; }
+.sk-skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.6) 50%, rgba(255,255,255,0) 100%); animation: sk-shimmer 1.4s ease-in-out infinite; }
+@keyframes sk-shimmer { to { transform: translateX(100%); } }
+.sk-skel--circle { border-radius: var(--radius-pill); }
+.sk-skel--line { height: 12px; border-radius: 6px; }
+
+/* Bilder tonar in när de laddats */
+.sk-img { opacity: 0; transition: opacity var(--duration-base) var(--ease-out); }
+.sk-img.loaded { opacity: 1; }
+
+/* Avbockning: bock ritas, text stryks över */
+.sk-check-path { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset var(--duration-base) var(--ease-out) 60ms; }
+.done .sk-check-path { stroke-dashoffset: 0; }
+.sk-strike { position: relative; display: inline-block; }
+.sk-strike::after { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--duration-base) var(--ease-out); }
+.done .sk-strike::after { transform: scaleX(1); }
+
+/* Ark nerifrån */
+.sk-backdrop { position: absolute; inset: 0; background: rgba(28,27,25,.35); opacity: 0; pointer-events: none; transition: opacity var(--duration-slow) var(--ease-out); }
+.sk-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: 12px var(--space-5) var(--space-6); transform: translateY(105%); transition: transform var(--duration-slow) var(--ease-out); box-shadow: 0 -10px 30px rgba(28,27,25,.15); }
+.sk-sheet__grip { width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 14px; }
+.is-open .sk-backdrop { opacity: 1; pointer-events: auto; }
+.is-open .sk-sheet { transform: none; }
+
+/* Mindre rörelse: bara övertoningar */
+@media (prefers-reduced-motion: reduce) {
+  .sk-enter { animation-name: sk-fade; }
+  .sk-btn:active, .sk-tile:active, .sk-chip:active, .sk-place:active, .sk-feature:active, .sk-item:active, .sk-press:active { transform: none; }
+  .sk-skel::after { animation: none; }
+  .sk-sheet { transition-property: opacity; }
+}
+
+/* =========================================================
+   v4: fler illustrationsfärger, toppbild efter tid/årstid, guide
+   ========================================================= */
+.il-ice { fill: var(--il-ice); } .il-moon { fill: var(--il-moon); } .il-night-dim { fill: var(--il-night-dim); }
+.il-sky-morning { fill: var(--il-sky-morning); } .il-sky-day { fill: var(--il-sky-day); } .il-sky-evening { fill: var(--il-sky-evening); } .il-sky-night { fill: var(--il-sky-night); }
+.il-hill-winter-1 { fill: var(--il-hill-winter-1); } .il-hill-winter-2 { fill: var(--il-hill-winter-2); }
+.il-hill-spring-1 { fill: var(--il-hill-spring-1); } .il-hill-spring-2 { fill: var(--il-hill-spring-2); }
+.il-hill-summer-1 { fill: var(--il-hill-summer-1); } .il-hill-summer-2 { fill: var(--il-hill-summer-2); }
+.il-hill-autumn-1 { fill: var(--il-hill-autumn-1); } .il-hill-autumn-2 { fill: var(--il-hill-autumn-2); }
+
+/* Toppbild: på natten blir texten ljus */
+.sk-hero--dark .sk-hero__text, .sk-hero--dark .sk-hero__text .sk-small { color: var(--on-ink); }
+.sk-hero__help { position: absolute; right: var(--space-5); top: 56px; background: rgba(255,255,255,.85); box-shadow: var(--shadow-card); }
+.sk-hero .sk-ill svg { transition: opacity var(--duration-slow) var(--ease-out); }
+
+/* Guide: spotlight som isolerar ett element, kort som förklarar */
+.sk-tour { position: absolute; inset: 0; z-index: 40; }
+.sk-tour__spot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-radius: var(--radius-lg); box-shadow: 0 0 0 3px rgba(255,255,255,.95), 0 0 0 2400px rgba(28,27,25,.62); pointer-events: none;
+  transition: left var(--duration-slow) var(--ease-out), top var(--duration-slow) var(--ease-out), width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out), border-radius var(--duration-slow) var(--ease-out); }
+.sk-tour__spot.pulse::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 3px rgba(255,255,255,.9); animation: sk-pulse 1.6s var(--ease-out) infinite; }
+@keyframes sk-pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(1.08); opacity: 0; } }
+.sk-tour__card { position: absolute; left: 14px; right: 14px; background: var(--surface); border-radius: var(--radius-lg); padding: 16px 18px 14px; box-shadow: 0 20px 40px rgba(28,27,25,.3); }
+.sk-tour__card.center { top: 50%; transform: translateY(-50%); }
+.sk-tour__ill { height: 120px; margin: -4px -4px 8px; border-radius: var(--radius-md); overflow: hidden; position: relative; }
+.sk-tour__ill .sk-ill { position: absolute; inset: 4px; }
+.sk-tour__head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.sk-tour__step { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.sk-tour__card h3 { margin: 0 0 4px; font-size: 19px; line-height: 24px; font-weight: 900; }
+.sk-tour__card p { margin: 0; font-size: 15px; line-height: 22px; color: var(--ink); }
+.sk-tour__foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 8px; }
+.sk-tour__dots { display: flex; gap: 4px; margin-left: auto; }
+.sk-tour__dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--border); transition: width var(--duration-fast) var(--ease-out), background-color var(--duration-fast); }
+.sk-tour__dots span.on { width: 18px; background: var(--ink); }
+.sk-tour__skip { font: inherit; border: 0; background: none; color: var(--ink-muted); font-size: 14px; font-weight: 700; cursor: pointer; padding: 6px 4px; white-space: nowrap; }
+.sk-tour.out { opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .sk-tour__spot { transition: none; } .sk-tour__spot.pulse::after { animation: none; } }

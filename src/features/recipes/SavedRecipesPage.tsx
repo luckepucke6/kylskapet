@@ -1,6 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { BackButton } from '../../components/BackButton/BackButton';
 import { Button } from '../../components/Button';
+import { Enter } from '../../components/Motion/Enter';
+import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
+import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
+import { keys } from '../../lib/queryKeys';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { useItems, useStaples } from '../inventory/hooks';
@@ -30,14 +36,18 @@ function parsedMatchesIngredients(recipe: { ingredients: string[]; ingredients_p
 
 export function SavedRecipesPage() {
   const navigate = useNavigate();
-  const { householdId, error: householdError } = useHousehold();
-  const { recipes, loading, error, reload } = useSavedRecipes(householdId);
+  const queryClient = useQueryClient();
+  const { householdId, loading: householdLoading, error: householdError } = useHousehold();
+  const { recipes, loading, error } = useSavedRecipes(householdId);
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
+  const recipesPending = householdLoading || loading;
+  const showRecipeSkeletons = useDelayedFlag(recipesPending);
   const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const recipeEntranceShown = useRef(false);
 
   const filteredRecipes = useMemo(() => recipes
     .filter((recipe) => category === 'any' || recipe.category === category)
@@ -47,13 +57,15 @@ export function SavedRecipesPage() {
     query,
     recipes,
   ]);
+  const animateRecipeCards = !recipeEntranceShown.current && !recipesPending && filteredRecipes.length > 0;
+  if (animateRecipeCards) recipeEntranceShown.current = true;
 
   async function runAction(recipe: SavedRecipe, action: () => Promise<void>) {
     setBusyId(recipe.id);
     setActionError(null);
     try {
       await action();
-      await reload();
+      if (householdId) await queryClient.invalidateQueries({ queryKey: keys.savedRecipes(householdId) });
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Åtgärden kunde inte genomföras.');
     } finally {
@@ -67,7 +79,8 @@ export function SavedRecipesPage() {
   }
 
   return (
-    <InventoryFrame title="Mina recept" active="recipe">
+    <InventoryFrame back title="Mina recept" active="recipe">
+      <BackButton />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
@@ -107,12 +120,20 @@ export function SavedRecipesPage() {
         </div>
       </section>
 
-      {loading ? (
-        <p role="status" className="sk-small">Hämtar dina recept…</p>
+      {recipesPending ? (
+        <div className="flex flex-col gap-4" aria-busy="true">
+          {[0, 1, 2].map((index) => <SkeletonCard key={index} visible={showRecipeSkeletons} lines={4} />)}
+        </div>
       ) : filteredRecipes.length ? (
         <div className="flex flex-col gap-4">
-          {filteredRecipes.map((recipe) => (
-            <article key={recipe.id} className="sk-card flex flex-col gap-3">
+          {filteredRecipes.map((recipe, index) => (
+            <Enter
+              as="article"
+              className="sk-card flex flex-col gap-3"
+              index={index}
+              enabled={animateRecipeCards}
+              key={recipe.id}
+            >
               <header className="flex items-start justify-between gap-3">
                 <h2 className="sk-title-2">{recipe.title}</h2>
                 <Button
@@ -194,7 +215,7 @@ export function SavedRecipesPage() {
                   </div>
                 </div>
               </details>
-            </article>
+            </Enter>
           ))}
         </div>
       ) : (

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { Icon } from '../../icons';
+import { BackButton } from '../../components/BackButton/BackButton';
+import { Skeleton } from '../../components/Skeleton/Skeleton';
+import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { MAX_ITEMS_ERROR } from './api';
@@ -130,8 +133,10 @@ function SettingsList({
 }
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { settings, loading, saving, error, ready, save } = useSettings(householdId);
+  const showSkeletons = useDelayedFlag(householdLoading || loading);
   const [draft, setDraft] = useState<HouseholdSettings>(EMPTY_SETTINGS);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -152,16 +157,39 @@ export function SettingsPage() {
   }
 
   return (
-    <InventoryFrame title="Inställningar" active="home">
+    <InventoryFrame back title="Inställningar" active="settings">
+      <BackButton />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      {(householdLoading || loading) && <p className="sk-small">Hämtar inställningar…</p>}
+      {(householdLoading || loading) && (
+        <div className="flex flex-col gap-5" aria-busy="true">
+          <section className="sk-card flex flex-col gap-5">
+            <h2 className="sk-title-2">Profil</h2>
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex flex-col gap-3">
+                <Skeleton variant="line" width={100} height={18} visible={showSkeletons} />
+                <div className="flex gap-2">
+                  {[0, 1, 2].map((chip) => <Skeleton key={chip} width={72} height={42} className="rounded-pill" visible={showSkeletons} />)}
+                </div>
+              </div>
+            ))}
+          </section>
+          <section className="sk-card flex flex-col gap-4">
+            <h2 className="sk-title-2">Redskap hemma</h2>
+            <Skeleton variant="line" width="55%" height={18} visible={showSkeletons} />
+            <Skeleton width="100%" height={48} visible={showSkeletons} />
+          </section>
+        </div>
+      )}
       {/* Misslyckad hämtning: visa inget formulär så att sparade allergier aldrig skrivs över med tomt */}
       {!householdLoading && !loading && !ready && (
         <ErrorMessage>Inställningarna kunde inte hämtas, så de går inte att ändra just nu. Ladda om sidan och försök igen.</ErrorMessage>
       )}
       {!householdLoading && !loading && ready && (
         <>
+          <Button type="button" variant="soft" onClick={() => navigate('/', { state: { startGuide: true } })}>
+            Visa guiden
+          </Button>
           <section className="sk-card flex flex-col gap-5" aria-labelledby="settings-profile">
             <h2 className="sk-title-2" id="settings-profile">Profil</h2>
             {profileLists.map(({ key, label, quickOptions }) => (

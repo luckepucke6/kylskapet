@@ -1,11 +1,19 @@
-import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { EatSoonCard } from '../../../components/EatSoonCard';
 import { FeatureCard } from '../../../components/FeatureCard';
+import { Guide, guideSteps } from '../../../components/Guide';
+import { markGuideSeen, shouldAutoStartGuide } from '../../../components/Guide/guideSeen';
+import { HeroScene } from '../../../components/HeroScene';
+import { Enter } from '../../../components/Motion/Enter';
 import { PlaceCard } from '../../../components/PlaceCard';
-import { QuickAdd } from '../../../components/QuickAdd';
-import { Illustration } from '../../../illustrations';
+import { Skeleton } from '../../../components/Skeleton/Skeleton';
+import { SkeletonPlaceCard } from '../../../components/Skeleton/SkeletonPlaceCard';
+import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { daysUntil } from '../../../lib/dates';
+import { prefetchPlace } from '../../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { useHousehold } from '../../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
@@ -27,13 +35,6 @@ function categoryLabel(category: Item['category']): string {
   })[category];
 }
 
-function greeting(now: Date): string {
-  const hour = now.getHours();
-  if (hour < 10) return 'God morgon';
-  if (hour < 18) return 'Hej';
-  return 'God kväll';
-}
-
 function todayLabel(now: Date): string {
   const text = new Intl.DateTimeFormat('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   return text.charAt(0).toLocaleUpperCase('sv') + text.slice(1);
@@ -41,11 +42,62 @@ function todayLabel(now: Date): string {
 
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const queryClient = useQueryClient();
+  const routeGuideRequested = (location.state as { startGuide?: boolean } | null)?.startGuide === true;
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideRequested, setGuideRequested] = useState(false);
+  const autoStartHandled = useRef(false);
+  const returnPlaceId = (location.state as { returnPlaceId?: string } | null)?.returnPlaceId;
+  const placeEntranceShown = useRef(false);
   const now = new Date();
   const { signOut } = useAuth();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const placesPending = householdLoading || placesLoading || itemsLoading;
+  const homeReady = !placesPending && !householdError && !placesError && !itemsError;
+  const showPlaceSkeletons = useDelayedFlag(placesPending);
+  const returningToPlace = Boolean(returnPlaceId) || (navigationType === 'POP' && location.key !== 'default');
+  const animatePlaces = !placeEntranceShown.current && !returningToPlace;
+  if (!placesPending && places.length) placeEntranceShown.current = true;
+
+  useEffect(() => {
+    if (guideOpen) return;
+    // Manuell start (frågetecken/Inställningar) ska fungera även vid datafel.
+    if (routeGuideRequested) {
+      autoStartHandled.current = true;
+      window.scrollTo(0, 0);
+      markGuideSeen();
+      setGuideOpen(true);
+      navigate('/', { replace: true, state: null });
+      return;
+    }
+    if (guideRequested) {
+      autoStartHandled.current = true;
+      setGuideRequested(false);
+      window.scrollTo(0, 0);
+      markGuideSeen();
+      setGuideOpen(true);
+      return;
+    }
+    // Automatisk start väntar tills hemvyn är redo.
+    if (!homeReady || autoStartHandled.current) return;
+
+    autoStartHandled.current = true;
+    if (shouldAutoStartGuide()) {
+      window.scrollTo(0, 0);
+      markGuideSeen();
+      setGuideOpen(true);
+    }
+  }, [guideOpen, guideRequested, homeReady, navigate, routeGuideRequested]);
+
+  function requestGuide() {
+    // Ignorera begäran medan guiden redan är öppen så den inte öppnas igen vid stängning.
+    if (guideOpen) return;
+    setGuideRequested(true);
+  }
 
   const availableItems = items.filter(isAvailable);
   const soon = availableItems
@@ -61,42 +113,65 @@ export function HomePage() {
     <InventoryFrame
       title="iSkafferi"
       active="home"
-      hero={
-        <div className="sk-hero">
-          <Illustration name="hero" />
-          <div className="sk-hero__text">
-            <p className="sk-small">{todayLabel(now)}</p>
-            <h1 className="sk-title-1">{greeting(now)}</h1>
-          </div>
-        </div>
-      }
+      hero={<HeroScene dateLabel={todayLabel(now)} title="iSkafferi" onHelp={requestGuide} />}
     >
-      <div className="relative -mt-12">
-        <QuickAdd onAdd={(text) => navigate('/vara/ny', { state: { name: text } })} />
-      </div>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
-      <EatSoonCard items={soon} />
-      <section className="flex flex-col gap-3" aria-labelledby="home-places">
+      {placesPending ? (
+        <section className="sk-card sk-eat-soon" aria-labelledby="sk-eat-soon-title" aria-busy="true">
+          <header className="sk-eat-soon__head">
+            <div className="sk-eat-soon__title">
+              <h2 className="sk-title-2" id="sk-eat-soon-title">Ät snart</h2>
+              <Skeleton variant="circle" width={28} height={28} visible={showPlaceSkeletons} />
+            </div>
+            <Link className="sk-text-link" to="/lager">Visa alla</Link>
+          </header>
+          <div className="sk-eat-soon__list">
+            {[0, 1, 2].map((index) => (
+              <div className="sk-eat-soon__row" key={index}>
+                <Skeleton variant="circle" width={36} height={36} visible={showPlaceSkeletons} />
+                <Skeleton variant="line" width={`${42 + index * 12}%`} height={18} visible={showPlaceSkeletons} />
+                <Skeleton width={68} height={24} visible={showPlaceSkeletons} />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : <EatSoonCard items={soon} />}
+      <section className="flex flex-col gap-3" aria-labelledby="home-places" data-tour="places">
         <h2 className="sk-title-2" id="home-places">Dina platser</h2>
-        {householdLoading || placesLoading || itemsLoading ? (
-          <p className="sk-small">Hämtar lagret…</p>
+        {placesPending ? (
+          <div className="grid grid-cols-2 gap-3" aria-busy="true">
+            <SkeletonPlaceCard visible={showPlaceSkeletons} />
+            <SkeletonPlaceCard visible={showPlaceSkeletons} />
+          </div>
         ) : places.length ? (
           <div className="grid grid-cols-2 gap-3">
-            {places.map((place) => {
+            {places.map((place, index) => {
               const placeItems = availableItems.filter((item) => item.place_id === place.id);
               const expiring = placeItems.filter(
                 (item) => item.expires_on && (daysUntil(item.expires_on) ?? Infinity) <= 3,
               ).length;
               return (
-                <PlaceCard
-                  key={place.id}
-                  plats={place.name}
-                  antalVaror={placeItems.length}
-                  antalSnart={expiring}
-                  onClick={() => navigate(`/plats/${place.id}`)}
-                />
+                <Enter index={index} enabled={animatePlaces} key={place.id}>
+                  <PlaceCard
+                    transitionId={place.id}
+                    transitionBack={returnPlaceId === place.id || navigationType === 'POP'}
+                    plats={place.name}
+                    antalVaror={placeItems.length}
+                    antalSnart={expiring}
+                    onClick={() => navigate(`/plats/${place.id}`, { state: { name: place.name, fromPlaceCard: true } })}
+                    onPointerDown={() => {
+                      if (householdId) void prefetchPlace(queryClient, householdId, place.id);
+                    }}
+                    onTouchStart={() => {
+                      if (householdId) void prefetchPlace(queryClient, householdId, place.id);
+                    }}
+                    onMouseEnter={() => {
+                      if (householdId) void prefetchPlace(queryClient, householdId, place.id);
+                    }}
+                  />
+                </Enter>
               );
             })}
           </div>
@@ -105,12 +180,20 @@ export function HomePage() {
         )}
       </section>
       <FeatureCard
-        to="/recept"
-        title="Vad kan jag laga?"
-        text="Recept på det du har hemma"
-        illustration="recipe"
-        tint="var(--color-place-pantry-soft)"
+        to="/lager"
+        title="Allt"
+        text="Visa hela lagret"
+        illustration="pantry"
       />
+      <div data-tour="recipe">
+        <FeatureCard
+          to="/recept"
+          title="Vad kan jag laga?"
+          text="Recept på det du har hemma"
+          illustration="recipe"
+          tint="var(--color-place-pantry-soft)"
+        />
+      </div>
       <FeatureCard
         to="/lista"
         title="Fota kvittot"
@@ -127,6 +210,7 @@ export function HomePage() {
           Logga ut
         </button>
       </div>
+      {guideOpen && <Guide steps={guideSteps} onEnd={() => setGuideOpen(false)} />}
     </InventoryFrame>
   );
 }

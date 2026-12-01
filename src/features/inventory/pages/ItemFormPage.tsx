@@ -1,10 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BarcodeScanner } from '../../../components/BarcodeScanner/BarcodeScanner';
+import { BackButton } from '../../../components/BackButton/BackButton';
 import { Button } from '../../../components/Button';
+import { FadeImg } from '../../../components/Skeleton/FadeImg';
+import { Skeleton } from '../../../components/Skeleton/Skeleton';
+import { SkeletonCard } from '../../../components/Skeleton/SkeletonCard';
+import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { lookupBarcode, normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
+import { keys } from '../../../lib/queryKeys';
 import { useHousehold } from '../../auth/useHousehold';
 import { useRestockPrompt } from '../../shopping/RestockPrompt';
 import { useSettings } from '../../settings/hooks';
@@ -39,23 +46,62 @@ const placeLook: Record<string, { icon: IconName; color: string }> = {
   fruktskål: { icon: 'fruitbowl', color: 'var(--color-place-fruit-soft)' },
 };
 
-export function ItemFormPage() {
+function FormFrame({
+  sheet,
+  title,
+  hero,
+  children,
+}: {
+  sheet: boolean;
+  title: string;
+  hero: ReactNode;
+  children: ReactNode;
+}) {
+  if (sheet) {
+    return <div className="mx-auto flex max-w-md flex-col gap-5">{hero}{children}</div>;
+  }
+  return <InventoryFrame title={title} active="pantry" hero={hero}>{children}</InventoryFrame>;
+}
+
+export function ItemFormPage({
+  sheet = false,
+  onClose,
+}: {
+  sheet?: boolean;
+  onClose?: () => void;
+}) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
-  const { householdId, loading: householdLoading } = useHousehold();
+  const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
-  const { items, loading: itemsLoading } = useItems(householdId);
+  const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { settings, ready: settingsReady, error: settingsError } = useSettings(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const item = items.find((candidate) => candidate.id === id);
+  const showLoadSkeletons = useDelayedFlag(Boolean(id) && (householdLoading || itemsLoading));
+  const placesPending = householdLoading || placesLoading;
+  const showPlaceSkeletons = useDelayedFlag(placesPending);
   // Håller reda på om sidan fortfarande är monterad (så vi inte navigerar efter unmount).
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+      // Avbryt pågående streckkodsuppslag när sidan lämnas.
+      lookupAbort.current?.abort();
+    };
   }, []);
+  // Versionsvakt: bara det senaste uppslaget får skriva till formuläret
+  const lookupVersion = useRef(0);
+  const lookupAbort = useRef<AbortController | null>(null);
   const [imageZoom, setImageZoom] = useState(false);
+  const zoomRef = useRef<HTMLDivElement>(null);
+  // Flytta fokus till bilddialogen när den öppnas.
+  useEffect(() => {
+    if (imageZoom) zoomRef.current?.focus();
+  }, [imageZoom]);
   const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? '');
   const [placeId, setPlaceId] = useState('');
   const [category, setCategory] = useState<ItemCategory>('other');
@@ -128,18 +174,20 @@ export function ItemFormPage() {
         // Blev varan slut? Fråga om den ska på inköpslistan.
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
       } else await addItem({ household_id: householdId, ...input });
+      await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
       if (!mounted.current) return;
-      navigate(`/plats/${placeId}`);
+      const target = `/plats/${placeId}`;
+      const background = (location.state as { backgroundLocation?: { pathname: string } } | null)?.backgroundLocation;
+      const historyIndex = window.history.state?.idx;
+      // Ark över samma plats: gå tillbaka i stället för att lägga en dubblett av /plats/X i historiken.
+      if (sheet && background?.pathname === target && typeof historyIndex === 'number' && historyIndex > 0) navigate(-1);
+      else navigate(target, { replace: true });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Kunde inte spara varan.');
+      if (mounted.current) setError(reason instanceof Error ? reason.message : 'Kunde inte spara varan.');
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
-
-  // Versionsvakt: bara det senaste uppslaget får skriva till formuläret
-  const lookupVersion = useRef(0);
-  const lookupAbort = useRef<AbortController | null>(null);
 
   // Manuell ändring av namn/streckkod gör att skannad produktdata inte längre gäller
   function invalidateScan() {
@@ -202,7 +250,7 @@ export function ItemFormPage() {
   if (scannedProduct) {
     scannedCheck = settingsReady && !settingsError
       ? checkProduct(scannedProduct, settings)
-      : { status: 'unknown', reasons: [settingsError ?? 'Laddar preferenser…'] };
+      : { status: 'unknown', reasons: settingsError ? [settingsError] : [] };
   }
 
   async function remove() {
@@ -211,20 +259,32 @@ export function ItemFormPage() {
     setError(null);
     try {
       await deleteItem(id);
+      if (householdId) await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      if (!mounted.current) return;
       navigate('/lager');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Kunde inte ta bort varan.');
+      if (mounted.current) setError(reason instanceof Error ? reason.message : 'Kunde inte ta bort varan.');
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
 
   if (id && (householdLoading || itemsLoading)) {
-    return <InventoryFrame title="Vara" active="pantry"><p className="sk-small">Hämtar varan…</p></InventoryFrame>;
-  }
-  if (id && !item) {
     return (
-      <InventoryFrame title="Vara" active="pantry">
+      <InventoryFrame back title="Redigera vara" active="pantry">
+        <BackButton />
+        <div aria-busy="true">
+          <SkeletonCard visible={showLoadSkeletons} lines={3} />
+          <SkeletonCard visible={showLoadSkeletons} lines={4} />
+        </div>
+      </InventoryFrame>
+    );
+  }
+  // Visa inte "hittades inte" när hushåll/varor fortfarande laddas eller har fel.
+  if (id && !item && !householdError && !itemsError) {
+    return (
+      <InventoryFrame back title="Vara" active="pantry">
+        <BackButton />
         <ErrorMessage>Varan kunde inte hittas.</ErrorMessage>
         <Link className="font-bold text-ink" to="/lager">Till lagret</Link>
       </InventoryFrame>
@@ -252,24 +312,35 @@ export function ItemFormPage() {
     setExpiresOn(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
   };
 
-  return (
-    <InventoryFrame
-      title={id ? 'Redigera vara' : 'Ny vara'}
-      active="pantry"
-      hero={
+  const formTitle = id ? 'Redigera vara' : 'Ny vara';
+  const formHero = sheet ? (
+    <header className="flex items-center justify-between gap-3">
+      <h1 className="sk-title-2">{formTitle}</h1>
+      <div className="flex gap-2">
+        <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={lookupBusy} onClick={() => setScanning(true)}>
+          <Icon name="barcode" />
+        </button>
+        <button type="button" className="sk-round" aria-label="Stäng" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+    </header>
+  ) : (
         <header className="sk-form-head pb-6 pt-8">
-          <button type="button" className="sk-round" aria-label="Stäng" onClick={() => navigate(-1)}>
-            <Icon name="close" />
-          </button>
-          <h1>{id ? 'Redigera vara' : 'Ny vara'}</h1>
+          <BackButton className="sk-back-button--inline" />
+          <h1>{formTitle}</h1>
           <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={lookupBusy} onClick={() => setScanning(true)}>
             <Icon name="barcode" />
           </button>
         </header>
-      }
-    >
+  );
+
+  return (
+    <FormFrame sheet={sheet} title={formTitle} hero={formHero}>
       {restockDialog}
       {scanning && <BarcodeScanner onDetected={handleDetected} onClose={() => setScanning(false)} />}
+      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
+      {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <form className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
@@ -277,7 +348,7 @@ export function ItemFormPage() {
           <Icon name={iconFor(name, categoryLabel)} size={32} />
           <input
             required
-            autoFocus={!id}
+            autoFocus={!id && !sheet}
             aria-label="Namn"
             placeholder="Vad har du köpt?"
             value={name}
@@ -288,10 +359,14 @@ export function ItemFormPage() {
         {scannedCheck && <PreferenceFeedback check={scannedCheck} hasPreferences={hasPreferences || !settingsReady} />}
         <section>
           <span className="sk-field-label">Var ska den ligga?</span>
-          {places.length ? (
+          {placesPending ? (
+            <div className="sk-tiles" aria-busy="true">
+              {[0, 1, 2, 3].map((index) => <Skeleton key={index} visible={showPlaceSkeletons} height={64} />)}
+            </div>
+          ) : places.length ? (
             <ChoiceTiles label="Plats" options={placeOptions} value={placeId} onChange={setPlaceId} />
-          ) : (
-            <p className="sk-small">{placesLoading ? 'Hämtar platser…' : 'Skapa en plats först.'}</p>
+          ) : placesError || householdError ? null : (
+            <p className="sk-small">Skapa en plats först.</p>
           )}
         </section>
         <section>
@@ -343,21 +418,31 @@ export function ItemFormPage() {
         </section>
         {imageUrl && (
           <button type="button" aria-label="Förstora bilden" className="w-fit rounded-lg" onClick={() => setImageZoom(true)}>
-            <img src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />
+            <FadeImg src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />
           </button>
         )}
         {imageUrl && imageZoom && (
           <div
+            ref={zoomRef}
             role="dialog"
+            aria-modal="true"
             aria-label="Förstorad bild"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              // Escape stänger bara bilden, inte arket under.
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setImageZoom(false);
+              }
+            }}
             className="fixed inset-0 z-30 flex items-center justify-center bg-ink/80 p-5"
             onClick={() => setImageZoom(false)}
           >
-            <img src={imageUrl} alt="" className="max-h-full max-w-full rounded-lg bg-surface object-contain" />
+            <FadeImg src={imageUrl} alt="" className="max-h-full max-w-full rounded-lg bg-surface object-contain" />
           </div>
         )}
         {nutrition && <NutritionPanel nutrition={nutrition} />}
-        <Button type="submit" variant="large" disabled={busy || placesLoading || !places.length}>
+        <Button type="submit" variant="large" disabled={busy || placesPending || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}
         </Button>
       </form>
@@ -366,6 +451,6 @@ export function ItemFormPage() {
           Ta bort vara
         </Button>
       )}
-    </InventoryFrame>
+    </FormFrame>
   );
 }

@@ -27,6 +27,8 @@
 Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, ingredienser som data, recipe-import) är mergat och live. Det som är kvar är manuell test på mobil (se testlistan överst) och uppföljning av öppna punkter.
 
 ## ✅ Klart
+- Profil och inställningar per hushåll (allergier, kost, ogillar, redskap), allergikontroll i skanner och recept (klient + server), bäst före-tips, datumväljare, utskrift JSON/text – PR #4, `src/features/settings/`, `supabase/migrations/0013_household_settings.sql`. Ej provat på mobil förutom att nya versionen laddas.
+- Designsystem v2 (egna ikoner, illustrationer, val i stället för formulär) – PR #3
 - Lager, platser, varor med nivå/antal/vikt – `src/features/inventory/`
 - Inköpslista med godkännande av inläggning i skafferiet – `src/features/shopping/PutAwayPanel.tsx`
 - Recept via Edge Function och avdrag vid tillagning – `src/features/recipes/`
@@ -49,11 +51,13 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Inköpsförslag + små fixar (2026-12-01, PR #2 mergad och live på GitHub Pages): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
 
 ## 🔄 Pågår
-- Steg 1–7 (profil, redskap, inställningar, butiksskanner, bäst före-tips, datumväljare, utskrift) byggda och granskade, ocommittade på main. Väntar på Lucas OK för migration 0013, deploy av `recipes` och commit.
-- (tidigare: PR #2 mergad och publicerad; inköpsförslag och små fixar ej provade på mobil)
+- v4-uppdatering (2026-12-01, ej committat, ej mobiltestat): design-system v4 inlagt; ikoner (96) och illustrationer synkade (kategori `fryst` ger nu `snowflake`, bekräfta); dynamisk toppbild HeroScene (tid på dygnet + årstid, hälsning, ljus text på natten, uppdateras var 15:e min); Guide-rundtur (första gången, frågetecknet på Hem, "Visa guiden" i Inställningar; sedd sparas i localStorage per enhet; stegen Lägg till snabbt och Skanna utelämnade). tsc, vitest 185 och build gröna enligt Copilot.
+- v3-bygget (2026-12-01, ej committat, ej mobiltestat): designsystem v3, TanStack Query, skeletons, rörelse (motion.ts), tillbaka-pil, Hem utan snabbruta ("iSkafferi" + "Allt"-kort), ny meny (Hem, Lista, Recept, Inställningar + plus, ingen Lager-flik). Validator: 5 VIKTIG fixade. tsc, vitest 161 och build gröna enligt agent. Granskning (agy-reviewer) kördes inte: Gemini-kvoten slut, återställs ca 1,5 h. Granskad av Gemini (agy-reviewer, tre smala körningar) och KRITISK/VIKTIG åtgärdade av implementer: Guide (focus trap, inert), rörelse/navigation (popLayout, bottenark), Query/avbockning (cache rensas vid utloggning, dubbelklicksspärrar). tsc, vitest 187 och build gröna. Kvar: mobiltesta (layoutId mellan sidor, bottenark, guiden), bekräfta `fryst`→`snowflake`, ev. flytta guide-sedd till databasen, committa när Lucas säger till.
+- Inget just nu. PR #3 (designsystem v2) och PR #4 (steg 1–7) är mergade och publicerade; migration 0013 körd, `recipes` v5 deployad.
 
 ## ⏭️ Nästa
-00. Kör migration 0013 → `functions deploy recipes` → merga/pusha (i den ordningen, annars ger recipes 500). Mobiltesta Inställningar, skannern och utskrift.
+00. Inställningar/redskap: fler redskap att välja (t.ex. spis, riskokare, sous vide). Sök fram en bra lista på webben när vi bygger det (inte gjort än), lägg i TOOL_WORDS (server) och redskapsvalet i Inställningar.
+00. Mobiltesta Inställningar (allergi, kost, redskap), skannern med preferenser, bäst före-tips, datumväljaren och utskrift. Tips: om appen visar gammal version, stäng den helt och öppna två gånger (PWA-cache).
 0. Mobiltesta inköpsförslagen (se Klart) och de små fixarna från WIP-commiten, committa sedan
 1. Testa PWA-installation (appen live på https://luckepucke6.github.io/kylskapet/)
 2. Testa att gå med via kod med ett riktigt andra konto
@@ -105,6 +109,8 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-12-01 – PR #2 (små fixar + inköpsförslag) mergad, Pages-publicering lyckades.
 - 2026-12-01 – Byggde inköpsförslag (Snart slut, fråga vid slut, saldo på Alltid hemma). Känt: namesMatch är asymmetrisk (Tomat/Tomater), gruppering på exakt namn. `agy-ask` research-modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.
 - 2026-12-01 – Designsystem v2 (PR #3) mergad. Byggde steg 1–7: household_settings (migration 0013, ej körd), Inställningar, allergi-/kostkontroll i skanner och recept (klient + server), bäst före-tips, datumväljare, utskrift JSON/text. Slutgranskning rättad. Känt: konservativa falska varningar (t.ex. majskorn), hushållsval klient/server kan skilja.
+- 2026-12-01 – PR #4 mergad, migration 0013 körd, `recipes` v5 deployad. Önskemål inlagda under Nästa: Hem utan snabbruta och med "iSkafferi", ny nedre meny (Inställningar längst till höger, lager via Hem), fler redskap. Känt: konservativa falska allergivarningar (t.ex. majskorn); klient/server kan välja olika hushåll om användaren har flera.
+- 2026-12-01 – Önskemål inlagda: tillbaka-pil på undersidor, smooth-pass (TanStack Query, skeletons, inga hopp, motion, reduced-motion).
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.

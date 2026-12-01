@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
 import { fetchStaples } from '../inventory/api';
 import { isAvailable } from '../inventory/availability';
 import type { Item } from '../inventory/types';
 import { addShoppingItem, fetchShoppingItems } from './api';
 import { shouldAskRestock } from './match';
+import { keys } from '../../lib/queryKeys';
 
 // Liten dialog: "X är slut – lägg på inköpslistan?" (Ja/Nej).
 export function RestockPrompt({
@@ -66,6 +68,7 @@ export function RestockPrompt({
 
 // Hook: hittar varor som blivit slut och frågar en i taget. askRestock resolvar när alla är besvarade.
 export function useRestockPrompt(householdId: string | null) {
+  const queryClient = useQueryClient();
   const [current, setCurrent] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
   const resolver = useRef<((yes: boolean) => void) | null>(null);
@@ -96,8 +99,16 @@ export function useRestockPrompt(householdId: string | null) {
 
     try {
       const [staples, shopping] = await Promise.all([
-        fetchStaples(householdId),
-        fetchShoppingItems(householdId),
+        queryClient.ensureQueryData({
+          queryKey: keys.staples(householdId),
+          queryFn: () => fetchStaples(householdId),
+          revalidateIfStale: true,
+        }),
+        queryClient.ensureQueryData({
+          queryKey: keys.shopping(householdId),
+          queryFn: () => fetchShoppingItems(householdId),
+          revalidateIfStale: true,
+        }),
       ]);
       // Bara orockade rader räknas som redan på listan.
       const shoppingNames = shopping.filter(({ done }) => !done).map(({ name }) => name);
@@ -119,6 +130,7 @@ export function useRestockPrompt(householdId: string | null) {
           setBusy(true);
           try {
             await addShoppingItem(householdId, removed.name, { itemId: removed.id });
+            void queryClient.invalidateQueries({ queryKey: keys.shopping(householdId) });
             shoppingNames.push(removed.name);
           } catch {
             // Fel för en vara ska inte stoppa frågorna för resten.
@@ -133,7 +145,7 @@ export function useRestockPrompt(householdId: string | null) {
       setCurrent(null);
       setBusy(false);
     }
-  }, [householdId]);
+  }, [householdId, queryClient]);
 
   // Lägger anropet sist i kön; kön bryts aldrig av fel.
   const askRestock = useCallback((before: Item[], after: Item[]) => {

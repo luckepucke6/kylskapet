@@ -1,0 +1,44 @@
+<!-- @dsCard group="Rörelse" height=520 subtitle="Före: laddtext · Efter: skeleton som tonar över" -->
+<div class="sk-stage" style="align-items:flex-start;gap:28px">
+  <style>
+    .sk-demo { width: 330px; }
+    .sk-demo h2 { margin: 0 0 4px; }
+    .sk-swap { position: relative; min-height: 300px; }
+    .sk-swap > div { position: absolute; inset: 0; display:flex; flex-direction:column; gap:10px; transition: opacity var(--duration-fast) var(--ease-out); }
+    .skel-row { display:flex; align-items:center; gap:12px; background:var(--surface); border-radius:var(--radius-lg); padding:12px; box-shadow:var(--shadow-card); }
+  </style>
+  <div class="sk-demo">
+    <p class="sk-caption">Så här ska det inte se ut</p>
+    <h2 class="sk-title-1" style="color:var(--ink-muted)">Plats</h2>
+    <p class="sk-small">Hämtar varor…</p>
+  </div>
+  <div class="sk-demo">
+    <p class="sk-caption">Så här ska det se ut</p>
+    <h2 class="sk-title-1">Kyl</h2>
+    <p class="sk-small" style="margin-bottom:12px">Mejeri</p>
+    <div class="sk-swap">
+      <div id="skel">
+        <div class="skel-row"><span class="sk-skel sk-skel--circle" style="width:44px;height:44px"></span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk-skel sk-skel--line" style="width:55%"></span><span class="sk-skel sk-skel--line" style="width:30%"></span></div></div>
+        <div class="skel-row"><span class="sk-skel sk-skel--circle" style="width:44px;height:44px"></span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk-skel sk-skel--line" style="width:40%"></span><span class="sk-skel sk-skel--line" style="width:25%"></span></div></div>
+        <div class="skel-row"><span class="sk-skel sk-skel--circle" style="width:44px;height:44px"></span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk-skel sk-skel--line" style="width:62%"></span><span class="sk-skel sk-skel--line" style="width:34%"></span></div></div>
+      </div>
+      <div id="real" style="opacity:0">
+        <div class="sk-item sk-enter" style="--i:0"><span class="sk-icon" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="egg"></i></span><div class="sk-item__text"><p class="sk-title-3">Ägg</p><span class="sk-small">6 st</span></div></div>
+        <div class="sk-item sk-enter" style="--i:1"><span class="sk-icon" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="milk"></i></span><div class="sk-item__text"><p class="sk-title-3">Mjölk</p><div class="sk-item__meta"><span class="sk-small">½ kvar</span><span class="sk-pill sk-pill--soon"><i class="sk-i" data-icon="clock"></i>Imorgon</span></div></div><span class="sk-seg"><span class="on"></span><span class="on"></span><span></span><span></span></span></div>
+        <div class="sk-item sk-enter" style="--i:2"><span class="sk-icon" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="cheese"></i></span><div class="sk-item__text"><p class="sk-title-3">Prästost</p><span class="sk-small">¾ kvar</span></div><span class="sk-seg"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></span></div>
+      </div>
+    </div>
+    <button class="sk-btn sk-btn--soft sk-btn--sm" data-replay><i class="sk-i" data-icon="arrow-up-right"></i>Spela igen</button>
+  </div>
+  <script>
+    // Visar skeleton, och efter 1,2 s tonar riktiga rader in och glider upp.
+    const skel = document.getElementById("skel"), real = document.getElementById("real");
+    function play() {
+      skel.style.opacity = 1; real.style.opacity = 0;
+      real.querySelectorAll(".sk-enter").forEach(e => { e.style.animation = "none"; e.offsetHeight; e.style.animation = ""; e.style.animationPlayState = "paused"; });
+      setTimeout(() => { skel.style.opacity = 0; real.style.opacity = 1; real.querySelectorAll(".sk-enter").forEach(e => e.style.animationPlayState = "running"); }, 1200);
+    }
+    document.querySelector("[data-replay]").onclick = play;
+    window.Skafferi && Skafferi.mount(); play();
+  </script>
+</div>

@@ -1,0 +1,26 @@
+<!-- @dsCard group="Rörelse" height=420 subtitle="Tider och kurvor – samma överallt" -->
+<div class="sk-stage" style="display:block;max-width:560px">
+  <style>
+    .mo-row { display:grid; grid-template-columns: 150px 1fr; align-items:center; gap:14px; margin-bottom:12px; }
+    .mo-track { height:36px; border-radius:var(--radius-pill); background:var(--surface-muted); position:relative; }
+    .mo-dot { position:absolute; left:4px; top:4px; width:28px; height:28px; border-radius:50%; background:var(--ink); }
+    .mo-name { font-size:14px; font-weight:800; } .mo-name small { display:block; font-weight:600; color:var(--ink-muted); }
+  </style>
+  <div id="rows"></div>
+  <button class="sk-btn sk-btn--soft sk-btn--sm" data-replay><i class="sk-i" data-icon="arrow-up-right"></i>Spela igen</button>
+  <script>
+    // Varje rad flyttar en prick med en kurva och en tid från tokens.
+    const M = Skafferi.motion;
+    const rows = [["ease-out","duration-slow","Kommer in"],["ease-in-out","duration-slow","Flyttar sig"],["ease-in","duration-slow","Försvinner"],["ease-spring","duration-slow","Litet studs"],["ease-out","duration-fast","Snabbt (150ms)"],["ease-out","duration-base","Bas (250ms)"]];
+    const box = document.getElementById("rows");
+    rows.forEach(([e,d,t]) => box.insertAdjacentHTML("beforeend", `<div class="mo-row"><div class="mo-name">${t}<small>${e} · ${d}</small></div><div class="mo-track"><span class="mo-dot" data-e="${e}" data-d="${d}"></span></div></div>`));
+    function play() {
+      document.querySelectorAll(".mo-dot").forEach(dot => {
+        const w = dot.parentElement.clientWidth - 36;
+        dot.animate([{ transform: "none" }, { transform: `translateX(${w}px)` }], { duration: M.ms(dot.dataset.d), easing: M.ease(dot.dataset.e), fill: "forwards" });
+      });
+    }
+    document.querySelector("[data-replay]").onclick = play;
+    setTimeout(play, 300);
+  </script>
+</div>

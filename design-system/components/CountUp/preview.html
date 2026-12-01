@@ -1,0 +1,13 @@
+<!-- @dsCard group="Rörelse" height=290 subtitle="Siffror räknar upp när de ändras" -->
+<div class="sk-stage" style="align-items:flex-start">
+  <a class="sk-place" style="background:var(--place-fridge);width:170px"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fridge"></i></span></div><span class="sk-ill" data-ill="fridge"></span><div class="sk-place__text"><span class="sk-display" id="n">0</span><p class="sk-place__name">Kyl</p></div></a>
+  <div class="sk-col"><button class="sk-btn sk-btn--soft sk-btn--sm" id="add"><i class="sk-i" data-icon="plus"></i>Lägg till 3 varor</button><button class="sk-btn sk-btn--soft sk-btn--sm" id="reset">Börja om</button></div>
+  <script>
+    // Räknar från nuvarande värde till nytt värde (600 ms, mjuk inbromsning).
+    const el = document.getElementById("n"); let v = 0;
+    const go = to => { Skafferi.motion.countUp(el, to, v); v = to; };
+    document.getElementById("add").onclick = () => go(v + 3);
+    document.getElementById("reset").onclick = () => { v = 0; go(18); };
+    window.Skafferi && Skafferi.mount(); go(18);
+  </script>
+</div>

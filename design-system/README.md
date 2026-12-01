@@ -2,7 +2,7 @@
 
 Designsystemet för Skafferiappen – en app för att hålla koll på vad som finns hemma i kyl, frys och skafferi, och se det när man handlar.
 
-**Version 2.** Ljust och krämigt, med egna ikoner, platta illustrationer och val med brickor och chips i stället för formulärfält. Inspirerat av känslan i Headspace (illustrerade kort, mjuka fyllda ikoner, stora tryckbara val), men med helt egna former och utan figurer med ansikten.
+**Version 4.** Ljust och krämigt, med egna ikoner, platta illustrationer och val med brickor och chips i stället för formulärfält. Inspirerat av känslan i Headspace (illustrerade kort, mjuka fyllda ikoner, stora tryckbara val), men med helt egna former och utan figurer med ansikten.
 
 ## Känsla
 
@@ -41,7 +41,7 @@ Ett typsnitt: **Nunito Sans** (Google Fonts) – runt och vänligt men professio
 
 ## Ikoner
 
-Egen uppsättning med 59 ikoner – se komponenten **Icons**. Fyllda, rundade, två toner (huvudform + 38 % opacitet), ritade på 24×24.
+Egen uppsättning med 96 ikoner – se komponenten **Icons**. Fyllda, rundade, två toner (huvudform + 38 % opacitet), ritade på 24×24.
 
 - Källa: `components/bundle.js` → `Skafferi.icons`. HTML: `<i class="sk-i" data-icon="egg"></i>`.
 - **Varor får egen ikon** via `Skafferi.iconFor(namn, kategori)`: namnet matchas först (ägg → `egg`, krossade tomater → `can`), annars kategorins ikon.
@@ -50,7 +50,9 @@ Egen uppsättning med 59 ikoner – se komponenten **Icons**. Fyllda, rundade, t
 
 ## Illustrationer
 
-Se komponenten **Illustrations**. En per plats (kyl, frys, skafferi, kryddhylla, fruktskål), plus recept, kvitto, butiksläge, tom lista, tomt lager och toppbilden.
+Se komponenten **Illustrations**. En per plats – kyl (öppet kylskåp med mat), frys (lådor och frost), skafferi (skåp med hyllor och burkar), kryddhylla (kryddburkar och pepparkvarn), fruktskål – plus recept, kvitto, butiksläge, skanna, veckoplan, notiser, hushåll, guide, välkommen, klart och tomma lägen.
+
+**Toppbilden** (HeroScene) följer tid på dygnet (morgon, dag, kväll, natt) och årstid (vinter, vår, sommar, höst) – 16 lägen – och hälsningen följer med.
 
 - Illustrationen sticker ut ur kortets högra kant och beskärs av kortet – det ger "affisch"-känslan.
 - En illustration per kort. Text står aldrig ovanpå illustrationen.
@@ -70,6 +72,22 @@ Se komponenten **Illustrations**. En per plats (kyl, frys, skafferi, kryddhylla,
 
 Textfält används bara för varunamn och snabbinmatning.
 
+## Guide
+
+En rundtur (komponenten **Guide**) visar runt i appen: allt utom en sak mörknar, och ett kort förklarar vad den gör. Startas första gången, från frågetecknet på startsidan och från Inställningar.
+
+## Rörelse
+
+Appen ska aldrig visa ett tomt eller hoppande läge, och allt man rör ska svara. Se gruppen **Rörelse**: Motion, Skeleton, ListEntrance, PressFeedback, PlaceTransition, BottomSheet, CheckOff, CountUp.
+
+- **Ingen laddtext.** Data visas direkt från cache och uppdateras i bakgrunden. Första gången: Skeleton i innehållets form, rubriken syns direkt.
+- **Intåg:** kort och rader tonar in och glider upp 8 px, 35 ms mellan varje (`sk-enter`).
+- **Tryck:** allt tryckbart krymper till 97 % (inbyggt i klasserna).
+- **Sidor:** platskort växer ut till platsens sida (400 ms). Flikbyten tonar på 150 ms. "Ny vara" är ett ark nerifrån.
+- **Listor:** avbockade varor stryks över och glider ner; siffror räknar upp.
+- **Inga hopp:** reservera plats för bilder och listor, tona in bilder när de laddats.
+- Tider och kurvor finns som tokens (`duration-*`, `stagger`, `ease-*`). Inget tar över 400 ms. Med `prefers-reduced-motion`: bara övertoningar.
+
 ## Form och luft
 
 - Hörn: `radius-lg` (24) på kort, brickor och rader; `radius-xl` (32) på platskort och menyn; `radius-pill` på knappar, chips och cirklar.
@@ -82,11 +100,13 @@ Textfält används bara för varunamn och snabbinmatning.
 | Grund | Icons, Illustrations, Button |
 | Val | ChoiceTiles, Chips, SegmentedControl, Stepper, ExpiryPicker |
 | Lager | ItemCard, LevelIndicator |
-| Startsida | PlaceCard, FeatureCard, EatSoonCard |
+| Startsida | HeroScene, PlaceCard, FeatureCard, EatSoonCard |
+| Guide | Guide |
 | Inmatning | QuickAdd |
 | Inköpslista | ShoppingListRow |
 | Navigering | BottomNav |
 | Skärmar | HomeScreen, AddItemScreen, RecipeScreen, ShoppingScreen |
+| Rörelse | Motion, Skeleton, ListEntrance, PressFeedback, PlaceTransition, BottomSheet, CheckOff, CountUp |
 
 ## För Claude Code
 
@@ -95,6 +115,8 @@ Textfält används bara för varunamn och snabbinmatning.
 - `components/bundle.js` innehåller alla ikoner och illustrationer som SVG. Flytta dem till `src/icons/` och `src/illustrations/` och gör `<Icon name>` och `<Illustration name>`. Behåll `iconFor`-logiken.
 - Ersätt alla `<select>` och datumfält enligt tabellen "Val i stället för formulär".
 - Skärmarna (HomeScreen, AddItemScreen, RecipeScreen, ShoppingScreen) visar målbilden för respektive vy.
+- Toppbild: `Skafferi.heroInfo()` och `Skafferi.hero()` i `bundle.js`. Guide: `Skafferi.tour()`. Bygg om dem i React med samma beteende.
+- Rörelse: använd TanStack Query för data och biblioteket motion för animationer. Lägg tider och kurvor från `tokens.json` (`duration-*`, `stagger`, `ease-*`) i `src/motion.ts`. Varje komponent i gruppen Rörelse beskriver hur den byggs i React.
 
 ## Öppet
 

@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { BackButton } from '../../components/BackButton/BackButton';
 import { SegmentedControl } from '../../components/Choice';
 import { Button } from '../../components/Button';
+import { Skeleton } from '../../components/Skeleton/Skeleton';
+import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from './components/InventoryFrame';
 import { formatInventoryJson, formatInventoryText } from './exportInventory';
@@ -50,6 +53,7 @@ export function PrintPage() {
     ? formatInventoryText(places, items, staples)
     : formatInventoryJson(places, items, staples);
   const loading = householdLoading || itemsLoading || placesLoading || staplesLoading;
+  const showSkeleton = useDelayedFlag(loading);
 
   async function handleCopy() {
     setFeedback('');
@@ -76,12 +80,12 @@ export function PrintPage() {
   }
 
   return (
-    <InventoryFrame title="Skriv ut lager" active="pantry">
+    <InventoryFrame back title="Skriv ut lager" active="pantry">
+      <BackButton />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
-      {loading && <p className="sk-small">Hämtar lagret…</p>}
       <section className="sk-card flex flex-col gap-4">
         <SegmentedControl
           label="Format"
@@ -96,7 +100,9 @@ export function PrintPage() {
           ]}
         />
         <pre className="inventory-print-preview m-0 min-h-48 overflow-x-auto whitespace-pre-wrap break-words font-mono text-sm">
-          {preview}
+          {loading
+            ? <Skeleton visible={showSkeleton} width="100%" height={192} className="block" />
+            : preview}
         </pre>
         <div className="print-controls flex flex-wrap gap-3">
           <Button variant="soft" onClick={() => void handleCopy()}>Kopiera</Button>

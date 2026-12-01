@@ -2,6 +2,7 @@ import { Icon, iconFor } from '../../icons';
 import type { CSSProperties } from 'react';
 import type { Level } from '../../lib/levels';
 import { getLevelOpacityToken } from '../../lib/levels';
+import { FadeImg } from '../Skeleton/FadeImg';
 
 export type FoodCategory =
   | 'Mejeri'
@@ -56,7 +57,7 @@ export function CategoryIcon({
       style={style}
       aria-hidden="true"
     >
-      {imageUrl ? <img src={imageUrl} alt="" /> : <Icon name={iconFor(name, category)} size={small ? 20 : 24} />}
+      {imageUrl ? <FadeImg src={imageUrl} alt="" /> : <Icon name={iconFor(name, category)} size={small ? 20 : 24} />}
     </span>
   );
 }

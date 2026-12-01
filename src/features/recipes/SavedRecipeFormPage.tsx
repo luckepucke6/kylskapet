@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BackButton } from '../../components/BackButton/BackButton';
 import { Button } from '../../components/Button';
 import { Chips } from '../../components/Choice';
+import { Skeleton } from '../../components/Skeleton/Skeleton';
+import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
+import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
+import { keys } from '../../lib/queryKeys';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { addSavedRecipe, importRecipe, updateSavedRecipe } from './saved';
@@ -24,9 +30,11 @@ function parseLines(value: string): string[] {
 export function SavedRecipeFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { recipes, loading: recipesLoading, error: recipesError } = useSavedRecipes(householdId);
   const recipe = recipes.find((candidate) => candidate.id === id);
+  const showFormSkeletons = useDelayedFlag(Boolean(id) && (householdLoading || recipesLoading));
   const [initializedId, setInitializedId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<RecipeCategory>('dinner');
@@ -164,6 +172,7 @@ export function SavedRecipeFormPage() {
       } else {
         await addSavedRecipe({ ...fields, household_id: householdId, source: newSource });
       }
+      await queryClient.invalidateQueries({ queryKey: keys.savedRecipes(householdId) });
       navigate('/recept/sparade');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte spara receptet.');
@@ -173,11 +182,19 @@ export function SavedRecipeFormPage() {
   }
 
   if (id && (householdLoading || recipesLoading)) {
-    return <InventoryFrame title="Recept" active="recipe"><p className="sk-small">Hämtar receptet…</p></InventoryFrame>;
+    return (
+      <InventoryFrame back title="Redigera recept" active="recipe">
+        <BackButton />
+        <div className="flex flex-col gap-5" aria-busy="true">
+          {[0, 1, 2, 3].map((index) => <SkeletonCard key={index} visible={showFormSkeletons} lines={2} />)}
+        </div>
+      </InventoryFrame>
+    );
   }
   if (id && !recipe) {
     return (
-      <InventoryFrame title="Recept" active="recipe">
+      <InventoryFrame back title="Recept" active="recipe">
+        <BackButton />
         {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
         {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
         {!recipesError && !householdError && <ErrorMessage>Receptet kunde inte hittas.</ErrorMessage>}
@@ -187,7 +204,8 @@ export function SavedRecipeFormPage() {
   }
 
   return (
-    <InventoryFrame title={id ? 'Redigera recept' : 'Nytt recept'} active="recipe">
+    <InventoryFrame back title={id ? 'Redigera recept' : 'Nytt recept'} active="recipe">
+      <BackButton />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -223,7 +241,12 @@ export function SavedRecipeFormPage() {
               if (file) void runImport({ file });
             }}
           />
-          {importing && <p className="sk-small">Läser receptet…</p>}
+          {importing && (
+            <div role="status" aria-label="Läser receptet" aria-busy="true" className="flex flex-col gap-2">
+              <Skeleton variant="line" width="60%" height={18} />
+              <Skeleton variant="line" width="40%" height={18} />
+            </div>
+          )}
           {imported && !importing && <p className="sk-small">Kontrollera uppgifterna innan du sparar.</p>}
         </section>
       )}

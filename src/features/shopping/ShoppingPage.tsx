@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { motion, useReducedMotion } from 'motion/react';
 import { BarcodeScanner } from '../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../components/Button';
 import { SegmentedControl } from '../../components/Choice';
+import { useEnter } from '../../components/Motion/Enter';
+import { useCountUp } from '../../components/Motion/useCountUp';
 import { Icon } from '../../icons';
 import { ShoppingListRow } from '../../components/ShoppingListRow';
+import { FadeImg } from '../../components/Skeleton/FadeImg';
+import { Skeleton } from '../../components/Skeleton/Skeleton';
+import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
+import { SkeletonRow } from '../../components/Skeleton/SkeletonRow';
+import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
 import type { Item, ItemCategory } from '../inventory/types';
@@ -24,6 +34,8 @@ import {
   type PutAwayOptions,
 } from './PutAwayFields';
 import type { ShoppingItem } from './api';
+import { duration, ease } from '../../motion';
+import { keys } from '../../lib/queryKeys';
 
 type PutAwayMode = 'now' | 'later';
 type ScanFeedback =
@@ -75,6 +87,24 @@ const storeCategoryOrder: ItemCategory[] = [
   'other',
 ];
 
+function ShoppingRowMotion({ index, enabled, children }: { index: number; enabled: boolean; children: ReactNode }) {
+  const entrance = useEnter(index, 0, enabled);
+  const reduced = useReducedMotion();
+  return (
+    <motion.li
+      {...entrance}
+      className="flex items-center gap-2"
+      layout={!reduced}
+      transition={{
+        ...entrance.transition,
+        layout: { duration: duration.base, ease: ease.inOut },
+      }}
+    >
+      {children}
+    </motion.li>
+  );
+}
+
 function quantityLeft(item: Item): string {
   if (item.qty_type === 'level') return getLevelLabel(item.level ?? 0).toLocaleLowerCase('sv');
   if (item.qty_type === 'count') return `${item.count ?? 0} st`;
@@ -82,7 +112,7 @@ function quantityLeft(item: Item): string {
 }
 
 export function ShoppingPage() {
-  const { householdId, error: householdError } = useHousehold();
+  const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { settings, error: settingsError, ready: settingsReady } = useSettings(householdId);
   const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
   const {
@@ -94,6 +124,7 @@ export function ShoppingPage() {
     removeItem,
     clearDone,
   } = useShoppingItems(householdId);
+  const queryClient = useQueryClient();
   const { items, loading: itemsLoading, error: itemsError, refresh: refreshItems } = useItems(householdId);
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
@@ -109,13 +140,34 @@ export function ShoppingPage() {
   const [putAwayQueue, setPutAwayQueue] = useState<{ id: string; name: string; edits: Partial<PutAwayOptions> }[]>([]);
   const scanAbort = useRef<AbortController | null>(null);
   const [putAwayBusy, setPutAwayBusy] = useState(false);
+  // Rader med pågående avbockning/borttagning (förhindrar dubbelklick)
+  const busyRows = useRef(new Set<string>());
   const [scanning, setScanning] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
   const [showPutAway, setShowPutAway] = useState(false);
+  const [deferredDoneMoves, setDeferredDoneMoves] = useState<Record<string, boolean>>({});
+  const rowMoveTimers = useRef(new Map<string, number>());
+  const shoppingEntranceShown = useRef(false);
   const [pendingScanAdd, setPendingScanAdd] = useState<{ name: string; existingIds: Set<string>; check: ProductCheck } | null>(null);
+  const shoppingContentPending = householdLoading || loading || itemsLoading;
+  const showShoppingSkeletons = useDelayedFlag(shoppingContentPending);
+  const showScanSkeleton = useDelayedFlag(scanBusy);
   const doneCount = shoppingItems.filter((item) => item.done).length;
+  const animatedDoneCount = useCountUp(doneCount);
   useEffect(() => { if (doneCount === 0) setShowPutAway(false); }, [doneCount]);
+  // Byte av hushåll: nollställ lokalt state som hör till det gamla hushållet
+  useEffect(() => {
+    setPutAwayQueue([]);
+    setShowPutAway(false);
+    setPendingScanAdd(null);
+    setDeferredDoneMoves({});
+    busyRows.current.clear();
+  }, [householdId]);
+  useEffect(() => () => {
+    rowMoveTimers.current.forEach((timer) => window.clearTimeout(timer));
+    rowMoveTimers.current.clear();
+  }, []);
   // Bara orockade rader räknas som "finns på listan".
   const openShoppingNames = shoppingItems.filter(({ done }) => !done).map(({ name: shoppingName }) => shoppingName);
   const restockSuggestions = !loading && !itemsLoading
@@ -171,7 +223,10 @@ export function ShoppingPage() {
       hemmaText,
       category,
     };
-  });
+  }).sort((a, b) => Number(deferredDoneMoves[a.shoppingItem.id] ?? a.shoppingItem.done)
+    - Number(deferredDoneMoves[b.shoppingItem.id] ?? b.shoppingItem.done));
+  const animateShoppingRows = !shoppingEntranceShown.current && !shoppingContentPending && shoppingRows.length > 0;
+  if (animateShoppingRows) shoppingEntranceShown.current = true;
 
   // Avbryt pågående streckkodsuppslag när sidan lämnas.
   useEffect(() => () => scanAbort.current?.abort(), []);
@@ -202,16 +257,16 @@ export function ShoppingPage() {
   function renderShoppingRow({
     shoppingItem,
     hemmaText,
-  }: (typeof shoppingRows)[number]) {
+  }: (typeof shoppingRows)[number], index: number) {
     return (
-      <li key={shoppingItem.id} className="flex items-center gap-2">
+      <ShoppingRowMotion key={shoppingItem.id} index={index} enabled={animateShoppingRows}>
         <div className="min-w-0 flex-1">
           <ShoppingListRow
             namn={shoppingItem.name}
             hemmaText={hemmaText}
             checked={shoppingItem.done}
             storeMode={storeMode}
-            onToggle={() => void runAction(() => toggleShoppingItem(shoppingItem))}
+            onToggle={() => toggleShoppingRow(shoppingItem)}
           />
         </div>
         <Button
@@ -222,7 +277,7 @@ export function ShoppingPage() {
         >
           <Icon name="trash" />
         </Button>
-      </li>
+      </ShoppingRowMotion>
     );
   }
 
@@ -249,6 +304,7 @@ export function ShoppingPage() {
   }
 
   async function markShoppingItemDone(shoppingItem: ShoppingItem) {
+    deferRowMove(shoppingItem);
     await toggleDone(shoppingItem.id);
     const { staple } = getPutAwayOptions(shoppingItem.name, items, places, staples);
     if (putAwayMode === 'now') {
@@ -264,14 +320,45 @@ export function ShoppingPage() {
   }
 
   async function toggleShoppingItem(shoppingItem: ShoppingItem) {
+    // Rader som ännu inte sparats, eller redan hanteras, kan inte klickas
+    if (shoppingItem.id.startsWith('temp-') || busyRows.current.has(shoppingItem.id)) return;
+    busyRows.current.add(shoppingItem.id);
+    try {
+      await toggleShoppingItemInner(shoppingItem);
+    } finally {
+      busyRows.current.delete(shoppingItem.id);
+    }
+  }
+
+  async function toggleShoppingItemInner(shoppingItem: ShoppingItem) {
     if (shoppingItem.done) {
+      deferRowMove(shoppingItem);
       await toggleDone(shoppingItem.id);
       removeFromQueue(shoppingItem.id);
     } else if (putAwayMode === 'now') {
       await markShoppingItemDone(shoppingItem);
     } else {
+      deferRowMove(shoppingItem);
       await toggleDone(shoppingItem.id);
     }
+  }
+
+  function deferRowMove(shoppingItem: ShoppingItem) {
+    const timer = rowMoveTimers.current.get(shoppingItem.id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    setDeferredDoneMoves((current) => ({ ...current, [shoppingItem.id]: shoppingItem.done }));
+    rowMoveTimers.current.set(shoppingItem.id, window.setTimeout(() => {
+      setDeferredDoneMoves((current) => {
+        const next = { ...current };
+        delete next[shoppingItem.id];
+        return next;
+      });
+      rowMoveTimers.current.delete(shoppingItem.id);
+    }, duration.back * 1000));
+  }
+
+  function toggleShoppingRow(shoppingItem: ShoppingItem) {
+    void runAction(() => toggleShoppingItem(shoppingItem));
   }
 
   async function finishDirectPutAway() {
@@ -285,9 +372,11 @@ export function ShoppingPage() {
         // Viktvaror kan inte läggas in här: varan stannar bockad på listan.
         setActionError(`${activePutAway.name} finns redan som viktvara – uppdatera mängden själv. Varan ligger kvar på listan.`);
       }
-      await refreshItems();
       removeFromQueue(activePutAway.id);
     } finally {
+      // Uppdatera alltid lagret (även per plats) – också om något ovan kastade.
+      await refreshItems();
+      await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
       setPutAwayBusy(false);
     }
   }
@@ -318,7 +407,7 @@ export function ShoppingPage() {
     // Undvik att tomma standardvärden ger ett missvisande godkännande innan inställningarna lästs in.
     if (!settingsReady && !settingsError) {
       setScanning(false);
-      setScanFeedback({ kind: 'error', text: 'Laddar preferenser… Försök igen om en stund.' });
+      setScanFeedback({ kind: 'error', text: 'Preferenserna är inte tillgängliga ännu. Försök igen om en stund.' });
       return;
     }
     scanAbort.current?.abort();
@@ -443,46 +532,63 @@ export function ShoppingPage() {
         </Button>
       </form>
 
-      <div className="sk-storecard">
-        <div>
-          <h2 className="sk-title-3">Butiksläge</h2>
-          <p className="sk-small">Större rader och sök i hemmalagret.</p>
+      {shoppingContentPending ? (
+        <div className="sk-storecard" aria-busy="true">
+          <div className="flex flex-col gap-2">
+            <h2 className="sk-title-3">Butiksläge</h2>
+            <Skeleton variant="line" width="70%" height={16} visible={showShoppingSkeletons} />
+          </div>
+          <Skeleton variant="circle" width={52} height={32} visible={showShoppingSkeletons} />
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={storeMode}
-          aria-label={`Butiksläge ${storeMode ? 'på' : 'av'}`}
-          className={`sk-switch${storeMode ? ' on' : ''}`}
-          onClick={() => setStoreMode((current) => !current)}
-        />
-      </div>
+      ) : (
+        <div className="sk-storecard">
+          <div>
+            <h2 className="sk-title-3">Butiksläge</h2>
+            <p className="sk-small">Större rader och sök i hemmalagret.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={storeMode}
+            aria-label={`Butiksläge ${storeMode ? 'på' : 'av'}`}
+            className={`sk-switch${storeMode ? ' on' : ''}`}
+            onClick={() => setStoreMode((current) => !current)}
+          />
+        </div>
+      )}
       {doneCount > 0 && (
         <Button variant="soft" onClick={() => void runAction(clearDoneItems)}>
           <Icon name="trash" />
-          Rensa avbockade
+          Rensa avbockade ({animatedDoneCount})
         </Button>
       )}
 
       <div>
         <span className="sk-field-label">Avbockade varor läggs in</span>
-        <SegmentedControl
-          label="När varor ska läggas in i skafferiet"
-          value={putAwayMode}
-          onChange={(mode) => {
-            setPutAwayMode(mode);
-            savePutAwayMode(mode);
-            if (mode === 'later') setPutAwayQueue([]);
-          }}
-          options={[{ value: 'now', label: 'Direkt' }, { value: 'later', label: 'När jag är klar' }]}
-        />
+        {shoppingContentPending ? (
+          <div className="sk-segctl grid-cols-2" aria-busy="true">
+            <Skeleton height={42} className="rounded-pill" visible={showShoppingSkeletons} />
+            <Skeleton height={42} className="rounded-pill" visible={showShoppingSkeletons} />
+          </div>
+        ) : (
+          <SegmentedControl
+            label="När varor ska läggas in i skafferiet"
+            value={putAwayMode}
+            onChange={(mode) => {
+              setPutAwayMode(mode);
+              savePutAwayMode(mode);
+              if (mode === 'later') setPutAwayQueue([]);
+            }}
+            options={[{ value: 'now', label: 'Direkt' }, { value: 'later', label: 'När jag är klar' }]}
+          />
+        )}
       </div>
 
       <Button variant="soft" disabled={!settingsReady && !settingsError} onClick={() => {
         setScanFeedback(null);
         setScanning(true);
       }}>
-        {!settingsReady && !settingsError ? 'Laddar preferenser…' : 'Skanna för att bocka av'}
+        Skanna för att bocka av
       </Button>
       {settingsError && <p role="alert" className="sk-small text-status-expired">{settingsError}</p>}
       {scanning && (
@@ -492,7 +598,7 @@ export function ShoppingPage() {
         />
       )}
       <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2">
-        {scanBusy && <p className="sk-small">Söker efter streckkoden…</p>}
+        {scanBusy && <SkeletonCard visible={showScanSkeleton} lines={2} />}
         {scanFeedback?.kind === 'matches' && (
           <section className="flex flex-col gap-2" aria-label="Välj vara på inköpslistan">
             <p className="sk-small">
@@ -609,7 +715,7 @@ export function ShoppingPage() {
                     onClick={() => chooseSuggestion(item)}
                   >
                     {item.image_url?.startsWith('https://')
-                      ? <img className="sk-store-search__image" src={item.image_url} alt="" />
+                      ? <FadeImg className="sk-store-search__image" src={item.image_url} alt="" />
                       : <span className="sk-store-search__placeholder" aria-hidden="true" />}
                     <span className="sk-store-search__details">
                       <span className="sk-store-search__name">{item.name}</span>
@@ -627,7 +733,7 @@ export function ShoppingPage() {
       )}
 
       {doneCount > 0 && putAwayMode === 'later' && !showPutAway && (
-        <Button onClick={() => setShowPutAway(true)}>Klar – lägg in {doneCount} i skafferiet</Button>
+        <Button onClick={() => setShowPutAway(true)}>Klar – lägg in {animatedDoneCount} i skafferiet</Button>
       )}
 
       {doneCount > 0 && showPutAway && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
@@ -688,8 +794,10 @@ export function ShoppingPage() {
         </section>
       )}
 
-      {loading || itemsLoading ? (
-        <p className="sk-small">Hämtar inköpslistan…</p>
+      {shoppingContentPending ? (
+        <ul className="flex list-none flex-col gap-3 p-0" aria-busy="true">
+          {[0, 1, 2, 3].map((index) => <li key={index}><SkeletonRow visible={showShoppingSkeletons} storeMode={storeMode} /></li>)}
+        </ul>
       ) : shoppingItems.length ? (
         storeMode ? (
           <div className="flex flex-col gap-4">
@@ -700,7 +808,7 @@ export function ShoppingPage() {
                 <section key={category}>
                   <h2 className="text-base font-semibold">{storeCategoryLabels[category]}</h2>
                   <ul className="flex list-none flex-col gap-3 p-0">
-                    {rows.map(renderShoppingRow)}
+                    {rows.map((row) => renderShoppingRow(row, shoppingRows.indexOf(row)))}
                   </ul>
                 </section>
               );
@@ -708,7 +816,7 @@ export function ShoppingPage() {
           </div>
         ) : (
           <ul className="flex list-none flex-col gap-3 p-0">
-            {shoppingRows.map(renderShoppingRow)}
+            {shoppingRows.map((row, index) => renderShoppingRow(row, index))}
           </ul>
         )
       ) : (

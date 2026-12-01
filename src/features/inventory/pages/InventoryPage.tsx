@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom';
+import { BackButton } from '../../../components/BackButton/BackButton';
+import { SkeletonItemCard } from '../../../components/Skeleton/SkeletonItemCard';
+import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { ItemList } from '../components/ItemList';
@@ -7,10 +10,12 @@ import { useRestockPrompt } from '../../shopping/RestockPrompt';
 import { useItems, usePlaces } from '../hooks';
 
 export function InventoryPage() {
-  const { householdId, loading: householdLoading } = useHousehold();
+  const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { items, loading: itemsLoading, error: itemsError, changeLevel } = useItems(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
+  const inventoryPending = householdLoading || placesLoading || itemsLoading;
+  const showSkeletons = useDelayedFlag(inventoryPending);
 
   // Ändra nivå och fråga om inköpslistan om varan blev slut.
   async function handleLevelChange(itemId: string, level: Level) {
@@ -22,12 +27,16 @@ export function InventoryPage() {
   }
 
   return (
-    <InventoryFrame title="Lager" active="pantry">
+    <InventoryFrame back title="Lager" active="pantry">
+      <BackButton />
       {restockDialog}
+      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
-      {householdLoading || placesLoading || itemsLoading ? (
-        <p className="sk-small">Hämtar lagret…</p>
+      {inventoryPending && !places.length ? (
+        <div className="flex flex-col gap-3" aria-busy="true">
+          {[0, 1, 2].map((index) => <SkeletonItemCard key={index} visible={showSkeletons} />)}
+        </div>
       ) : places.length ? (
         places.map((place) => {
           const placeItems = items.filter((item) => item.place_id === place.id);
@@ -36,7 +45,11 @@ export function InventoryPage() {
               <h2 className="sk-title-2">
                 <Link className="text-ink no-underline" to={`/plats/${place.id}`}>{place.name}</Link>
               </h2>
-              {placeItems.length ? (
+              {itemsLoading ? (
+                <div className="flex flex-col gap-3" aria-busy="true">
+                  {[0, 1].map((index) => <SkeletonItemCard key={index} visible={showSkeletons} />)}
+                </div>
+              ) : placeItems.length ? (
                 <ItemList items={placeItems} places={places} onLevelChange={(id, level) => void handleLevelChange(id, level)} />
               ) : (
                 <EmptyMessage>Inga varor på den här platsen ännu.</EmptyMessage>

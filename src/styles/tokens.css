@@ -49,6 +49,21 @@
   --color-il-brown: #c08a5b;
   --color-il-white: #ffffff;
   --color-il-shade: rgba(28,27,25,0.08);
+  --color-il-ice: #dcecfb;
+  --color-il-sky-morning: #fde4cc;
+  --color-il-sky-day: #dcecf7;
+  --color-il-sky-evening: #f7c7b4;
+  --color-il-sky-night: #262a4d;
+  --color-il-moon: #fbefc4;
+  --color-il-hill-winter-1: #f7f9fc;
+  --color-il-hill-winter-2: #c3d2e4;
+  --color-il-hill-spring-1: #a9dc95;
+  --color-il-hill-spring-2: #cdebbd;
+  --color-il-hill-summer-1: #5fb576;
+  --color-il-hill-summer-2: #8fcf8f;
+  --color-il-hill-autumn-1: #e98b4f;
+  --color-il-hill-autumn-2: #f4b26b;
+  --color-il-night-dim: rgba(16,18,44,0.38);
 
   /* Typografi */
   --font-sans: "Nunito Sans", ui-rounded, system-ui, -apple-system, sans-serif;

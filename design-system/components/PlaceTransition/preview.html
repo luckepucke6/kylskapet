@@ -1,0 +1,48 @@
+<!-- @dsCard group="Rörelse" height=740 subtitle="Tryck på Kyl – kortet växer ut till sidan" -->
+<div class="sk-stage" style="justify-content:center">
+  <style>
+    .pt-phone { width: 340px; height: 680px; border-radius: 40px; background: var(--bg); box-shadow: 0 0 0 8px var(--ink); position: relative; overflow: hidden; }
+    .pt-home { padding: 48px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+    .pt-home h2 { grid-column: 1 / -1; }
+    .pt-layer { position: absolute; overflow: hidden; z-index: 2; }
+    .pt-page { position: absolute; inset: 0; padding: 48px 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .pt-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .pt-head .sk-ill { position: absolute; right: -24px; top: -16px; width: 52%; height: 170px; }
+  </style>
+  <div class="pt-phone" id="phone">
+    <div class="pt-home" id="home">
+      <h2 class="sk-title-2">Dina platser</h2>
+      <a class="sk-place" data-place="fridge" style="background:var(--place-fridge)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fridge"></i></span></div><span class="sk-ill" data-ill="fridge"></span><div class="sk-place__text"><span class="sk-display">5</span><p class="sk-place__name">Kyl</p></div></a>
+      <a class="sk-place" style="background:var(--place-freezer)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="freezer"></i></span></div><span class="sk-ill" data-ill="freezer"></span><div class="sk-place__text"><span class="sk-display">1</span><p class="sk-place__name">Frys</p></div></a>
+      <a class="sk-place" style="background:var(--place-pantry)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="pantry"></i></span></div><span class="sk-ill" data-ill="pantry"></span><div class="sk-place__text"><span class="sk-display">4</span><p class="sk-place__name">Skafferi</p></div></a>
+      <a class="sk-place" style="background:var(--place-fruit)"><div class="sk-place__top"><span class="sk-icon sk-icon--sm sk-icon--white"><i class="sk-i" data-icon="fruitbowl"></i></span></div><span class="sk-ill" data-ill="fruit"></span><div class="sk-place__text"><span class="sk-display">3</span><p class="sk-place__name">Fruktskål</p></div></a>
+    </div>
+  </div>
+  <script>
+    // Delad övergång: ett lager i kortets färg växer från kortets ruta till hela skärmen,
+    // sedan glider sidans innehåll in. Bakåt gör samma sak baklänges.
+    const M = Skafferi.motion, phone = document.getElementById("phone"), home = document.getElementById("home");
+    const card = phone.querySelector("[data-place=fridge]");
+    const rows = [["egg","Ägg","6 st"],["milk","Mjölk","½ kvar"],["cheese","Prästost","¾ kvar"],["meat","Kycklingfilé","500 g"]];
+    function rectIn(el) { const a = el.getBoundingClientRect(), p = phone.getBoundingClientRect(); return { top: a.top - p.top, left: a.left - p.left, width: a.width, height: a.height }; }
+    card.addEventListener("click", e => {
+      e.preventDefault();
+      const r = rectIn(card), dur = M.reduced() ? 0 : M.ms("duration-slow");
+      const layer = document.createElement("div");
+      layer.className = "pt-layer";
+      layer.style.cssText = "inset:0;background:var(--place-fridge-soft)";
+      layer.innerHTML = `<div class="pt-page"><div class="pt-head"><button class="sk-btn sk-btn--icon" style="box-shadow:var(--shadow-card);position:relative;z-index:1" aria-label="Tillbaka" id="back"><i class="sk-i" data-icon="chevron-right" style="transform:rotate(180deg)"></i></button><h1 class="sk-title-1" style="position:relative;z-index:1">Kyl</h1><span class="sk-ill" data-ill="fridge"></span></div><div style="height:70px"></div>${rows.map(([ic,n,m],i)=>`<div class="sk-item sk-enter" style="--i:${i+2}"><span class="sk-icon" style="--cat:var(--cat-dairy)"><i class="sk-i" data-icon="${ic}"></i></span><div class="sk-item__text"><p class="sk-title-3">${n}</p><span class="sk-small">${m}</span></div></div>`).join("")}</div>`;
+      phone.appendChild(layer); Skafferi.mount(layer);
+      // Lagret startar som kortet och växer till hela telefonen
+      const from = `inset(${r.top}px ${phone.clientWidth - r.left - r.width}px ${phone.clientHeight - r.top - r.height}px ${r.left}px round 32px)`;
+      const cs = getComputedStyle(document.documentElement), c1 = cs.getPropertyValue("--place-fridge").trim(), c2 = cs.getPropertyValue("--place-fridge-soft").trim();
+      layer.animate([{ clipPath: from, backgroundColor: c1 }, { clipPath: "inset(0 0 0 0 round 40px)", backgroundColor: c2 }], { duration: dur, easing: M.ease("ease-out") });
+      home.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: .6 }], { duration: dur, easing: M.ease("ease-out"), fill: "forwards" });
+      layer.querySelector("#back").onclick = () => {
+        home.animate([{ transform: "scale(.96)", opacity: .6 }, { transform: "none", opacity: 1 }], { duration: dur, easing: M.ease("ease-out"), fill: "forwards" });
+        layer.animate([{ clipPath: "inset(0 0 0 0 round 40px)", opacity: 1 }, { clipPath: from, opacity: 0 }], { duration: dur * .8, easing: M.ease("ease-in") }).onfinish = () => layer.remove();
+      };
+    });
+    window.Skafferi && Skafferi.mount();
+  </script>
+</div>

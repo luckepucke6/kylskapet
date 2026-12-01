@@ -89,7 +89,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
   return (
     <div
-      className={`fixed inset-0 z-30 flex flex-col items-center justify-center p-5 ${
+      className={`sk-fade fixed inset-0 z-30 flex flex-col items-center justify-center p-5 ${
         status === 'success' ? 'bg-green-700/90' : status === 'failed' ? 'bg-red-700/90' : 'bg-ink/80'
       }`}
     >
