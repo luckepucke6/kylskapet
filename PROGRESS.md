@@ -74,7 +74,13 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Därefter: kvittofoto, matsedel och inköpslista, push-notiser, Raspberry Pi (scan_events finns)
 
 ### Parkerat
-- Erbjudanden från svenska butiker (hitta källa vid ett senare tillfälle). Idé: kolla om eReklamblad har ett API för butikserbjudanden.
+- Erbjudanden från svenska butiker. Undersökt 2026-12-03 (Gemini-underlag, ej manuellt verifierat mot källorna):
+  - Inget gratis officiellt API från ICA, Coop, Willys, Hemköp, City Gross eller Lidl. Deras interna API:er bryter mot villkoren (risk för spärr/blockering) – avråds.
+  - **Primat** (primat.nu, REST, API-nyckel): ca 2 800 butiker, kampanjer, medlemspriser och EAN. Ca 249 kr/mån exkl. moms (ej verifierat), 24 h gratis test. Bästa legala alternativet. Kolla villkor för hobbyanvändning före köp. Anropa via Edge Function med nyckel som hemlighet.
+  - Tjek/eReklamblad: kräver B2B-avtal. Kassalapp: bara norska butiker. Matpriskollen och Prisjakt: ej användbara. Matspar och Öppna data: ej verifierade.
+  - Utan budget: ingen legal automatisk källa. Alternativ är manuell inmatning eller foto av reklamblad via AI.
+  - Matchning mot lagret: EAN från Primat mot `barcode`. Reklamblad saknar ofta EAN (kandidatlista i stället för exakt träff).
+  - Att göra vid start: testa Primat 24 h, läs villkoren. Uppdatera `~/.config/agy-ask/models` (research-modellen gemini-3.8-flash-high finns inte längre).
 
 ### Lucas egna uppgifter
 - Sätta egen kostnadsgräns hos Anthropic
@@ -96,6 +102,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-12-01 – Byggde inköpsförslag (Snart slut, fråga vid slut, saldo på Alltid hemma). Känt: namesMatch är asymmetrisk (Tomat/Tomater), gruppering på exakt namn. `agy-ask` research-modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.
 - 2026-12-01 – Designsystem v2 (PR #3) mergad. Byggde steg 1–7: household_settings (migration 0013, ej körd), Inställningar, allergi-/kostkontroll i skanner och recept (klient + server), bäst före-tips, datumväljare, utskrift JSON/text. Slutgranskning rättad. Känt: konservativa falska varningar (t.ex. majskorn), hushållsval klient/server kan skilja.
 - 2026-12-01 – PR #4 mergad, migration 0013 körd, `recipes` v5 deployad. Önskemål inlagda under Nästa: Hem utan snabbruta och med "iSkafferi", ny nedre meny (Inställningar längst till höger, lager via Hem), fler redskap. Känt: konservativa falska allergivarningar (t.ex. majskorn); klient/server kan välja olika hushåll om användaren har flera.
+- 2026-12-03 – Automatiska tester gröna (tsc, 187 vitest, build, Deno 34 recipes + 16 recipe-import). Researchade butikserbjudanden, se Parkerat.
 - 2026-12-01 – Önskemål inlagda: tillbaka-pil på undersidor, smooth-pass (TanStack Query, skeletons, inga hopp, motion, reduced-motion).
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
