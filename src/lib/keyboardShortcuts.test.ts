@@ -169,6 +169,54 @@ describe('resolveShortcutAction', () => {
     }
   });
 
+  it('triggers focus-nav for mod+m both outside and inside editable targets', () => {
+    expect(DEFAULT_SHORTCUT_BINDINGS['focus-nav']).toBe('mod+m');
+
+    const targets = [
+      null,
+      { tagName: 'BODY' },
+      { tagName: 'INPUT' },
+      { tagName: 'TEXTAREA' },
+      { tagName: 'SELECT' },
+      { tagName: 'DIV', isContentEditable: true },
+    ];
+
+    for (const target of targets) {
+      expect(resolveShortcutAction(makeEvent({ key: 'm', metaKey: true, target }))).toEqual({
+        type: 'focus-nav',
+      });
+      expect(resolveShortcutAction(makeEvent({ key: 'M', ctrlKey: true, target }))).toEqual({
+        type: 'focus-nav',
+      });
+    }
+  });
+
+  it('allows customizing and clearing focus-nav binding', () => {
+    const { bindings: customized, movedFrom } = assignShortcutBinding(
+      DEFAULT_SHORTCUT_BINDINGS,
+      'focus-nav',
+      'alt+m',
+    );
+    expect(movedFrom).toBeNull();
+    expect(customized['focus-nav']).toBe('alt+m');
+
+    expect(
+      resolveShortcutAction(makeEvent({ key: 'm', altKey: true, target: { tagName: 'INPUT' } }), customized),
+    ).toEqual({ type: 'focus-nav' });
+    expect(
+      resolveShortcutAction(makeEvent({ key: 'm', metaKey: true, target: { tagName: 'BODY' } }), customized),
+    ).toBeNull();
+
+    const { bindings: cleared } = assignShortcutBinding(customized, 'focus-nav', null);
+    expect(cleared['focus-nav']).toBeNull();
+    expect(
+      resolveShortcutAction(makeEvent({ key: 'm', altKey: true, target: { tagName: 'BODY' } }), cleared),
+    ).toBeNull();
+    expect(
+      resolveShortcutAction(makeEvent({ key: 'm', metaKey: true, target: { tagName: 'BODY' } }), cleared),
+    ).toBeNull();
+  });
+
   it('uses custom bindings when provided', () => {
     const custom: ShortcutBindings = {
       ...DEFAULT_SHORTCUT_BINDINGS,

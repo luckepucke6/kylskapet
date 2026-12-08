@@ -8,6 +8,7 @@ import {
   resolveShortcutAction,
   SHORTCUT_DEFINITIONS,
 } from '../../lib/keyboardShortcuts';
+import { canArrowEscapeInput, keyToDirection, moveSpatialFocus } from '../../lib/spatialNav';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { CommandPalette } from './CommandPalette';
 import { useShortcutBindings } from './useShortcutBindings';
@@ -38,11 +39,54 @@ export function KeyboardShortcutsController() {
     return false;
   }, []);
 
+  const focusMainNav = useCallback(() => {
+    const nav = document.querySelector<HTMLElement>('[data-main-nav="true"]');
+    if (!nav) return false;
+    const target =
+      nav.querySelector<HTMLElement>('[aria-current]') ??
+      nav.querySelector<HTMLElement>('a[href], button:not([disabled])');
+    if (target) {
+      target.focus();
+      return true;
+    }
+    return false;
+  }, []);
+
   useEffect(() => {
     if (!session) return;
 
     function onKeyDown(event: KeyboardEvent) {
       if (document.querySelector('[data-shortcut-recording="true"]')) return;
+
+      // Mellanslag öppnar även fokuserade länkar (t.ex. platskort och inställningslänkar).
+      if (
+        event.key === ' ' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !isEditableTarget(event.target) &&
+        document.activeElement instanceof HTMLAnchorElement
+      ) {
+        event.preventDefault();
+        document.activeElement.click();
+        return;
+      }
+
+      // 2D-pilnavigering över sidans kort, knappar, länkar och formulärfält.
+      const direction = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+        ? keyToDirection(event.key)
+        : null;
+      if (direction && !event.defaultPrevented) {
+        const inMainNav = event.target instanceof Element && Boolean(event.target.closest('[data-main-nav="true"]'));
+        const editable = isEditableTarget(event.target);
+        if (!inMainNav && (!editable || canArrowEscapeInput(event.target, direction))) {
+          if (moveSpatialFocus(direction)) {
+            event.preventDefault();
+            return;
+          }
+        }
+      }
 
       const action = resolveShortcutAction(event, bindings);
       if (!action) return;
@@ -96,12 +140,19 @@ export function KeyboardShortcutsController() {
         if (focusPageSearch()) {
           event.preventDefault();
         }
+        return;
+      }
+
+      if (action.type === 'focus-nav') {
+        if (focusMainNav()) {
+          event.preventDefault();
+        }
       }
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bindings, focusPageSearch, helpOpen, navigate, paletteOpen, session]);
+  }, [bindings, focusMainNav, focusPageSearch, helpOpen, navigate, paletteOpen, session]);
 
   if (!session) return null;
 
@@ -113,6 +164,9 @@ export function KeyboardShortcutsController() {
           onClose={() => setPaletteOpen(false)}
           onFocusSearch={() => {
             focusPageSearch();
+          }}
+          onFocusNav={() => {
+            focusMainNav();
           }}
           onOpenHelp={() => setHelpOpen(true)}
         />
@@ -129,6 +183,7 @@ export function KeyboardShortcutsController() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="shortcuts-title"
+            data-no-spatial-nav="true"
             className="w-full max-w-md rounded-lg bg-bg p-6 shadow-card"
             onClick={(event) => event.stopPropagation()}
           >
@@ -145,6 +200,18 @@ export function KeyboardShortcutsController() {
                   </kbd>
                 </li>
               ))}
+              <li className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5">
+                <span className="text-ink">Navigera på sidan / ändra antal</span>
+                <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                  ↑ ↓ ← →
+                </kbd>
+              </li>
+              <li className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5">
+                <span className="text-ink">Öppna eller välj markerat</span>
+                <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                  Mellanslag / Enter
+                </kbd>
+              </li>
               <li className="flex items-center justify-between gap-4 py-1.5">
                 <span className="text-ink">Stäng panel eller lämna textfält</span>
                 <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
