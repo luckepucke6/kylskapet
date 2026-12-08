@@ -522,6 +522,7 @@ export function ShoppingPage() {
       <form className="sk-input" onSubmit={(event) => void submit(event)}>
         <Icon name="plus" />
         <input
+          data-shortcut-search
           aria-label="Lägg till vara på inköpslistan"
           placeholder="Lägg till vara…"
           value={name}
@@ -531,6 +532,9 @@ export function ShoppingPage() {
           <Icon name="plus" />
         </Button>
       </form>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="flex flex-col gap-5 lg:col-span-5 lg:order-2">
 
       {shoppingContentPending ? (
         <div className="sk-storecard" aria-busy="true">
@@ -794,6 +798,8 @@ export function ShoppingPage() {
         </section>
       )}
 
+      </div>
+      <div className="flex flex-col gap-5 lg:col-span-7 lg:order-1">
       {shoppingContentPending ? (
         <ul className="flex list-none flex-col gap-3 p-0" aria-busy="true">
           {[0, 1, 2, 3].map((index) => <li key={index}><SkeletonRow visible={showShoppingSkeletons} storeMode={storeMode} /></li>)}
@@ -822,6 +828,8 @@ export function ShoppingPage() {
       ) : (
         <EmptyMessage>Inköpslistan är tom. Lägg till varor du behöver handla.</EmptyMessage>
       )}
+      </div>
+      </div>
     </InventoryFrame>
   );
 }

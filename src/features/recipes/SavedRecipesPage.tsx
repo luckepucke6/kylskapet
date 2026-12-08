@@ -9,6 +9,7 @@ import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { keys } from '../../lib/queryKeys';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { CookingModeModal } from './CookingModeModal';
 import { useItems, useStaples } from '../inventory/hooks';
 import { updateSavedRecipe, deleteSavedRecipe } from './saved';
 import type { SavedRecipe, RecipeCategory } from './saved';
@@ -47,6 +48,7 @@ export function SavedRecipesPage() {
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [cookingRecipe, setCookingRecipe] = useState<SavedRecipe | null>(null);
   const recipeEntranceShown = useRef(false);
 
   const filteredRecipes = useMemo(() => recipes
@@ -96,6 +98,7 @@ export function SavedRecipesPage() {
           Sök recept
           <input
             type="search"
+            data-shortcut-search
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Sök på titel"
@@ -156,45 +159,47 @@ export function SavedRecipesPage() {
               <details className="rounded-lg bg-surface-muted p-4">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa recept</summary>
                 <div className="flex flex-col gap-4 pt-3">
-                  <section>
-                    <h3 className="sk-title-3">Ingredienser</h3>
-                    {parsedMatchesIngredients(recipe) ? (
-                      <ul className="flex list-disc flex-col gap-2 pl-5">
-                        {matchIngredients(recipe.ingredients_parsed ?? [], items, staples).map(({ ingredient, status }, index) => (
-                          <li key={`${index}-${ingredient.raw}`} className="pl-1">
-                            <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
-                            {itemsLoading || staplesLoading || itemsError || staplesError ? (
-                              <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-bold text-ink-muted">
-                                Status ej tillgänglig
-                              </span>
-                            ) : (
-                              <span
-                                className={`ml-2 inline-flex rounded-full px-2 py-1 text-xs font-bold ${
-                                  status === 'have'
-                                    ? 'bg-status-ok-bg text-status-ok'
-                                    : 'bg-status-soon-bg text-status-soon'
-                                }`}
-                              >
-                                {status === 'have' ? 'Har hemma' : 'Saknas'}
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : recipe.ingredients.length ? (
-                      <ul className="flex list-disc flex-col gap-2 pl-5">
-                        {recipe.ingredients.map((ingredient, index) => <li key={`${index}-${ingredient}`}>{ingredient}</li>)}
-                      </ul>
-                    ) : <p className="sk-small">Inga ingredienser angivna.</p>}
-                  </section>
-                  <section>
-                    <h3 className="sk-title-3">Steg</h3>
-                    {recipe.steps.length ? (
-                      <ol className="flex list-decimal flex-col gap-2 pl-5">
-                        {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
-                      </ol>
-                    ) : <p className="sk-small">Inga steg angivna.</p>}
-                  </section>
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
+                    <section>
+                      <h3 className="sk-title-3">Ingredienser</h3>
+                      {parsedMatchesIngredients(recipe) ? (
+                        <ul className="flex list-disc flex-col gap-2 pl-5">
+                          {matchIngredients(recipe.ingredients_parsed ?? [], items, staples).map(({ ingredient, status }, index) => (
+                            <li key={`${index}-${ingredient.raw}`} className="pl-1">
+                              <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
+                              {itemsLoading || staplesLoading || itemsError || staplesError ? (
+                                <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-bold text-ink-muted">
+                                  Status ej tillgänglig
+                                </span>
+                              ) : (
+                                <span
+                                  className={`ml-2 inline-flex rounded-full px-2 py-1 text-xs font-bold ${
+                                    status === 'have'
+                                      ? 'bg-status-ok-bg text-status-ok'
+                                      : 'bg-status-soon-bg text-status-soon'
+                                  }`}
+                                >
+                                  {status === 'have' ? 'Har hemma' : 'Saknas'}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : recipe.ingredients.length ? (
+                        <ul className="flex list-disc flex-col gap-2 pl-5">
+                          {recipe.ingredients.map((ingredient, index) => <li key={`${index}-${ingredient}`}>{ingredient}</li>)}
+                        </ul>
+                      ) : <p className="sk-small">Inga ingredienser angivna.</p>}
+                    </section>
+                    <section>
+                      <h3 className="sk-title-3">Steg</h3>
+                      {recipe.steps.length ? (
+                        <ol className="flex list-decimal flex-col gap-2 pl-5">
+                          {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+                        </ol>
+                      ) : <p className="sk-small">Inga steg angivna.</p>}
+                    </section>
+                  </div>
                   {recipe.source_url && (
                     <a
                       className="min-h-11 self-start py-2 font-bold text-ink underline"
@@ -206,6 +211,9 @@ export function SavedRecipesPage() {
                     </a>
                   )}
                   <div className="flex flex-wrap gap-3">
+                    <Button variant="soft" onClick={() => setCookingRecipe(recipe)}>
+                      Matlagningsläge
+                    </Button>
                     <Button variant="secondary" onClick={() => navigate(`/recept/${recipe.id}/redigera`)}>
                       Redigera
                     </Button>
@@ -222,6 +230,25 @@ export function SavedRecipesPage() {
         <EmptyMessage>
           {recipes.length ? 'Inga recept matchar sökningen och filtren.' : 'Du har inte sparat några recept ännu.'}
         </EmptyMessage>
+      )}
+      {cookingRecipe && (
+        <CookingModeModal
+          title={cookingRecipe.title}
+          meta={`${categoryOptions.find(({ value }) => value === cookingRecipe.category)?.label ?? ''} · ${cookingRecipe.portions} portioner · ${cookingRecipe.minutes} min`}
+          steps={cookingRecipe.steps}
+          onClose={() => setCookingRecipe(null)}
+          ingredients={
+            cookingRecipe.ingredients.length ? (
+              <ul className="flex list-disc flex-col gap-2 pl-5">
+                {cookingRecipe.ingredients.map((ingredient, index) => (
+                  <li key={`${index}-${ingredient}`}>{ingredient}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="sk-small">Inga ingredienser angivna.</p>
+            )
+          }
+        />
       )}
     </InventoryFrame>
   );

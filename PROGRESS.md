@@ -51,6 +51,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Inköpsförslag + små fixar (2026-12-01, PR #2 mergad och live på GitHub Pages): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
 
 ## 🔄 Pågår
+- iPad 7-anpassning (2026-12-08, ej committad/testad på iPad ännu): alla steg 1–6 klara — iPadOS 17 PWA-meta (`iSkafferi`), 720p kamera-tak + Escape i `BarcodeScanner`, responsiv ram för 810×1080 & 1080×810 med sidomeny- och tillbaka-knappsjustering, rutmönster + ≥ 48 px tryckytor på Hem/Lager, tvåspaltsvy för Inköpslista & bredare Varuformulär, tangentbordsgenvägar (`1`–`5`, `N`, `/`, `Esc`, `?`), matlagningsläge (tvåspalt, bockbara steg, best-effort `useWakeLock`). Gröna grindar: tsc, 200 vitest (inkl. 13 nya oberoende tester), build. Självgranskning gjord (1 VIKTIG fixad: globala genvägar blockeras nu när modal/skanner är öppen eller utloggad). Kvar: testa på iPad 7 i stående/liggande läge och hemskärms-PWA, committa vid OK.
 - v3+v4 (2026-12-01, PR #5 och #6 mergade, live på GitHub Pages, ej mobiltestat): designsystem v3/v4, TanStack Query, skeletons, rörelse (motion.ts), tillbaka-pil, HeroScene (tid på dygnet + årstid, ljus text på natten), Guide-rundtur (första gången, frågetecknet på Hem, "Visa guiden" i Inställningar; sedd sparas i localStorage per enhet), nya ikoner (96) och illustrationer. Meny: Hem, Lager, plus, Lista, Recept (Inställningar nås via länk på Hem). Gemini-granskad (tre smala körningar), KRITISK/VIKTIG åtgärdade. tsc, vitest 187 och build gröna. Videotest från mobil visade inga trasiga övergångar. Kvar: mobiltesta bottenark/övergångar/guide, bekräfta `fryst`→`snowflake`, ev. flytta guide-sedd till databasen (migration), `pt-20` om "Skriv ut lager" känns luftig.
 
 ## ⏭️ Nästa
@@ -61,18 +62,6 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 2. Testa att gå med via kod med ett riktigt andra konto
 3. Mobiltest av nattens arbete enligt listan överst (receptsidan, butikssök, inköpslistan, import från länk/foto)
 4. Fler tester av `recipe-import` mot riktiga sidor
-
-### Små fixar
-- Ordning (Lucas val): små fixar först, sedan inköpslistans förslag, sedan Nya steg 1–8. Rubriken blir kvar som "iSkafferi".
-- Inläggning "efteråt": inga val (osäker träff, Lägg till och bocka av) ska poppa upp medan man bockar. Valen kommer när man bockat klart eller trycker Klar.
-- Ta bort rutan "lägg till" på startsidan (plusknappen sköter det). Rubriken "iSkafferi" är klar.
-- Förstorad bild: tryck på varubilden.
-- Skannerskärm: rött vid misslyckad läsning, grönt vid lyckad, plus text om det gick eller inte.
-
-### Förslag till inköpslistan (nytt 2026-12-01, ej planerat)
-- Föreslå varor som är nästan slut. Gräns: nivå ¼, 1 st eller lågt i vikt. Totalen räknas över varor med samma namn (Lucas val 2026-12-01).
-- När en vara tar slut: fråga om den ska på inköpslistan, men bara om övrigt saldo är lågt (har man 2 kaviar och den första tar slut: fråga inte).
-- Alltid hemma: visa saldot på varorna som finns så man ser om mer behöver köpas, och kunna lägga till varor i Alltid hemma.
 
 ### Nya steg (i ordning)
 1. Profil med allergier och matpreferenser (per hushåll, styr recepten; allergener från Open Food Facts)
@@ -86,7 +75,13 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Därefter: kvittofoto, matsedel och inköpslista, push-notiser, Raspberry Pi (scan_events finns)
 
 ### Parkerat
-- Erbjudanden från svenska butiker (hitta källa vid ett senare tillfälle). Idé: kolla om eReklamblad har ett API för butikserbjudanden.
+- Erbjudanden från svenska butiker. Undersökt 2026-12-03 (Gemini-underlag, ej manuellt verifierat mot källorna):
+  - Inget gratis officiellt API från ICA, Coop, Willys, Hemköp, City Gross eller Lidl. Deras interna API:er bryter mot villkoren (risk för spärr/blockering) – avråds.
+  - **Primat** (primat.nu, REST, API-nyckel): ca 2 800 butiker, kampanjer, medlemspriser och EAN. Ca 249 kr/mån exkl. moms (ej verifierat), 24 h gratis test. Bästa legala alternativet. Kolla villkor för hobbyanvändning före köp. Anropa via Edge Function med nyckel som hemlighet.
+  - Tjek/eReklamblad: kräver B2B-avtal. Kassalapp: bara norska butiker. Matpriskollen och Prisjakt: ej användbara. Matspar och Öppna data: ej verifierade.
+  - Utan budget: ingen legal automatisk källa. Alternativ är manuell inmatning eller foto av reklamblad via AI.
+  - Matchning mot lagret: EAN från Primat mot `barcode`. Reklamblad saknar ofta EAN (kandidatlista i stället för exakt träff).
+  - Att göra vid start: testa Primat 24 h, läs villkoren. Uppdatera `~/.config/agy-ask/models` (research-modellen gemini-3.8-flash-high finns inte längre).
 
 ### Lucas egna uppgifter
 - Sätta egen kostnadsgräns hos Anthropic
@@ -108,6 +103,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-12-01 – Byggde inköpsförslag (Snart slut, fråga vid slut, saldo på Alltid hemma). Känt: namesMatch är asymmetrisk (Tomat/Tomater), gruppering på exakt namn. `agy-ask` research-modellen gemini-3.8-flash-high saknas i ~/.config/agy-ask/models.
 - 2026-12-01 – Designsystem v2 (PR #3) mergad. Byggde steg 1–7: household_settings (migration 0013, ej körd), Inställningar, allergi-/kostkontroll i skanner och recept (klient + server), bäst före-tips, datumväljare, utskrift JSON/text. Slutgranskning rättad. Känt: konservativa falska varningar (t.ex. majskorn), hushållsval klient/server kan skilja.
 - 2026-12-01 – PR #4 mergad, migration 0013 körd, `recipes` v5 deployad. Önskemål inlagda under Nästa: Hem utan snabbruta och med "iSkafferi", ny nedre meny (Inställningar längst till höger, lager via Hem), fler redskap. Känt: konservativa falska allergivarningar (t.ex. majskorn); klient/server kan välja olika hushåll om användaren har flera.
+- 2026-12-03 – Automatiska tester gröna (tsc, 187 vitest, build, Deno 34 recipes + 16 recipe-import). Researchade butikserbjudanden, se Parkerat.
 - 2026-12-01 – Önskemål inlagda: tillbaka-pil på undersidor, smooth-pass (TanStack Query, skeletons, inga hopp, motion, reduced-motion).
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
@@ -120,27 +116,6 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
   - Streckkodskedja: OFF → egen cache → manuell inmatning → valfritt förpackningsfoto via AI som sista utväg.
 - **Modellval per funktion (idag allt `claude-sonnet-5-5`):** receptförslag Sonnet (ev. prova Opus), länkimport Haiku (testa), fotoimport/kvitto Sonnet, förpackningsfoto Haiku, matsedel Sonnet. Modeller: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`.
 - **Senare (inte nu):** litet jämförelseskript som kör 3–4 receptlänkar/foton mot Haiku och Sonnet och visar resultaten sida vid sida (hör ihop med "Jämför AI-modeller").
-
-## 🛒 Önskemål: inköpslista och butiksläge (2026-12-01, ej planerat än)
-**1. Lägg in avbockade varor i skafferiet (från inköpslistan)**
-- Man bockar av varor i butiken. Man ska själv välja när de läggs in i skafferiet:
-  - **direkt** när man bockar av (t.ex. skanna varan på plats), eller
-  - **efteråt**, när man är klar med listan (t.ex. hemma). Listan fungerar då bara som snabbt avbockningsstöd.
-- **Avbockning genom skanning:** skanna streckkoden vid inköpslistan för att bocka av varan (går inte idag).
-- Vid inläggning ska man kunna fylla i **bäst före-datum** m.m. direkt, så man slipper göra det i efterhand.
-
-**2. Butiksläge: sökförslag med bild och kategori**
-- När man skriver i sökrutan i butiksläget ska **förslag** komma upp, **med bild** om produkten har en registrerad.
-- Varor ska sökas på **vad de är**, inte bara på märket. Exempel: "Findus korv kabanos" ska komma upp när man söker "kabanos", och läggas i rätt kategori (korv/kabanos). Kräver kategorisering eller nyckelord per vara (OFF-kategori, egen cache, ev. AI som reserv, se AI-anteckningen ovan).
-
-## 🍳 Önskemål: receptsidan (2026-12-01, ej planerat än)
-- **Kolla först:** Lucas säger att det inte går att klicka i kategorierna på receptsidan (och "max saknade varor"). Kan vara en bugg (testa på mobil/PWA, chip-knapparna) eller att han vill ha rullistor. Undersök innan nytt byggs.
-- **Rullistor (väljare) i stället för chips:** kategori, max antal saknade varor.
-- **Antal receptidéer:** egen rullväljare för hur många förslag man vill ha (idag fast antal).
-- **Välj från skafferiet:** kunna bocka i varor från sitt lager och få recept baserade på just dem ("gör recept på det här").
-- **Importerade recept: ingredienser som data, inte bara text.** Vid import från länk/foto ska ingredienserna delas upp (namn, mängd, enhet) så de kan matchas mot det som finns hemma (samma matchning som inköpslistan, `match.ts`). Idag sparas de som fria textrader. Kräver ändrad datamodell (`saved_recipes.ingredients`) och ändrad `recipe-import`-prompt/schema.
-- **Nyttighetsnivå på recept (2026-12-01):** väljare för hur hälsosamt receptet ska vara, t.ex. "hälsosam veckolunch" till "lyxigare, mindre nyttig helgmiddag". Skickas med i prompten till `recipes` (som `maxMissing`/`portions`) och visas på receptkortet.
-- **Ny kategori "Efterrätt" (2026-12-01):** läggs till i `CATEGORIES` (recipes och recipe-import), i `RecipeCategory`, i kategorilistan i appen och i databasens kategoriregel (kolla check-constraint i `saved_recipes`, migration behövs troligen).
 
 ## 🌙 Nattlogg (gren natt/recept, 2026-12-01)
 - Beslut: Lucas sa i chatten att natten får fortsätta på extra användning om veckotaket tar slut. Pausar bara om ett anrop faktiskt stoppas. Inga betalningsinställningar rörs.

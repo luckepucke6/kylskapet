@@ -2,6 +2,7 @@ import { forwardRef, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, type Variants } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import { BottomSheet } from './components/Motion/BottomSheet';
+import { KeyboardShortcutsController } from './components/KeyboardShortcuts/KeyboardShortcutsOverlay';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { PrintPage } from './features/inventory/PrintPage';
@@ -129,6 +130,7 @@ function RoutedApp() {
           </BottomSheet>
         </RequireAuth>
       )}
+      <KeyboardShortcutsController />
     </LayoutGroup>
   );
 }

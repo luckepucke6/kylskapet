@@ -14,6 +14,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
 import { keys } from '../../lib/queryKeys';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { CookingModeModal } from './CookingModeModal';
 import { useItems } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { useSettings } from '../settings/hooks';
@@ -110,6 +111,7 @@ function RecipeCard({
   askRestock: (before: Item[], after: Item[]) => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [cookingMode, setCookingMode] = useState(false);
   const [cooking, setCooking] = useState(false);
   const [addingMissing, setAddingMissing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -182,54 +184,95 @@ function RecipeCard({
         </div>
       </header>
 
-      <section aria-label="Varor som används" className="flex flex-col gap-2">
-        <h3 className="sk-title-3">Använder:</h3>
-        {recipe.uses.length ? (
-          <ul className="flex list-disc flex-col gap-2 pl-5">
-            {recipe.uses.map((use, index) => {
-              const item = itemById.get(use.item_id);
-              return (
-                <li key={`${use.item_id}-${index}`}>
-                  <span>{item?.name ?? use.name}</span>
-                  {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
-                  {item?.expires_on && <span className="ml-2 inline-flex align-middle"><DateStatusPill date={item.expires_on} /></span>}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="sk-small">Inga varor angivna.</p>
-        )}
-      </section>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+        <div className="flex flex-col gap-4">
+          <section aria-label="Varor som används" className="flex flex-col gap-2">
+            <h3 className="sk-title-3">Använder:</h3>
+            {recipe.uses.length ? (
+              <ul className="flex list-disc flex-col gap-2 pl-5">
+                {recipe.uses.map((use, index) => {
+                  const item = itemById.get(use.item_id);
+                  return (
+                    <li key={`${use.item_id}-${index}`}>
+                      <span>{item?.name ?? use.name}</span>
+                      {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
+                      {item?.expires_on && <span className="ml-2 inline-flex align-middle"><DateStatusPill date={item.expires_on} /></span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="sk-small">Inga varor angivna.</p>
+            )}
+          </section>
 
-      <section aria-label="Saknade varor" className="flex flex-col gap-3 rounded-lg bg-status-soon-bg p-4">
-        <h3 className="sk-title-3">SAKNADE VAROR</h3>
-        {missing.length ? (
-          <>
-            <p className="m-0 font-bold">Saknas: {missing.join(', ')}</p>
-            <Button variant="soft" onClick={() => void addMissing()} disabled={addingMissing}>
-              <Icon name="cart" />
-              {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
-            </Button>
-          </>
-        ) : (
-          <p className="m-0">Inget saknas.</p>
-        )}
-      </section>
+          <section aria-label="Saknade varor" className="flex flex-col gap-3 rounded-lg bg-status-soon-bg p-4">
+            <h3 className="sk-title-3">SAKNADE VAROR</h3>
+            {missing.length ? (
+              <>
+                <p className="m-0 font-bold">Saknas: {missing.join(', ')}</p>
+                <Button variant="soft" onClick={() => void addMissing()} disabled={addingMissing}>
+                  <Icon name="cart" />
+                  {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
+                </Button>
+              </>
+            ) : (
+              <p className="m-0">Inget saknas.</p>
+            )}
+          </section>
+        </div>
+
+        <details className="rounded-lg bg-surface-muted p-4">
+          <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa steg</summary>
+          <ol className="flex list-decimal flex-col gap-2 pl-5">
+            {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+          </ol>
+        </details>
+      </div>
 
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
       {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
 
-      <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
-        {saved ? 'Sparad ✓' : saving ? 'Sparar…' : 'Spara som favorit'}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="soft" onClick={() => setCookingMode(true)}>
+          <Icon name="pot" />
+          Matlagningsläge
+        </Button>
+        <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
+          {saved ? 'Sparad ✓' : saving ? 'Sparar…' : 'Spara som favorit'}
+        </Button>
+      </div>
 
-      <details className="rounded-lg bg-surface-muted p-4">
-        <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa steg</summary>
-        <ol className="flex list-decimal flex-col gap-2 pl-5">
-          {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
-        </ol>
-      </details>
+      {cookingMode && (
+        <CookingModeModal
+          title={recipe.title}
+          meta={`${recipeCategoryLabels[recipe.category]} · ${recipe.portions} portioner · ${recipe.minutes} min`}
+          steps={recipe.steps}
+          onClose={() => setCookingMode(false)}
+          ingredients={(
+            <div className="flex flex-col gap-4">
+              {recipe.uses.length > 0 && (
+                <ul className="flex list-disc flex-col gap-2 pl-5">
+                  {recipe.uses.map((use, index) => {
+                    const item = itemById.get(use.item_id);
+                    return (
+                      <li key={`${use.item_id}-${index}`}>
+                        <span>{item?.name ?? use.name}</span>
+                        {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {missing.length > 0 && (
+                <p className="m-0 rounded-lg bg-status-soon-bg p-3 text-base font-bold">
+                  Saknas: {missing.join(', ')}
+                </p>
+              )}
+            </div>
+          )}
+        />
+      )}
 
       {recipe.cooked ? (
         <p role="status" className="sk-pill sk-pill--ok self-start">Lagret har uppdaterats.</p>

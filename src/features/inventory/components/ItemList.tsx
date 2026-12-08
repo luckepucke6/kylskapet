@@ -85,53 +85,55 @@ export function ItemList({
       {groups.map((group) => (
         <section key={group.title || 'items'} className="flex flex-col gap-3">
           {group.title && <h3 className="sk-title-3">{group.title}</h3>}
-          {group.items.map((item, index) => {
-            const place = places.find((candidate) => candidate.id === item.place_id);
-            const available = isAvailable(item);
-            const nameKey = normalizeName(item.name);
-            return (
-              <Enter index={entranceIndex.get(item.id) ?? index} delay={enterDelay} enabled={animateItems} key={item.id}>
-                <ItemCard
-                  namn={item.name}
-                  kategori={categoryLabels[item.category]}
-                  plats={place?.name ?? ''}
-                  nivå={available ? (item.qty_type === 'level' ? item.level ?? 0 : undefined) : 0}
-                  mängd={available && item.qty_type !== 'level' ? quantityLabel(item) : undefined}
-                  utgångsdatum={item.expires_on}
-                  bildUrl={item.image_url ?? undefined}
-                  onLevelChange={(level) => onLevelChange?.(item.id, level)}
-                  onAddToList={() => {
-                    if (!householdId) {
-                      setFeedback({ message: 'Hushållet kunde inte hämtas.', error: true });
-                      return;
-                    }
-                    if (shoppingLoading) {
-                      setFeedback({ message: 'Inköpslistan hämtas.', error: false, loading: true });
-                      return;
-                    }
-                    if (
-                      shoppingItems.some((shoppingItem) => (
-                        normalizeName(shoppingItem.name) === nameKey
-                      ))
-                      || addingNames.current.has(nameKey)
-                    ) {
-                      setFeedback({ message: 'Redan på listan', error: false });
-                      return;
-                    }
-                    addingNames.current.add(nameKey);
-                    void addShoppingItem(item.name, { itemId: item.id })
-                      .then(() => setFeedback({ message: `${item.name} lades till på inköpslistan.`, error: false }))
-                      .catch((reason: unknown) => setFeedback({
-                        message: reason instanceof Error ? reason.message : 'Kunde inte lägga till varan på inköpslistan.',
-                        error: true,
-                      }))
-                      .finally(() => addingNames.current.delete(nameKey));
-                  }}
-                  onClick={() => navigate(`/vara/${item.id}`)}
-                />
-              </Enter>
-            );
-          })}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {group.items.map((item, index) => {
+              const place = places.find((candidate) => candidate.id === item.place_id);
+              const available = isAvailable(item);
+              const nameKey = normalizeName(item.name);
+              return (
+                <Enter index={entranceIndex.get(item.id) ?? index} delay={enterDelay} enabled={animateItems} key={item.id}>
+                  <ItemCard
+                    namn={item.name}
+                    kategori={categoryLabels[item.category]}
+                    plats={place?.name ?? ''}
+                    nivå={available ? (item.qty_type === 'level' ? item.level ?? 0 : undefined) : 0}
+                    mängd={available && item.qty_type !== 'level' ? quantityLabel(item) : undefined}
+                    utgångsdatum={item.expires_on}
+                    bildUrl={item.image_url ?? undefined}
+                    onLevelChange={(level) => onLevelChange?.(item.id, level)}
+                    onAddToList={() => {
+                      if (!householdId) {
+                        setFeedback({ message: 'Hushållet kunde inte hämtas.', error: true });
+                        return;
+                      }
+                      if (shoppingLoading) {
+                        setFeedback({ message: 'Inköpslistan hämtas.', error: false, loading: true });
+                        return;
+                      }
+                      if (
+                        shoppingItems.some((shoppingItem) => (
+                          normalizeName(shoppingItem.name) === nameKey
+                        ))
+                        || addingNames.current.has(nameKey)
+                      ) {
+                        setFeedback({ message: 'Redan på listan', error: false });
+                        return;
+                      }
+                      addingNames.current.add(nameKey);
+                      void addShoppingItem(item.name, { itemId: item.id })
+                        .then(() => setFeedback({ message: `${item.name} lades till på inköpslistan.`, error: false }))
+                        .catch((reason: unknown) => setFeedback({
+                          message: reason instanceof Error ? reason.message : 'Kunde inte lägga till varan på inköpslistan.',
+                          error: true,
+                        }))
+                        .finally(() => addingNames.current.delete(nameKey));
+                    }}
+                    onClick={() => navigate(`/vara/${item.id}`)}
+                  />
+                </Enter>
+              );
+            })}
+          </div>
         </section>
       ))}
     </div>

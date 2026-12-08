@@ -871,6 +871,24 @@
   gap: var(--space-3);
 }
 
+@media (min-width: 768px) {
+  .sk-hero {
+    margin: var(--space-5) 0 var(--space-5);
+    border-radius: var(--radius-lg);
+    height: 212px;
+  }
+
+  /* Större tryckytor för köks-iPad (blöta/kladdiga fingrar) */
+  .sk-seg button {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .sk-shop-row {
+    min-height: 56px;
+  }
+}
+
 @media (min-width: 900px) {
   .sk-nav {
     right: auto;
