@@ -30,7 +30,12 @@ const profileLists = [
   },
 ] as const;
 
-const toolOptions = ['Ugn', 'Mikro', 'Airfryer', 'Stavmixer'];
+const toolOptions = [
+  'Spis', 'Ugn', 'Mikro', 'Airfryer', 'Stavmixer', 'Mixer', 'Matberedare', 'Köksmaskin', 'Elvisp', 'Riskokare',
+  'Wok', 'Grill', 'Smörgåsgrill', 'Ångkokare', 'Slowcooker', 'Tryckkokare', 'Sous vide', 'Gjutjärnsgryta',
+  'Våffeljärn', 'Brödrost', 'Minihackare', 'Mortel', 'Kaffekvarn', 'Pizzasten', 'Pastamaskin', 'Spiralizer',
+  'Glassmaskin', 'Bakmaskin', 'Fritös', 'Rökugn', 'Stektermometer',
+];
 
 function SettingsList({
   label,
@@ -140,6 +145,7 @@ export function SettingsPage() {
   const showSkeletons = useDelayedFlag(householdLoading || loading);
   const [draft, setDraft] = useState<HouseholdSettings>(EMPTY_SETTINGS);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [showAllTools, setShowAllTools] = useState(false);
 
   // Håll utkastet synkroniserat när inställningarna hämtas från hushållet.
   useEffect(() => {
@@ -210,9 +216,17 @@ export function SettingsPage() {
             <SettingsList
               label="Redskap"
               values={draft.tools}
-              quickOptions={toolOptions}
+              quickOptions={showAllTools ? toolOptions : toolOptions.slice(0, 10)}
               onChange={(values) => updateList('tools', values)}
             />
+            <button
+              type="button"
+              className="self-start text-sm font-bold text-ink"
+              aria-expanded={showAllTools}
+              onClick={() => setShowAllTools((current) => !current)}
+            >
+              {showAllTools ? 'Visa färre' : 'Visa fler'}
+            </button>
           </section>
           <Button type="button" disabled={saving || !householdId || !ready} onClick={() => void saveDraft()}>
             {saving ? 'Sparar…' : 'Spara inställningar'}

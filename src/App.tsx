@@ -17,6 +17,7 @@ import { SavedRecipeFormPage } from './features/recipes/SavedRecipeFormPage';
 import { SavedRecipesPage } from './features/recipes/SavedRecipesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ShoppingPage } from './features/shopping/ShoppingPage';
+import { MealPlanPage } from './features/mealplan/MealPlanPage';
 import { Gallery } from './routes/Gallery';
 import { duration, ease, useReducedMotion } from './motion';
 import { getTopModal } from './lib/focus';
@@ -145,6 +146,7 @@ function RoutedApp() {
               <Route path="/hushall" element={<HouseholdPage />} />
               <Route path="/installningar" element={<SettingsPage />} />
               <Route path="/lista" element={<ShoppingPage />} />
+              <Route path="/matsedel" element={<MealPlanPage />} />
               <Route path="/recept" element={<RecipesPage />} />
               <Route path="/recept/sparade" element={<SavedRecipesPage />} />
               <Route path="/recept/nytt" element={<SavedRecipeFormPage />} />

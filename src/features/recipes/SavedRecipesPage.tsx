@@ -7,6 +7,7 @@ import { Enter } from '../../components/Motion/Enter';
 import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { keys } from '../../lib/queryKeys';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { CookingModeModal } from './CookingModeModal';
@@ -15,6 +16,10 @@ import { updateSavedRecipe, deleteSavedRecipe } from './saved';
 import type { SavedRecipe, RecipeCategory } from './saved';
 import { matchIngredients } from './pantryMatch';
 import { useSavedRecipes } from './useSavedRecipes';
+import { useRestockPrompt } from '../shopping/RestockPrompt';
+import { cookRecipe } from './api';
+import { CookConfirmDialog } from './CookConfirmDialog';
+import { buildSavedUsage, type ItemUsage } from './usage';
 
 const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
   { value: 'any', label: 'Alla' },
@@ -42,14 +47,27 @@ export function SavedRecipesPage() {
   const { recipes, loading, error } = useSavedRecipes(householdId);
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
+  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const recipesPending = householdLoading || loading;
   const showRecipeSkeletons = useDelayedFlag(recipesPending);
   const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [cookError, setCookError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cookingRecipe, setCookingRecipe] = useState<SavedRecipe | null>(null);
+  const [confirmingRecipe, setConfirmingRecipe] = useState<SavedRecipe | null>(null);
+  const [cooking, setCooking] = useState(false);
+  const confirmDialogRef = useRef<HTMLElement>(null);
   const recipeEntranceShown = useRef(false);
+
+  useFocusTrap(confirmDialogRef, {
+    active: confirmingRecipe !== null,
+    focusFirst: true,
+    onEscape: () => {
+      if (!cooking) setConfirmingRecipe(null);
+    },
+  });
 
   const filteredRecipes = useMemo(() => recipes
     .filter((recipe) => category === 'any' || recipe.category === category)
@@ -80,6 +98,25 @@ export function SavedRecipesPage() {
     void runAction(recipe, () => deleteSavedRecipe(recipe.id));
   }
 
+  async function confirmCook(usage: ItemUsage[]) {
+    setCookError(null);
+    setCooking(true);
+    try {
+      const updated = await cookRecipe(usage);
+      if (householdId) {
+        await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      }
+      setConfirmingRecipe(null);
+      const updatedById = new Map(updated.map((item) => [item.id, item]));
+      setCooking(false);
+      await askRestock(items, items.map((item) => updatedById.get(item.id) ?? item));
+    } catch (reason) {
+      setCookError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
+    } finally {
+      setCooking(false);
+    }
+  }
+
   return (
     <InventoryFrame back title="Mina recept" active="recipe">
       <BackButton />
@@ -88,9 +125,13 @@ export function SavedRecipesPage() {
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
+      {cookError && <ErrorMessage>{cookError}</ErrorMessage>}
 
       <Button variant="large" onClick={() => navigate('/recept/nytt')}>
         Nytt recept
+      </Button>
+      <Button variant="secondary" onClick={() => navigate('/matsedel')}>
+        Öppna matsedeln
       </Button>
 
       <section aria-label="Filtrera recept" className="flex flex-col gap-3">
@@ -211,6 +252,16 @@ export function SavedRecipesPage() {
                     </a>
                   )}
                   <div className="flex flex-wrap gap-3">
+                    <Button
+                      variant="large"
+                      disabled={cooking || itemsLoading || staplesLoading}
+                      onClick={() => {
+                        setCookError(null);
+                        setConfirmingRecipe(recipe);
+                      }}
+                    >
+                      Jag lagade det här
+                    </Button>
                     <Button variant="soft" onClick={() => setCookingRecipe(recipe)}>
                       Matlagningsläge
                     </Button>
@@ -231,6 +282,18 @@ export function SavedRecipesPage() {
           {recipes.length ? 'Inga recept matchar sökningen och filtren.' : 'Du har inte sparat några recept ännu.'}
         </EmptyMessage>
       )}
+      {confirmingRecipe && (
+        <CookConfirmDialog
+          titleId={`cook-title-saved-${confirmingRecipe.id}`}
+          initial={buildSavedUsage(confirmingRecipe.ingredients_parsed ?? [], items, staples)}
+          items={items}
+          busy={cooking}
+          disabled={itemsLoading || staplesLoading}
+          onCancel={() => { if (!cooking) setConfirmingRecipe(null); }}
+          onConfirm={(usage) => void confirmCook(usage)}
+          dialogRef={confirmDialogRef}
+        />
+      )}
       {cookingRecipe && (
         <CookingModeModal
           title={cookingRecipe.title}
@@ -250,6 +313,7 @@ export function SavedRecipesPage() {
           }
         />
       )}
+      {restockDialog}
     </InventoryFrame>
   );
 }
