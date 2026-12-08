@@ -30,7 +30,7 @@ export interface ShortcutDefinition {
 
 export const SHORTCUT_DEFINITIONS: readonly ShortcutDefinition[] = [
   { id: 'command-palette', label: 'Öppna kommandopalett', defaultBinding: 'mod+k', action: { type: 'toggle-palette' } },
-  { id: 'focus-nav', label: 'Fokusera menyraden', defaultBinding: 'mod+m', action: { type: 'focus-nav' } },
+  { id: 'focus-nav', label: 'Fokusera menyraden', defaultBinding: 'm', action: { type: 'focus-nav' } },
   { id: 'nav-home', label: 'Hem', defaultBinding: '1', action: { type: 'navigate', to: '/' } },
   { id: 'nav-inventory', label: 'Lager', defaultBinding: '2', action: { type: 'navigate', to: '/lager' } },
   { id: 'nav-shopping', label: 'Inköpslista', defaultBinding: '3', action: { type: 'navigate', to: '/lista' } },
@@ -198,12 +198,27 @@ export function formatShortcutBinding(binding: ShortcutBinding, apple = isAppleP
   return apple ? `${formattedMods.join('')}${formattedKey}` : `${formattedMods.join('+')}+${formattedKey}`;
 }
 
-export function loadShortcutBindings(storage: Pick<Storage, 'getItem'> | null = typeof window !== 'undefined' ? window.localStorage : null): ShortcutBindings {
+const MIGRATION_FLAG_KEY = `${SHORTCUTS_STORAGE_KEY}:migrated-focus-nav-m`;
+
+// Sätter migreringsflaggan; ignorerar saknad setItem eller lagringsfel.
+function markMigrated(storage: Partial<Pick<Storage, 'setItem'>>): void {
+  try {
+    storage.setItem?.(MIGRATION_FLAG_KEY, '1');
+  } catch {
+    // Ignorera lagringsfel.
+  }
+}
+
+export function loadShortcutBindings(storage: (Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>) | null = typeof window !== 'undefined' ? window.localStorage : null): ShortcutBindings {
   const result: ShortcutBindings = { ...DEFAULT_SHORTCUT_BINDINGS };
   if (!storage) return result;
   try {
+    const migrated = storage.getItem(MIGRATION_FLAG_KEY) === '1';
     const raw = storage.getItem(SHORTCUTS_STORAGE_KEY);
-    if (!raw) return result;
+    if (!raw) {
+      markMigrated(storage);
+      return result;
+    }
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object') return result;
     const record = parsed as Record<string, unknown>;
@@ -217,6 +232,15 @@ export function loadShortcutBindings(storage: Pick<Storage, 'getItem'> | null = 
         if (normalized) result[def.id] = normalized;
       }
     }
+    // Engångsmigrering mod+m -> m: körs bara om flaggan saknas, så ett medvetet val av mod+m består.
+    if (
+      !migrated &&
+      result['focus-nav'] === 'mod+m' &&
+      !SHORTCUT_DEFINITIONS.some((def) => def.id !== 'focus-nav' && result[def.id] === 'm')
+    ) {
+      result['focus-nav'] = 'm';
+    }
+    markMigrated(storage);
   } catch {
     return { ...DEFAULT_SHORTCUT_BINDINGS };
   }

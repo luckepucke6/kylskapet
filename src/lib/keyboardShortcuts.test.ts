@@ -169,26 +169,16 @@ describe('resolveShortcutAction', () => {
     }
   });
 
-  it('triggers focus-nav for mod+m both outside and inside editable targets', () => {
-    expect(DEFAULT_SHORTCUT_BINDINGS['focus-nav']).toBe('mod+m');
+  it('triggers focus-nav for m outside editable targets', () => {
+    expect(DEFAULT_SHORTCUT_BINDINGS['focus-nav']).toBe('m');
 
-    const targets = [
-      null,
-      { tagName: 'BODY' },
-      { tagName: 'INPUT' },
-      { tagName: 'TEXTAREA' },
-      { tagName: 'SELECT' },
-      { tagName: 'DIV', isContentEditable: true },
-    ];
-
-    for (const target of targets) {
-      expect(resolveShortcutAction(makeEvent({ key: 'm', metaKey: true, target }))).toEqual({
-        type: 'focus-nav',
-      });
-      expect(resolveShortcutAction(makeEvent({ key: 'M', ctrlKey: true, target }))).toEqual({
-        type: 'focus-nav',
-      });
-    }
+    expect(resolveShortcutAction(makeEvent({ key: 'm', target: { tagName: 'BODY' } }))).toEqual({
+      type: 'focus-nav',
+    });
+    expect(resolveShortcutAction(makeEvent({ key: 'M', target: null }))).toEqual({
+      type: 'focus-nav',
+    });
+    expect(resolveShortcutAction(makeEvent({ key: 'm', target: { tagName: 'INPUT' } }))).toBeNull();
   });
 
   it('allows customizing and clearing focus-nav binding', () => {
@@ -481,5 +471,78 @@ describe('loadShortcutBindings and saveShortcutBindings', () => {
     expect(loaded['nav-shopping']).toBe(DEFAULT_SHORTCUT_BINDINGS['nav-shopping']);
     expect(loaded['nav-recipes']).toBeNull();
     expect('unknownId' in loaded).toBe(false);
+  });
+
+  it('uses m as default binding for focus-nav', () => {
+    expect(DEFAULT_SHORTCUT_BINDINGS['focus-nav']).toBe('m');
+    expect(loadShortcutBindings(createMockStorage())['focus-nav']).toBe('m');
+  });
+
+  it('migrates stored mod+m for focus-nav to m when no other shortcut uses m', () => {
+    const storage = createMockStorage({
+      [SHORTCUTS_STORAGE_KEY]: JSON.stringify({
+        'focus-nav': 'mod+m',
+      }),
+    });
+
+    const loaded = loadShortcutBindings(storage);
+    expect(loaded['focus-nav']).toBe('m');
+  });
+
+  it('does not migrate stored mod+m for focus-nav when another shortcut is already saved as m', () => {
+    const storage = createMockStorage({
+      [SHORTCUTS_STORAGE_KEY]: JSON.stringify({
+        'focus-nav': 'mod+m',
+        'nav-home': 'm',
+      }),
+    });
+
+    const loaded = loadShortcutBindings(storage);
+    expect(loaded['focus-nav']).toBe('mod+m');
+    expect(loaded['nav-home']).toBe('m');
+  });
+
+  it('runs the mod+m -> m migration only once and preserves mod+m on subsequent loads', () => {
+    // Samma nyckel som MIGRATION_FLAG_KEY i keyboardShortcuts.ts.
+    const migrationFlagKey = `${SHORTCUTS_STORAGE_KEY}:migrated-focus-nav-m`;
+    const storage = createMockStorage({
+      [SHORTCUTS_STORAGE_KEY]: JSON.stringify({
+        'focus-nav': 'mod+m',
+      }),
+    });
+
+    // Första inläsningen migrerar mod+m -> m och sätter flaggan i localStorage.
+    const firstLoad = loadShortcutBindings(storage);
+    expect(firstLoad['focus-nav']).toBe('m');
+    expect(storage.setItem).toHaveBeenCalledWith(migrationFlagKey, '1');
+    expect(storage.getItem(migrationFlagKey)).toBe('1');
+
+    // Andra inläsningen ser att flaggan redan är satt och behåller sparat mod+m.
+    const secondLoad = loadShortcutBindings(storage);
+    expect(secondLoad['focus-nav']).toBe('mod+m');
+  });
+
+  it('does not crash when storage.setItem throws during load', () => {
+    const storage = {
+      getItem: vi.fn((key: string) =>
+        key === SHORTCUTS_STORAGE_KEY ? JSON.stringify({ 'focus-nav': 'mod+m' }) : null,
+      ),
+      setItem: vi.fn(() => {
+        throw new Error('QuotaExceededError');
+      }),
+    };
+
+    // Ska varken kasta fel när lagring nekas vid migrering eller tom lagring.
+    expect(() => loadShortcutBindings(storage)).not.toThrow();
+    expect(loadShortcutBindings(storage)['focus-nav']).toBe('m');
+
+    const emptyThrowingStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(() => {
+        throw new Error('QuotaExceededError');
+      }),
+    };
+    expect(() => loadShortcutBindings(emptyThrowingStorage)).not.toThrow();
+    expect(loadShortcutBindings(emptyThrowingStorage)).toEqual(DEFAULT_SHORTCUT_BINDINGS);
   });
 });

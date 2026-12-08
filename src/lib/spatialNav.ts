@@ -1,3 +1,5 @@
+import { MODAL_SELECTOR, getTopModal, isTabbable } from './focus';
+
 export type SpatialDirection = 'up' | 'down' | 'left' | 'right';
 
 export interface Rect {
@@ -15,6 +17,18 @@ export interface SpatialCandidate<T = unknown> {
 }
 
 const EPSILON = 2;
+
+// Begränsar vertikala hopp så att större förflyttningar lämnas åt sidscrollen.
+export function isWithinSpatialNavDistance(
+  current: Rect,
+  candidate: Rect,
+  direction: SpatialDirection,
+  maxDistance: number,
+): boolean {
+  if (direction === 'down') return candidate.top - current.bottom <= maxDistance;
+  if (direction === 'up') return current.top - candidate.bottom <= maxDistance;
+  return true;
+}
 
 export function keyToDirection(key: string): SpatialDirection | null {
   switch (key) {
@@ -133,9 +147,8 @@ const SPATIAL_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function getSpatialScope(): HTMLElement | null {
-  const modals = Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]'));
-  if (modals.length > 0) {
-    const topModal = modals[modals.length - 1];
+  const topModal = getTopModal();
+  if (topModal) {
     // Kommandopalett, bildzoom och streckkodsskanner hanterar sina egna tangenter.
     if (topModal.hasAttribute('data-no-spatial-nav')) return null;
     return topModal;
@@ -144,11 +157,12 @@ export function getSpatialScope(): HTMLElement | null {
 }
 
 export function getSpatialCandidates(scope: HTMLElement): HTMLElement[] {
-  const inModal = scope.getAttribute('aria-modal') === 'true';
+  const inModal = scope.matches(MODAL_SELECTOR);
   return Array.from(scope.querySelectorAll<HTMLElement>(SPATIAL_SELECTOR)).filter((el) => {
     if (!inModal && el.closest('[data-main-nav="true"]')) return false;
     if (el.classList.contains('sk-skip-link')) return false;
-    if (el.closest('[aria-hidden="true"]')) return false;
+    // Utesluter tabIndex=-1, dolda och inerta element.
+    if (!isTabbable(el)) return false;
     const rect = el.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   });
@@ -162,10 +176,25 @@ export function moveSpatialFocus(direction: SpatialDirection): boolean {
   if (!elements.length) return false;
 
   const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  if (!active || active === scope || active === document.body || !scope.contains(active)) {
+  // Aktivt element helt utanför viewporten behandlas som "inget fokus".
+  const activeRect = active ? active.getBoundingClientRect() : null;
+  const activeOffscreen = activeRect
+    ? activeRect.bottom <= 0 || activeRect.top >= window.innerHeight
+    : false;
+  if (!active || active === scope || active === document.body || !scope.contains(active) || activeOffscreen) {
+    // Välj bara synliga element så webbläsaren kan scrolla när inget syns.
+    const visibleElements = elements.filter((el) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        rect.bottom > 0 && rect.top < window.innerHeight &&
+        rect.right > 0 && rect.left < window.innerWidth
+      );
+    });
+    if (!visibleElements.length) return false;
+
     const fallback = direction === 'up' || direction === 'left'
-      ? elements[elements.length - 1]
-      : elements[0];
+      ? visibleElements[visibleElements.length - 1]
+      : visibleElements[0];
     fallback.focus();
     fallback.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return true;
@@ -178,6 +207,9 @@ export function moveSpatialFocus(direction: SpatialDirection): boolean {
 
   const next = findNextSpatialCandidate(currentRect, candidates, direction);
   if (!next) return false;
+  if (!isWithinSpatialNavDistance(currentRect, next.getBoundingClientRect(), direction, window.innerHeight)) {
+    return false;
+  }
 
   next.focus();
   next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
