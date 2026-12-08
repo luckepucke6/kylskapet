@@ -8,3 +8,9 @@
 .sk-back-button--inline {
   position: static;
 }
+
+@media (min-width: 900px) {
+  .sk-back-button:not(.sk-back-button--inline) {
+    left: calc(var(--space-5) + 88px + var(--space-4));
+  }
+}

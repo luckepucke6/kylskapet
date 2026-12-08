@@ -141,12 +141,12 @@ export function HomePage() {
       <section className="flex flex-col gap-3" aria-labelledby="home-places" data-tour="places">
         <h2 className="sk-title-2" id="home-places">Dina platser</h2>
         {placesPending ? (
-          <div className="grid grid-cols-2 gap-3" aria-busy="true">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3" aria-busy="true">
             <SkeletonPlaceCard visible={showPlaceSkeletons} />
             <SkeletonPlaceCard visible={showPlaceSkeletons} />
           </div>
         ) : places.length ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {places.map((place, index) => {
               const placeItems = availableItems.filter((item) => item.place_id === place.id);
               const expiring = placeItems.filter(
@@ -179,27 +179,29 @@ export function HomePage() {
           <EmptyMessage>Inga platser hittades.</EmptyMessage>
         )}
       </section>
-      <FeatureCard
-        to="/lager"
-        title="Allt"
-        text="Visa hela lagret"
-        illustration="pantry"
-      />
-      <div data-tour="recipe">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <FeatureCard
-          to="/recept"
-          title="Vad kan jag laga?"
-          text="Recept på det du har hemma"
-          illustration="recipe"
-          tint="var(--color-place-pantry-soft)"
+          to="/lager"
+          title="Allt"
+          text="Visa hela lagret"
+          illustration="pantry"
+        />
+        <div data-tour="recipe">
+          <FeatureCard
+            to="/recept"
+            title="Vad kan jag laga?"
+            text="Recept på det du har hemma"
+            illustration="recipe"
+            tint="var(--color-place-pantry-soft)"
+          />
+        </div>
+        <FeatureCard
+          to="/lista"
+          title="Fota kvittot"
+          text="Hela handlingen på några sekunder"
+          illustration="receipt"
         />
       </div>
-      <FeatureCard
-        to="/lista"
-        title="Fota kvittot"
-        text="Hela handlingen på några sekunder"
-        illustration="receipt"
-      />
       <div className="flex items-center justify-between">
         <span className="flex gap-4">
           <Link className="font-bold text-ink" to="/grundvaror">Alltid hemma</Link>

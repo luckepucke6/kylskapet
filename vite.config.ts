@@ -23,8 +23,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Skafferiappen',
-        short_name: 'Skafferiappen',
+        name: 'iSkafferi',
+        short_name: 'iSkafferi',
         lang: 'sv',
         display: 'standalone',
         start_url: base,

@@ -18,9 +18,24 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
   const [status, setStatus] = useState<'searching' | 'success' | 'failed'>('searching');
   // Håll senaste callback i en ref så att kameran inte startas om vid varje rendering.
   const onDetectedRef = useRef(onDetected);
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
     onDetectedRef.current = onDetected;
   }, [onDetected]);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     const session = ++activeSessionRef.current;
@@ -58,7 +73,13 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
     reader
       .decodeFromConstraints(
-        { video: { facingMode: { ideal: 'environment' } } },
+        {
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        },
         videoRef.current!,
         (result) => {
           if (!result || detected || disposed) return;
@@ -89,6 +110,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
   return (
     <div
+      data-modal-open="true"
       className={`sk-fade fixed inset-0 z-30 flex flex-col items-center justify-center p-5 ${
         status === 'success' ? 'bg-green-700/90' : status === 'failed' ? 'bg-red-700/90' : 'bg-ink/80'
       }`}

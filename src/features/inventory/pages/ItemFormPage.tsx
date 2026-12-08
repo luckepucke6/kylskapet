@@ -58,7 +58,7 @@ function FormFrame({
   children: ReactNode;
 }) {
   if (sheet) {
-    return <div className="mx-auto flex max-w-md flex-col gap-5">{hero}{children}</div>;
+    return <div className="mx-auto flex max-w-md md:max-w-2xl flex-col gap-5">{hero}{children}</div>;
   }
   return <InventoryFrame title={title} active="pantry" hero={hero}>{children}</InventoryFrame>;
 }
