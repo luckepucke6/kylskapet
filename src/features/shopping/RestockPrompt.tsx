@@ -7,6 +7,7 @@ import type { Item } from '../inventory/types';
 import { addShoppingItem, fetchShoppingItems } from './api';
 import { shouldAskRestock } from './match';
 import { keys } from '../../lib/queryKeys';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 
 // Liten dialog: "X är slut – lägg på inköpslistan?" (Ja/Nej).
 export function RestockPrompt({
@@ -23,21 +24,12 @@ export function RestockPrompt({
   const descId = `${uid}-desc`;
   const sectionRef = useRef<HTMLElement | null>(null);
 
-  // Flytta fokus till första knappen vid öppning och återställ det vid stängning.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    sectionRef.current?.querySelector('button')?.focus();
-    return () => previous?.focus?.();
-  }, []);
-
-  // Esc = Nej
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !busy) onAnswer(false);
-    }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [busy, onAnswer]);
+  useFocusTrap(sectionRef, {
+    focusFirst: true,
+    onEscape: () => {
+      if (!busy) onAnswer(false);
+    },
+  });
 
   return (
     // Klick utanför rutan = Nej
@@ -49,6 +41,7 @@ export function RestockPrompt({
     >
       <section
         ref={sectionRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

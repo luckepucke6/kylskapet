@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, type Variants } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import { BottomSheet } from './components/Motion/BottomSheet';
@@ -57,6 +57,26 @@ function RoutedApp() {
   const backgroundLocation = routeState?.backgroundLocation;
   const routeLocation = backgroundLocation ?? location;
   const currentPath = routeLocation.pathname;
+  const previousPathRef = useRef<string | null>(null);
+
+  // Flytta fokus till huvudinnehållet vid sidbyte (ej första laddning eller när ett bottenark öppnas).
+  useEffect(() => {
+    if (previousPathRef.current === null) {
+      previousPathRef.current = currentPath;
+      return;
+    }
+    if (previousPathRef.current === currentPath) return;
+    previousPathRef.current = currentPath;
+    if (backgroundLocation) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const main = document.getElementById('main-content');
+      if (main instanceof HTMLElement && !document.querySelector('[aria-modal="true"]')) {
+        main.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [backgroundLocation, currentPath]);
   // Delad övergång (platskort <-> platssida) bara när den faktiskt har ett delat element och rörelse är på.
   const shared = !reduced && Boolean(routeState?.fromPlaceCard || routeState?.returnPlaceId);
   const pop = navigationType === 'POP';

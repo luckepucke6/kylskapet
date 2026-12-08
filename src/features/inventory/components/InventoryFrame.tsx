@@ -19,19 +19,26 @@ export function InventoryFrame({
 }) {
   const navigate = useNavigate();
   return (
-    <main
-      className={`mx-auto min-h-screen max-w-md px-5 pb-32 md:max-w-3xl md:px-8 min-[900px]:max-w-5xl min-[900px]:pb-12 min-[900px]:pl-32 min-[900px]:pr-8 ${
-        hero ? 'pt-0' : back ? 'pt-24' : 'pt-8'
-      }`}
-    >
-      {hero ?? (
-        <header className="mb-6">
-          <h1 className="sk-title-1">{title}</h1>
-        </header>
-      )}
-      <div className="flex flex-col gap-5">{children}</div>
-      <BottomNav active={active} onAdd={() => navigate('/vara/ny')} />
-    </main>
+    <>
+      <a href="#main-content" className="sk-skip-link">
+        Hoppa till innehåll
+      </a>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`mx-auto min-h-screen max-w-md px-5 pb-32 md:max-w-3xl md:px-8 min-[900px]:max-w-5xl min-[900px]:pb-12 min-[900px]:pl-32 min-[900px]:pr-8 ${
+          hero ? 'pt-0' : back ? 'pt-24' : 'pt-8'
+        }`}
+      >
+        {hero ?? (
+          <header className="mb-6">
+            <h1 className="sk-title-1">{title}</h1>
+          </header>
+        )}
+        <div className="flex flex-col gap-5">{children}</div>
+        <BottomNav active={active} onAdd={() => navigate('/vara/ny')} />
+      </main>
+    </>
   );
 }
 

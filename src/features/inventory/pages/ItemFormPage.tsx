@@ -12,6 +12,7 @@ import { lookupBarcode, normalizeBarcode, type ScannedProduct } from '../openfoo
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { keys } from '../../../lib/queryKeys';
+import { useFocusTrap } from '../../../lib/useFocusTrap';
 import { useHousehold } from '../../auth/useHousehold';
 import { useRestockPrompt } from '../../shopping/RestockPrompt';
 import { useSettings } from '../../settings/hooks';
@@ -98,10 +99,6 @@ export function ItemFormPage({
   const lookupAbort = useRef<AbortController | null>(null);
   const [imageZoom, setImageZoom] = useState(false);
   const zoomRef = useRef<HTMLDivElement>(null);
-  // Flytta fokus till bilddialogen när den öppnas.
-  useEffect(() => {
-    if (imageZoom) zoomRef.current?.focus();
-  }, [imageZoom]);
   const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? '');
   const [placeId, setPlaceId] = useState('');
   const [category, setCategory] = useState<ItemCategory>('other');
@@ -113,6 +110,10 @@ export function ItemFormPage({
   const [expiresOn, setExpiresOn] = useState('');
   const [barcode, setBarcode] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  useFocusTrap(zoomRef, {
+    active: Boolean(imageUrl && imageZoom),
+    onEscape: () => setImageZoom(false),
+  });
   const [nutrition, setNutrition] = useState<Nutrition | null>(null);
   const [searchTerms, setSearchTerms] = useState<string[] | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -428,13 +429,6 @@ export function ItemFormPage({
             aria-modal="true"
             aria-label="Förstorad bild"
             tabIndex={-1}
-            onKeyDown={(event) => {
-              // Escape stänger bara bilden, inte arket under.
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                setImageZoom(false);
-              }
-            }}
             className="fixed inset-0 z-30 flex items-center justify-center bg-ink/80 p-5"
             onClick={() => setImageZoom(false)}
           >
