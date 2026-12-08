@@ -1,5 +1,7 @@
-import type { Item } from '../inventory/types';
+import type { Item, Staple } from '../inventory/types';
+import { matchPantry } from '../shopping/match';
 import type { HealthLevel, RecipeCategory } from './api';
+import type { ParsedIngredient } from './saved';
 
 export interface RecipeUse {
   item_id: string;
@@ -69,10 +71,32 @@ export function buildUsage(recipe: Recipe, items: Item[]): ItemUsage[] {
     const item = itemsById.get(item_id);
     if (!item) return [];
 
-    if (item.qty_type === 'level') return [{ item_id, steps: 1 }];
-    if (item.qty_type === 'count') {
-      return [{ item_id, count: notedCount(amount_note) ?? 1 }];
-    }
-    return [{ item_id, amount: notedWeight(amount_note, item.unit) ?? 0 }];
+    return [usageForItem(item, amount_note)];
+  });
+}
+
+export function usageForItem(item: Item, amountNote: string): ItemUsage {
+  if (item.qty_type === 'level') return { item_id: item.id, steps: 1 };
+  if (item.qty_type === 'count') {
+    return { item_id: item.id, count: notedCount(amountNote) ?? 1 };
+  }
+  return { item_id: item.id, amount: notedWeight(amountNote, item.unit) ?? 0 };
+}
+
+export function buildSavedUsage(
+  parsed: ParsedIngredient[],
+  items: Item[],
+  staples: Staple[],
+): ItemUsage[] {
+  return parsed.flatMap<ItemUsage>((ingredient) => {
+    const match = matchPantry(ingredient.name, items, staples);
+    if (match?.type !== 'item') return [];
+
+    const note = ingredient.raw !== ''
+      ? ingredient.raw
+      : ingredient.amount !== null
+        ? `${ingredient.amount} ${ingredient.unit ?? ''}`
+        : '';
+    return [usageForItem(match.item, note)];
   });
 }

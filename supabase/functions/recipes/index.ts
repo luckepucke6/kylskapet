@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, parseProfile, validateRecipes, type ItemRow,
+  buildInventory, createRateLimiter, extractJson, salvageRecipes, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, parseProfile, mergeProfile, validateRecipes, type ItemRow, type Reasons,
 } from "./logic.ts";
 
 const cors = {
@@ -24,7 +24,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Metoden stöds inte." }, 405);
 
   // Skapa klient med användarens JWT så att RLS gäller
-  const opts = parseOptions(await req.json().catch(() => ({})));
+  const body = await req.json().catch(() => ({}));
+  const opts = parseOptions(body);
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ error: "Du måste vara inloggad." }, 401);
   const supabase = createClient(
@@ -68,8 +69,10 @@ Deno.serve(async (req) => {
   if (inventory.length === 0) {
     return json({ error: "Lagret är tomt, inga recept kan föreslås." }, 422);
   }
-  // Profil läses från databasen, aldrig från klienten
-  const profile = parseProfile(settingsRes.data);
+  // Profil läses från databasen; klientens override kan bara lägga till allergier
+  // och ersätta kost/ogillar/redskap, och saneras i mergeProfile
+  const override = body && typeof body === "object" ? (body as Record<string, unknown>).profile_override : undefined;
+  const profile = mergeProfile(parseProfile(settingsRes.data), override);
   const staples = (staplesRes.data ?? []).map((s: { name: string }) => s.name);
 
   // Beständig dygnskvot (efter 404/422-kontrollerna, före Claude-anropet)
@@ -81,22 +84,23 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return json({ error: "Tjänsten är inte konfigurerad." }, 500);
   let text: string;
+  let stopReason: string | null = null;
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(100_000),
       headers: {
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-5-5",
+        model: "claude-haiku-5-5",
         max_tokens: maxTokensFor(opts.count),
         system: buildSystemPrompt(opts, profile),
         messages: [{
           role: "user",
-          content: buildUserMessage(inventory, staples, opts.mustUse, profile),
+          content: buildUserMessage(inventory, staples, opts.mustUse, profile, opts.useAll),
         }],
       }),
     });
@@ -105,6 +109,9 @@ Deno.serve(async (req) => {
       return json({ error: "Receptstjänsten svarade med fel. Försök igen senare." }, 502);
     }
     const body = await res.json();
+    stopReason = body.stop_reason ?? null;
+    // Diagnostik: bara siffror och stop_reason, aldrig innehåll
+    console.log("Claude-svar", { stop_reason: stopReason, output_tokens: body.usage?.output_tokens ?? null });
     text = (body.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
   } catch (e) {
     if (e instanceof DOMException && e.name === "TimeoutError") {
@@ -115,13 +122,33 @@ Deno.serve(async (req) => {
   }
 
   // Extrahera och validera svaret
-  let recipes;
+  console.log("Svarstext, längd", text.length);
+  let raw: unknown;
+  let extractFailed = false;
   try {
-    recipes = validateRecipes(extractJson(text), new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count, profile,
-      new Map(items.map((i) => [i.id, i.name])), staples);
+    // Kapat svar (max_tokens): rädda kompletta recept i stället för att tolka hela JSON
+    raw = stopReason === "max_tokens" ? salvageRecipes(text) : extractJson(text);
   } catch {
+    extractFailed = true;
+    raw = salvageRecipes(text); // sista utväg: kompletta recept som hunnit skrivas
+  }
+  // Räknas både för {recipes: [...]} och för ren array
+  const rawList = Array.isArray(raw) ? raw : (raw as { recipes?: unknown })?.recipes;
+  const rawCount = Array.isArray(rawList) ? rawList.length : 0;
+  if (extractFailed) console.error("extractJson misslyckades, räddade recept:", rawCount);
+  if (extractFailed && rawCount === 0) {
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
   }
+  const reasons: Reasons = {};
+  let recipes;
+  try {
+    recipes = validateRecipes(raw, new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count, profile,
+      new Map(items.map((i) => [i.id, i.name])), staples, reasons, opts.category);
+  } catch {
+    console.error("validateRecipes kastade");
+    return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
+  }
+  console.log("Recept", { raw: rawCount, accepted: recipes.length, stopped: reasons });
   if (recipes.length === 0) {
     return json({ error: "Inga giltiga recept kunde skapas. Försök igen." }, 502);
   }

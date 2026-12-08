@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import type { Item } from '../inventory/types';
-import { buildUsage, type Recipe } from './usage';
+import type { ProfileOverride } from './profileOverride';
+import type { ItemUsage, Recipe } from './usage';
 
 interface RecipesResponse {
   recipes: Recipe[];
@@ -16,6 +17,10 @@ export interface RecipeOptions {
   count: number;
   healthLevel: HealthLevel;
   mustUse?: string[];
+  // "Allt jag har hemma": ingen must_use skickas
+  useAll?: boolean;
+  // Bara när sökningens profil skiljer sig från hushållets
+  profileOverride?: ProfileOverride;
 }
 
 function functionErrorStatus(error: unknown): number | undefined {
@@ -36,7 +41,10 @@ export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
       max_missing: options.maxMissing,
       count: options.count,
       health_level: options.healthLevel,
-      ...(options.mustUse?.length ? { must_use: options.mustUse.slice(0, 20) } : {}),
+      ...(options.useAll
+        ? { use_all: true }
+        : options.mustUse?.length ? { must_use: options.mustUse.slice(0, 20) } : {}),
+      ...(options.profileOverride ? { profile_override: options.profileOverride } : {}),
     },
   });
   if (error) {
@@ -49,12 +57,15 @@ export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
   return data.recipes;
 }
 
-export async function cookRecipe(recipe: Recipe, items: Item[]): Promise<Item[]> {
-  const usage = buildUsage(recipe, items);
-  if (!usage.length) {
-    throw new Error('Inga varor att sänka – lagret är inte laddat eller varorna finns inte längre');
+export async function cookRecipe(usage: ItemUsage[]): Promise<Item[]> {
+  const validUsage = usage.filter((entry) => {
+    const value = 'steps' in entry ? entry.steps : 'count' in entry ? entry.count : entry.amount;
+    return Number.isFinite(value) && value > 0;
+  });
+  if (!validUsage.length) {
+    throw new Error('Inga varor att sänka');
   }
-  const { data, error } = await supabase.rpc('apply_usage', { usage });
+  const { data, error } = await supabase.rpc('apply_usage', { usage: validUsage });
   if (error) throw new Error('Kunde inte uppdatera lagret.');
   return (data ?? []) as Item[];
 }

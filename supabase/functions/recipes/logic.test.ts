@@ -139,8 +139,69 @@ Deno.test("must_use: bakåtkompatibelt, rad i prompten, kapas och rensas", () =>
 
 Deno.test("maxTokensFor skalar med count", async () => {
   const { maxTokensFor } = await import("./logic.ts");
-  assertEquals(maxTokensFor(3), 2500);
-  assertEquals(maxTokensFor(1), 2500);
-  assertEquals(maxTokensFor(6), 4800);
-  assertEquals(maxTokensFor(20), 6000);
+  assertEquals(maxTokensFor(1), 3000);
+  assertEquals(maxTokensFor(2), 3000);
+  assertEquals(maxTokensFor(3), 4200);
+  assertEquals(maxTokensFor(5), 7000);
+  assertEquals(maxTokensFor(6), 8000);
+  assertEquals(maxTokensFor(20), 8000);
+});
+
+Deno.test("validateRecipes tolererar formavvikelser", () => {
+  const raw = { recipes: [{
+    title: "Soppa", category: "konstig", health: "yummy", portions: "4 port", minutes: "30 min",
+    uses: [{ item_id: "a" }], missing: [{ name: "salt" }, "peppar"], steps: ["Koka"],
+  }] };
+  const reasons: Record<string, number> = {};
+  const r = validateRecipes(raw, new Set(["a"]), 3, 3, undefined, undefined, [], reasons, "lunch");
+  assertEquals(r.length, 1);
+  assertEquals(r[0].minutes, 30);
+  assertEquals(r[0].portions, 4);
+  assertEquals(r[0].category, "lunch");
+  assertEquals(r[0].health, undefined);
+  assertEquals(r[0].missing, ["salt", "peppar"]);
+  assertEquals(r[0].uses[0].name, "");
+  assertEquals(r[0].uses[0].amount_note, "");
+  assertEquals(reasons, {});
+});
+
+Deno.test("validateRecipes rapporterar skäl utan data", () => {
+  const ok = { title: "T", minutes: 5, uses: [{ item_id: "a" }], missing: [], steps: ["x"] };
+  const raw = { recipes: [
+    { title: "", minutes: 5, uses: [], missing: [], steps: ["x"] },
+    { ...ok, missing: ["1", "2", "3", "4"] },
+    { ...ok, uses: [{ item_id: "okänd" }] },
+  ] };
+  const reasons: Record<string, number> = {};
+  const r = validateRecipes(raw, new Set(["a"]), 3, 3, undefined, undefined, [], reasons);
+  assertEquals(r.length, 0);
+  assertEquals(reasons, { "schema:title": 1, missing: 1, item_id: 1 });
+});
+
+Deno.test("salvageRecipes räddar kompletta recept ur kapad JSON", async () => {
+  const { salvageRecipes } = await import("./logic.ts");
+  const r1 = '{"title":"A } med klammer","minutes":5,"uses":[],"missing":[],"steps":["a \\"b\\""]}';
+  const cut = `{"recipes":[${r1},{"title":"B","minutes":5,"uses":[{"item_id":"a","na`;
+  const out = salvageRecipes(cut);
+  assertEquals(out.recipes.length, 1);
+  assertEquals((out.recipes[0] as { title: string }).title, "A } med klammer");
+  assertEquals(salvageRecipes("ingen json").recipes.length, 0);
+  // Räddade recept går att validera
+  assertEquals(validateRecipes(out, new Set(), 3, 3).length, 1);
+});
+
+Deno.test("missing: objekt utan sträng och blanka strängar kasserar receptet; tal avrundas", () => {
+  const base = { title: "T", minutes: 5, uses: [], steps: ["x"] };
+  const reasons: Record<string, number> = {};
+  const bad = [{ ...base, missing: [{ foo: 1 }] }, { ...base, missing: ["  "] }, { ...base, missing: [""] }, { ...base, missing: [42] }];
+  assertEquals(validateRecipes({ recipes: bad }, new Set(), 3, 10, undefined, undefined, [], reasons).length, 0);
+  assertEquals(reasons, { "schema:missing.[]": 4 });
+  const ok = validateRecipes({ recipes: [{ ...base, portions: "2,5", minutes: 12.6, missing: [] }] }, new Set(), 3, 10);
+  assertEquals([ok[0].portions, ok[0].minutes], [3, 13]);
+});
+
+Deno.test("salvageRecipes tål överflödig } utan att djupet går under 0", async () => {
+  const { salvageRecipes } = await import("./logic.ts");
+  const r = '{"title":"A","minutes":5,"uses":[],"missing":[],"steps":["a"]}';
+  assertEquals(salvageRecipes(`{"recipes":[} }${r}]}`).recipes.length, 1);
 });

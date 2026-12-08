@@ -291,3 +291,69 @@ Deno.test("redskap, seitan, rom och veg-ersättningar", () => {
   assertEquals(run({ diets: ["vegetarisk"] }, "Vegetarisk korv i bröd"), 1);
   assertEquals(run({ diets: ["vegetarisk"] }, "Biff med potatis"), 0);
 });
+
+Deno.test("sous vide kräver redskapet och redskapsval matchar utan skiftlägeskänslighet", () => {
+  const steps = ["Tillaga laxen sous vide."];
+  assertEquals(run({ tools: ["Ugn"] }, "Lax sous vide", { steps }), 0);
+  assertEquals(run({ tools: ["Sous vide"] }, "Lax sous vide", { steps }), 1);
+});
+
+Deno.test("spis och stekpanna stoppar aldrig recept", () => {
+  assertEquals(run({ tools: ["Ugn"] }, "Stekta grönsaker", { steps: ["Värm stekpannan på spisen."] }), 1);
+});
+
+Deno.test("smörgåsgrill och grill är separata redskap", () => {
+  assertEquals(run({ tools: ["Smörgåsgrill"] }, "Grillade grönsaker", { steps: ["Grilla grönsakerna."] }), 0);
+  assertEquals(run({ tools: ["Grill"] }, "Toast", { steps: ["Tillaga i smörgåsgrillen."] }), 0);
+});
+
+Deno.test("rökt lax är ingrediens och kräver inte rökugn", () => {
+  assertEquals(run({ tools: ["Ugn"] }, "Rökt lax", { uses: ["Rökt lax"] }), 1);
+});
+
+Deno.test("redskap matchas exakt: längre redskapsord räknas inte som det kortare", () => {
+  // Smörgåsgrill-recept godkänns när hushållet har Smörgåsgrill
+  assertEquals(run({ tools: ["Smörgåsgrill"] }, "Toast", { steps: ["Tillaga i smörgåsgrillen."] }), 1);
+  // Hushåll med bara Grill har inte smörgåsgrill
+  assertEquals(run({ tools: ["Grill"] }, "Toast", { steps: ["Tillaga i smörgåsgrillen."] }), 0);
+  // Grillrecept stoppas med bara Smörgåsgrill
+  assertEquals(run({ tools: ["Smörgåsgrill"] }, "Grillad kyckling", { steps: ["Tillaga på grillen."] }), 0);
+  // Rökugn-recept stoppas inte av "ugn" när hushållet har Rökugn men inte Ugn
+  assertEquals(run({ tools: ["Rökugn"] }, "Rökt fisk", { steps: ["Tillaga i rökugnen."] }), 1);
+  // Hushåll med bara Ugn har inte rökugn
+  assertEquals(run({ tools: ["Ugn"] }, "Rökt fisk", { steps: ["Tillaga i rökugnen."] }), 0);
+  // Recept som kräver både ugn och rökugn stoppas med bara Rökugn
+  assertEquals(run({ tools: ["Rökugn"] }, "Fisk", { steps: ["Rök i rökugnen, grädda sedan i ugnen."] }), 0);
+});
+
+Deno.test("termometer: stektermometer och köttermometer kräver termometer", () => {
+  assertEquals(run({ tools: ["Ugn"] }, "Stek", { steps: ["Mät med stektermometer."] }), 0);
+  assertEquals(run({ tools: ["Ugn"] }, "Stek", { steps: ["Mät med köttermometer."] }), 0);
+  assertEquals(run({ tools: ["Termometer", "Ugn"] }, "Stek", { steps: ["Mät med stektermometer."] }), 1);
+});
+
+Deno.test("redskap: bindestreck, sammansättningar och böjningar matchas, ingrediensprefix inte", () => {
+  // sous-vide och sous vide är samma redskap
+  assertEquals(run({ tools: ["Ugn"] }, "Lax", { steps: ["Tillaga laxen sous-vide."] }), 0);
+  assertEquals(run({ tools: ["Sous vide"] }, "Lax", { steps: ["Tillaga laxen sous-vide."] }), 1);
+  assertEquals(run({ tools: ["Sous-vide"] }, "Lax", { steps: ["Tillaga laxen sous vide."] }), 1);
+  // Sammansättningar och böjningar kräver redskapet
+  assertEquals(run({ tools: ["Grill"] }, "Fisk", { steps: ["Värm varmluftsugnen."] }), 0);
+  assertEquals(run({ tools: ["Ugn"] }, "Kyckling", { steps: ["Tänd gasolgrillen."] }), 0);
+  assertEquals(run({ tools: ["Ugn"] }, "Kyckling", { steps: ["Grilla kycklingen."] }), 0);
+  assertEquals(run({ tools: ["Ugn"] }, "Kyckling", { steps: ["Grillad kyckling."] }), 0);
+  assertEquals(run({ tools: ["Grill"] }, "Gratäng", { steps: ["Grädda i ugnen."] }), 0);
+  // Ingredienser som börjar på ordet kräver inget redskap
+  assertEquals(run({ tools: ["Ugn"] }, "Pasta", { uses: ["Grillost", "Grillkrydda"], steps: ["Blanda."] }), 1);
+  // Hushållets sammansatta redskap räknas
+  assertEquals(run({ tools: ["Gasolgrill"] }, "Kyckling", { steps: ["Grilla kycklingen."] }), 1);
+  assertEquals(run({ tools: ["Varmluftsugn"] }, "Gratäng", { steps: ["Grädda i ugnen."] }), 1);
+  // Handvisp är inte elvisp
+  assertEquals(run({ tools: ["Ugn"] }, "Kaka", { steps: ["Vispa med handvisp."] }), 1);
+  assertEquals(run({ tools: ["Ugn"] }, "Kaka", { steps: ["Vispa med elvispen."] }), 0);
+});
+
+Deno.test("'lugn' och 'lugnt' räknas inte som ugn", () => {
+  assertEquals(run({ tools: ["Stekpanna"] }, "Stekt lax", { steps: ["Stek laxen och låt vila lugnt."] }), 1);
+  assertEquals(run({ tools: ["Stekpanna"] }, "Ugnslax", { steps: ["Baka i ugnen."] }), 0);
+});

@@ -23,8 +23,14 @@ import { useShoppingItems } from '../shopping/hooks';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { searchItems } from '../shopping/match';
 import { cookRecipe, fetchRecipes, type HealthLevel, type RecipeCategory } from './api';
+import { CookConfirmDialog } from './CookConfirmDialog';
+import { ProfileOverrideEditor } from './ProfileOverrideEditor';
+import { buildProfileOverride, draftFromProfile, effectiveProfile, type ProfileDraft } from './profileOverride';
 import { addSavedRecipe, recipeToSaved } from './saved';
-import type { Recipe } from './usage';
+import { buildUsage, type ItemUsage, type Recipe } from './usage';
+import { addRecipeToMealPlan } from '../mealplan/api';
+import { MEALS, type Meal } from '../mealplan/types';
+import { toDateKey } from '../mealplan/week';
 
 const recipeCategoryLabels: Record<RecipeCategory, string> = {
   breakfast: 'Frukost',
@@ -98,6 +104,7 @@ function RecipeCard({
   refreshItems,
   addMissingFromRecipe,
   onSaveFavorite,
+  onAddToMealPlan,
   onCooked,
   itemsLoading,
   askRestock,
@@ -107,6 +114,7 @@ function RecipeCard({
   refreshItems: () => Promise<void>;
   addMissingFromRecipe: (names: string[], title: string) => Promise<void>;
   onSaveFavorite: (recipe: Recipe) => Promise<void>;
+  onAddToMealPlan: (recipe: Recipe, day: string, meal: Meal) => Promise<void>;
   onCooked: () => void;
   itemsLoading: boolean;
   askRestock: (before: Item[], after: Item[]) => Promise<void>;
@@ -115,6 +123,13 @@ function RecipeCard({
   const confirmDialogRef = useRef<HTMLElement>(null);
   const [cookingMode, setCookingMode] = useState(false);
   const [cooking, setCooking] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planDay, setPlanDay] = useState(() => toDateKey(new Date()));
+  const [planMeal, setPlanMeal] = useState<Meal>(() => (
+    MEALS.some((m) => m.value === recipe.category) ? recipe.category as Meal : 'dinner'
+  ));
+  const [planning, setPlanning] = useState(false);
+  const [plannedMessage, setPlannedMessage] = useState<string | null>(null);
   useFocusTrap(confirmDialogRef, {
     active: confirming,
     focusFirst: true,
@@ -128,11 +143,7 @@ function RecipeCard({
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const itemById = new Map(items.map((item) => [item.id, item]));
-  const affectedNames = Array.from(new Set(
-    recipe.uses
-      .filter(({ item_id }) => itemById.has(item_id))
-      .map(({ item_id }) => itemById.get(item_id)!.name),
-  ));
+  const initialUsage = useMemo(() => buildUsage(recipe, items), [recipe, items]);
   const missing = recipe.missing.slice(0, 3);
 
   async function addMissing() {
@@ -149,11 +160,11 @@ function RecipeCard({
     }
   }
 
-  async function confirmCook() {
+  async function confirmCook(usage: ItemUsage[]) {
     setActionError(null);
     setCooking(true);
     try {
-      const updated = await cookRecipe(recipe, items);
+      const updated = await cookRecipe(usage);
       await refreshItems();
       setConfirming(false);
       onCooked();
@@ -166,6 +177,20 @@ function RecipeCard({
       setActionError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
     } finally {
       setCooking(false);
+    }
+  }
+
+  async function addToMealPlan() {
+    setActionError(null);
+    setPlanning(true);
+    try {
+      await onAddToMealPlan(recipe, planDay, planMeal);
+      setPlanOpen(false);
+      setPlannedMessage('Tillagd i matsedeln ✓');
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Kunde inte lägga till i matsedeln.');
+    } finally {
+      setPlanning(false);
     }
   }
 
@@ -250,7 +275,28 @@ function RecipeCard({
         <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
           {saved ? 'Sparad ✓' : saving ? 'Sparar…' : 'Spara som favorit'}
         </Button>
+        <Button variant="soft" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>
+          Lägg i matsedeln
+        </Button>
       </div>
+      {plannedMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{plannedMessage}</p>}
+      {planOpen && (
+        <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Lägg i matsedeln">
+          <label className="flex flex-col gap-1 sk-small">
+            Dag
+            <input type="date" className="sk-input" value={planDay} onChange={(event) => setPlanDay(event.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1 sk-small">
+            Måltid
+            <select className="sk-input" value={planMeal} onChange={(event) => setPlanMeal(event.target.value as Meal)}>
+              {MEALS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </label>
+          <Button disabled={planning || !planDay} onClick={() => void addToMealPlan()}>
+            {planning ? 'Lägger till…' : 'Lägg till'}
+          </Button>
+        </div>
+      )}
 
       {cookingMode && (
         <CookingModeModal
@@ -293,32 +339,16 @@ function RecipeCard({
       )}
 
       {confirming && (
-        <div
-          className="fixed inset-0 z-20 flex items-center justify-center bg-ink/50 p-5"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !cooking) setConfirming(false);
-          }}
-        >
-          <section
-            ref={confirmDialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`cook-title-${recipe.title}`}
-            className="w-full max-w-md rounded-lg bg-bg p-5 shadow-card"
-          >
-            <h2 id={`cook-title-${recipe.title}`} className="sk-title-2">Bekräfta tillagning</h2>
-            <p>
-              Det här sänker mängden på {affectedNames.length ? affectedNames.join(', ') : 'inga lagervaror'}.
-            </p>
-            <div className="flex flex-wrap justify-end gap-3">
-              <Button variant="secondary" onClick={() => setConfirming(false)} disabled={cooking}>Avbryt</Button>
-              <Button onClick={() => void confirmCook()} disabled={cooking || itemsLoading}>
-                {cooking ? 'Uppdaterar lagret…' : 'Bekräfta'}
-              </Button>
-            </div>
-          </section>
-        </div>
+        <CookConfirmDialog
+          titleId={`cook-title-${recipe.title}`}
+          initial={initialUsage}
+          items={items}
+          busy={cooking}
+          disabled={itemsLoading}
+          onCancel={() => { if (!cooking) setConfirming(false); }}
+          onConfirm={(usage) => void confirmCook(usage)}
+          dialogRef={confirmDialogRef}
+        />
       )}
     </article>
   );
@@ -331,9 +361,12 @@ export function RecipesPage() {
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
-  const { settings: householdSettings } = useSettings(householdId);
-  // Har hushållet allergier eller kost? Då visas en påminnelse om att kontrollera själv
-  const hasDietProfile = householdSettings.allergies.length + householdSettings.diets.length > 0;
+  const {
+    settings: householdSettings,
+    ready: settingsReady,
+    loading: settingsLoading,
+    error: settingsError,
+  } = useSettings(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const recipeEntranceShown = useRef(false);
@@ -351,6 +384,17 @@ export function RecipesPage() {
   const [healthLevel, setHealthLevel] = useState<HealthLevel>('any');
   const [pantryQuery, setPantryQuery] = useState('');
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  // 'pick' = välj varor, 'all' = allt jag har hemma
+  const [pantryMode, setPantryMode] = useState<'pick' | 'all'>('pick');
+  // Profilen för den här sökningen: lokal kopia som återställs när profilen laddas om
+  const [profileDraft, setProfileDraft] = useState<ProfileDraft>(() => draftFromProfile(householdSettings));
+  // Utkastet återställs bara när profilen faktiskt ändras (jämförs som serialiserat värde),
+  // så en ny hämtning med samma innehåll skriver inte över användarens ändringar
+  const settingsKey = JSON.stringify(householdSettings);
+  useEffect(() => { setProfileDraft(draftFromProfile(householdSettings)); }, [settingsKey]);
+  // Har sökningen allergier eller kost (inklusive ändringar i profilen för sökningen)? Då visas en påminnelse
+  const effective = effectiveProfile(householdSettings, profileDraft);
+  const hasDietProfile = effective.allergies.length + effective.diets.length > 0;
   // Bara varor i lager (samma regel som inStock i Edge Function)
   const stockItems = useMemo(() => items.filter((item) => {
     if (item.qty_type === 'level') return (item.level ?? 0) > 0;
@@ -402,6 +446,8 @@ export function RecipesPage() {
   async function loadRecipes() {
     setLoading(true);
     setError(null);
+    // Skickas bara om inställningarna är laddade och sökningens profil skiljer sig från hushållets
+    const override = settingsReady ? buildProfileOverride(householdSettings, profileDraft) : undefined;
     try {
       const fetched = await fetchRecipes({
         category,
@@ -409,7 +455,10 @@ export function RecipesPage() {
         maxMissing,
         count,
         healthLevel,
-        ...(selectedNames.length ? { mustUse: selectedNames } : {}),
+        ...(pantryMode === 'all'
+          ? { useAll: true }
+          : selectedNames.length ? { mustUse: selectedNames } : {}),
+        ...(override ? { profileOverride: override } : {}),
       });
       setRecipes((current) => fetched.map((recipe) => (
         current.some((saved) => saved.title === recipe.title && saved.cooked)
@@ -429,6 +478,12 @@ export function RecipesPage() {
     await queryClient.invalidateQueries({ queryKey: keys.savedRecipes(householdId) });
   }
 
+  async function addToMealPlan(recipe: Recipe, day: string, meal: Meal) {
+    if (!householdId) throw new Error('Hushållet kunde inte hämtas.');
+    await addRecipeToMealPlan(householdId, { day, meal, title: recipe.title, missing: recipe.missing });
+    await queryClient.invalidateQueries({ queryKey: ['mealPlan', householdId] });
+  }
+
   async function refreshItems() {
     if (householdId) await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
   }
@@ -443,8 +498,15 @@ export function RecipesPage() {
       <SegmentedControl
         label="Recept"
         value="forslag"
-        onChange={(next) => { if (next === 'mina') navigate('/recept/sparade'); }}
-        options={[{ value: 'forslag', label: 'Förslag' }, { value: 'mina', label: 'Mina recept' }]}
+        onChange={(next) => {
+          if (next === 'mina') navigate('/recept/sparade');
+          else if (next === 'matsedel') navigate('/matsedel');
+        }}
+        options={[
+          { value: 'forslag', label: 'Förslag' },
+          { value: 'mina', label: 'Mina recept' },
+          { value: 'matsedel', label: 'Matsedel' },
+        ]}
       />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
@@ -453,6 +515,21 @@ export function RecipesPage() {
         <p className="sk-small">Recepten filtreras mot dina allergier, men kontrollera alltid ingredienserna själv.</p>
       )}
       <section aria-label="Receptfilter" className="flex flex-col gap-4">
+        <div>
+          <span className="sk-field-label">Varor</span>
+          <Chips
+            label="Vilka varor ska användas"
+            options={[{ value: 'pick' as const, label: 'Välj varor' }, { value: 'all' as const, label: 'Allt jag har hemma' }]}
+            value={pantryMode}
+            onChange={setPantryMode}
+          />
+          {pantryMode === 'all' && (
+            <p className="m-0 mt-2 text-sm text-ink-muted">
+              Vi utgår från hela skafferiet och använder så mycket vi kan, med varor som går ut snart först.
+            </p>
+          )}
+        </div>
+        {pantryMode === 'pick' && (
         <fieldset className="flex min-w-0 flex-col gap-3 border-0 p-0">
           <legend className="sk-field-label">Använd gärna</legend>
           <p className="m-0 text-sm text-ink-muted">
@@ -488,6 +565,7 @@ export function RecipesPage() {
             </p>
           )}
         </fieldset>
+        )}
 
         <div>
           <span className="sk-field-label">Måltid</span>
@@ -521,7 +599,17 @@ export function RecipesPage() {
           <Stepper label="Saknade varor, högst" value={maxMissing} min={0} max={3} onChange={setMaxMissing} unit="varor" />
         </div>
       </section>
-      <Button variant="large" onClick={() => void loadRecipes()} disabled={loading}>
+      {/* Profilredigeraren visas först när inställningarna är laddade; vid fel visas felet och ingen override skickas */}
+      {settingsReady && (
+        <ProfileOverrideEditor
+          profile={householdSettings}
+          draft={profileDraft}
+          onChange={setProfileDraft}
+          onReset={() => setProfileDraft(draftFromProfile(householdSettings))}
+        />
+      )}
+      {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
+      <Button variant="large" onClick={() => void loadRecipes()} disabled={loading || settingsLoading}>
         <Icon name="dinner" />
         Vad kan jag laga?
       </Button>
@@ -544,6 +632,7 @@ export function RecipesPage() {
                 refreshItems={refreshItems}
                 addMissingFromRecipe={addMissingFromRecipe}
                 onSaveFavorite={saveFavorite}
+                onAddToMealPlan={addToMealPlan}
                 onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
                   candidateIndex === index ? { ...candidate, cooked: true } : candidate
                 )))}

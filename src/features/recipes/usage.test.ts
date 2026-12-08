@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Item } from '../inventory/types';
-import { buildUsage, type Recipe } from './usage';
+import type { Item, Staple } from '../inventory/types';
+import type { ParsedIngredient } from './saved';
+import { buildSavedUsage, buildUsage, usageForItem, type Recipe } from './usage';
 
 const items: Item[] = [
   {
@@ -137,5 +138,103 @@ describe('buildUsage', () => {
       { item_id: 'weight-item', amount: 300 },
       { item_id: 'weight-item', amount: 1500 },
     ]);
+  });
+});
+
+const staples: Staple[] = [
+  { id: 'staple-salt', household_id: 'home', name: 'Salt' },
+];
+
+describe('buildSavedUsage', () => {
+  it('counts matching count items from raw note', () => {
+    const parsed: ParsedIngredient[] = [
+      { name: 'ägg', amount: 3, unit: 'st', raw: '3 st ägg' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([
+      { item_id: 'count-item', count: 3 },
+    ]);
+  });
+
+  it('parses amount in grams for matching weight items', () => {
+    const parsed: ParsedIngredient[] = [
+      { name: 'mjöl', amount: 200, unit: 'g', raw: '200 g mjöl' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([
+      { item_id: 'weight-item', amount: 200 },
+    ]);
+  });
+
+  it('reduces matching level items by one step', () => {
+    const parsed: ParsedIngredient[] = [
+      { name: 'mjölk', amount: 2, unit: 'dl', raw: '2 dl mjölk' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([
+      { item_id: 'level-item', steps: 1 },
+    ]);
+  });
+
+  it('skips ingredients that only match a staple', () => {
+    const parsed: ParsedIngredient[] = [
+      { name: 'salt', amount: 1, unit: 'tsk', raw: '1 tsk salt' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([]);
+  });
+
+  it('skips ingredients with no pantry match', () => {
+    const parsed: ParsedIngredient[] = [
+      { name: 'saffran', amount: 1, unit: 'g', raw: '1 g saffran' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([]);
+  });
+
+  it('falls back to amount and unit when raw note is empty', () => {
+    // Tom raw gör att buildSavedUsage bygger anteckningen från amount och unit.
+    const parsed: ParsedIngredient[] = [
+      { name: 'ägg', amount: 2, unit: 'st', raw: '' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([
+      { item_id: 'count-item', count: 2 },
+    ]);
+  });
+
+  it('returns amount 0 when weight quantity cannot be parsed', () => {
+    const parsed: ParsedIngredient[] = [
+      { name: 'mjöl', amount: null, unit: null, raw: 'en näve mjöl' },
+    ];
+
+    expect(buildSavedUsage(parsed, items, staples)).toEqual([
+      { item_id: 'weight-item', amount: 0 },
+    ]);
+  });
+});
+
+describe('usageForItem', () => {
+  it('matches buildUsage output for the same items and notes', () => {
+    const cases: Array<{ item: Item; note: string }> = [
+      { item: items[0], note: 'En skvätt' },
+      { item: items[1], note: '2 st' },
+      { item: items[2], note: '150 g' },
+    ];
+
+    const viaUsageForItem = cases.map(({ item, note }) => usageForItem(item, note));
+    const viaBuildUsage = buildUsage(
+      {
+        ...recipe,
+        uses: cases.map(({ item, note }) => ({
+          item_id: item.id,
+          name: item.name,
+          amount_note: note,
+        })),
+      },
+      items,
+    );
+
+    expect(viaUsageForItem).toEqual(viaBuildUsage);
   });
 });
