@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { Button } from '../Button';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 
 interface BarcodeScannerProps {
   onDetected: (code: string) => void;
@@ -12,6 +13,7 @@ const CAMERA_ERROR =
   'Kameran kunde inte startas. Kontrollera behörigheten, eller skriv in streckkoden manuellt.';
 
 export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const activeSessionRef = useRef(0);
   const [cameraError, setCameraError] = useState(false);
@@ -26,16 +28,10 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useFocusTrap(dialogRef, {
+    focusFirst: true,
+    onEscape: () => onCloseRef.current(),
+  });
 
   useEffect(() => {
     const session = ++activeSessionRef.current;
@@ -110,6 +106,11 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
   return (
     <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Streckkodsskanner"
+      tabIndex={-1}
       data-modal-open="true"
       className={`sk-fade fixed inset-0 z-30 flex flex-col items-center justify-center p-5 ${
         status === 'success' ? 'bg-green-700/90' : status === 'failed' ? 'bg-red-700/90' : 'bg-ink/80'

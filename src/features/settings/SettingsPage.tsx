@@ -9,6 +9,7 @@ import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { MAX_ITEMS_ERROR } from './api';
 import { useSettings } from './hooks';
+import { ShortcutSettings } from './ShortcutSettings';
 import { EMPTY_SETTINGS, type HouseholdSettings } from './types';
 
 const profileLists = [
@@ -219,6 +220,7 @@ export function SettingsPage() {
           {savedMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{savedMessage}</p>}
         </>
       )}
+      <ShortcutSettings />
       <div className="flex flex-col gap-3">
         <Link className="sk-card flex items-center justify-between font-bold text-ink" to="/hushall">
           <span className="flex items-center gap-3"><Icon name="household" />Hushåll</span>

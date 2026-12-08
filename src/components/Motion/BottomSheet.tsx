@@ -1,11 +1,8 @@
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useDragControls } from 'motion/react';
 import { duration, ease, useReducedMotion } from '../../motion';
-
-// Alla element som kan få fokus (för fokusfällan).
-const focusableSelector =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 
 export function BottomSheet({
   children,
@@ -25,42 +22,16 @@ export function BottomSheet({
     if (!closing) setClosing(true);
   }
 
-  // Scroll-lås på body, flytta fokus in i arket och återställ fokus vid stängning.
+  useFocusTrap(sheetRef, { onEscape: closeSheet });
+
+  // Scroll-lås på body medan arket är öppet.
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    sheetRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = previousOverflow;
-      previouslyFocused?.focus?.({ preventScroll: true });
     };
   }, []);
-
-  // Escape stänger; Tab hålls inne i arket.
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      closeSheet();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const nodes = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
-    if (!nodes.length) {
-      event.preventDefault();
-      return;
-    }
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === sheetRef.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (!reduced) dragControls.start(event);
@@ -84,7 +55,6 @@ export function BottomSheet({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        onKeyDown={handleKeyDown}
         className="absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-xl bg-bg px-5 pb-8 pt-0 shadow-card outline-none"
         drag={reduced ? false : 'y'}
         dragControls={dragControls}

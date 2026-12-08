@@ -1,22 +1,58 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../Button';
 import { useAuth } from '../../features/auth/AuthProvider';
-import { isEditableTarget, KEYBOARD_SHORTCUTS, resolveShortcutAction } from '../../lib/keyboardShortcuts';
+import {
+  formatShortcutBinding,
+  isEditableTarget,
+  resolveShortcutAction,
+  SHORTCUT_DEFINITIONS,
+} from '../../lib/keyboardShortcuts';
+import { useFocusTrap } from '../../lib/useFocusTrap';
+import { CommandPalette } from './CommandPalette';
+import { useShortcutBindings } from './useShortcutBindings';
 
 export function KeyboardShortcutsController() {
   const navigate = useNavigate();
   const { session } = useAuth();
+  const { bindings } = useShortcutBindings();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const helpDialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(helpDialogRef, {
+    active: Boolean(session && helpOpen),
+    focusFirst: true,
+    onEscape: () => setHelpOpen(false),
+  });
+
+  const focusPageSearch = useCallback(() => {
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-shortcut-search], input[type="search"]',
+    );
+    if (input) {
+      input.focus();
+      input.select();
+      return true;
+    }
+    return false;
+  }, []);
 
   useEffect(() => {
     if (!session) return;
 
     function onKeyDown(event: KeyboardEvent) {
-      const action = resolveShortcutAction(event);
+      if (document.querySelector('[data-shortcut-recording="true"]')) return;
+
+      const action = resolveShortcutAction(event, bindings);
       if (!action) return;
 
       if (action.type === 'escape') {
+        if (paletteOpen) {
+          event.preventDefault();
+          setPaletteOpen(false);
+          return;
+        }
         if (helpOpen) {
           event.preventDefault();
           setHelpOpen(false);
@@ -28,18 +64,27 @@ export function KeyboardShortcutsController() {
         return;
       }
 
+      const ownModalOpen = helpOpen || paletteOpen;
       // Trigga inte globala genvägar när en annan modal (t.ex. matlagningsläge/skanner) är öppen.
-      if (!helpOpen && document.querySelector('[aria-modal="true"], [data-modal-open="true"]')) {
+      if (!ownModalOpen && document.querySelector('[aria-modal="true"], [data-modal-open="true"]')) {
+        return;
+      }
+
+      if (action.type === 'toggle-palette') {
+        event.preventDefault();
+        setHelpOpen(false);
+        setPaletteOpen((open) => !open);
         return;
       }
 
       if (action.type === 'toggle-help') {
         event.preventDefault();
+        setPaletteOpen(false);
         setHelpOpen((open) => !open);
         return;
       }
 
-      if (helpOpen) return;
+      if (ownModalOpen) return;
 
       if (action.type === 'navigate') {
         event.preventDefault();
@@ -48,50 +93,68 @@ export function KeyboardShortcutsController() {
       }
 
       if (action.type === 'focus-search') {
-        const input = document.querySelector<HTMLInputElement>(
-          '[data-shortcut-search], input[type="search"]',
-        );
-        if (input) {
+        if (focusPageSearch()) {
           event.preventDefault();
-          input.focus();
-          input.select();
         }
       }
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [helpOpen, navigate, session]);
+  }, [bindings, focusPageSearch, helpOpen, navigate, paletteOpen, session]);
 
-  if (!session || !helpOpen) return null;
+  if (!session) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="shortcuts-title"
-      onClick={() => setHelpOpen(false)}
-    >
-      <div
-        className="w-full max-w-md rounded-lg bg-bg p-6 shadow-card"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id="shortcuts-title" className="sk-title-2">Tangentbordsgenvägar</h2>
-          <Button variant="soft" onClick={() => setHelpOpen(false)}>Stäng</Button>
+    <>
+      {paletteOpen && (
+        <CommandPalette
+          bindings={bindings}
+          onClose={() => setPaletteOpen(false)}
+          onFocusSearch={() => {
+            focusPageSearch();
+          }}
+          onOpenHelp={() => setHelpOpen(true)}
+        />
+      )}
+
+      {helpOpen && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-5"
+          onClick={() => setHelpOpen(false)}
+        >
+          <div
+            ref={helpDialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shortcuts-title"
+            className="w-full max-w-md rounded-lg bg-bg p-6 shadow-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="shortcuts-title" className="sk-title-2">Tangentbordsgenvägar</h2>
+              <Button variant="soft" onClick={() => setHelpOpen(false)}>Stäng</Button>
+            </div>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {SHORTCUT_DEFINITIONS.map((shortcut) => (
+                <li key={shortcut.id} className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5">
+                  <span className="text-ink">{shortcut.label}</span>
+                  <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                    {formatShortcutBinding(bindings[shortcut.id])}
+                  </kbd>
+                </li>
+              ))}
+              <li className="flex items-center justify-between gap-4 py-1.5">
+                <span className="text-ink">Stäng panel eller lämna textfält</span>
+                <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                  Esc
+                </kbd>
+              </li>
+            </ul>
+          </div>
         </div>
-        <ul className="flex list-none flex-col gap-2 p-0">
-          {KEYBOARD_SHORTCUTS.map((shortcut) => (
-            <li key={shortcut.key} className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5 last:border-b-0">
-              <span className="text-ink">{shortcut.label}</span>
-              <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
-                {shortcut.key}
-              </kbd>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+      )}
+    </>
   );
 }

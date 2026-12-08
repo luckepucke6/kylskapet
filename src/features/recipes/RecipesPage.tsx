@@ -13,6 +13,7 @@ import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
 import { keys } from '../../lib/queryKeys';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { CookingModeModal } from './CookingModeModal';
 import { useItems } from '../inventory/hooks';
@@ -111,8 +112,16 @@ function RecipeCard({
   askRestock: (before: Item[], after: Item[]) => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const confirmDialogRef = useRef<HTMLElement>(null);
   const [cookingMode, setCookingMode] = useState(false);
   const [cooking, setCooking] = useState(false);
+  useFocusTrap(confirmDialogRef, {
+    active: confirming,
+    focusFirst: true,
+    onEscape: () => {
+      if (!cooking) setConfirming(false);
+    },
+  });
   const [addingMissing, setAddingMissing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [shoppingMessage, setShoppingMessage] = useState<string | null>(null);
@@ -284,8 +293,15 @@ function RecipeCard({
       )}
 
       {confirming && (
-        <div className="fixed inset-0 z-20 flex items-center justify-center bg-ink/50 p-5">
+        <div
+          className="fixed inset-0 z-20 flex items-center justify-center bg-ink/50 p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !cooking) setConfirming(false);
+          }}
+        >
           <section
+            ref={confirmDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={`cook-title-${recipe.title}`}

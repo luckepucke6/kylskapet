@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../icons';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useWakeLock } from '../../lib/useWakeLock';
 
 interface CookingModeModalProps {
@@ -12,19 +13,11 @@ interface CookingModeModalProps {
 }
 
 export function CookingModeModal({ title, meta, ingredients, steps, onClose }: CookingModeModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [doneSteps, setDoneSteps] = useState<Set<number>>(() => new Set());
   const { active: wakeLockActive } = useWakeLock(true);
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useFocusTrap(dialogRef, { onEscape: onClose, focusFirst: true });
 
   function toggleStep(index: number) {
     setDoneSteps((current) => {
@@ -37,6 +30,8 @@ export function CookingModeModal({ title, meta, ingredients, steps, onClose }: C
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-40 overflow-y-auto bg-bg p-5 md:p-8"
       role="dialog"
       aria-modal="true"
