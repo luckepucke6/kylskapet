@@ -857,6 +857,21 @@ main[tabindex="-1"]:focus {
   color: var(--color-on-ink);
 }
 
+/* Menyraden är mörk (--color-ink), så den globala fokusringen syns inte här. Ljus ring och svag platta i stället. */
+.sk-nav a:focus-visible {
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-on-ink) 14%, transparent);
+  color: var(--color-on-ink);
+  outline: 3px solid var(--color-on-ink);
+  outline-offset: 2px;
+}
+
+/* Plusknappen sticker upp över ljus bakgrund: mörk ring inuti den gula knappen syns på båda. */
+.sk-nav__plus:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: -9px;
+}
+
 .sk-nav__plus {
   display: grid;
   width: 60px;
