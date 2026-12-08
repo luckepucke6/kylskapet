@@ -18,12 +18,13 @@ interface CommandPaletteProps {
   bindings: ShortcutBindings;
   onClose: () => void;
   onFocusSearch: () => void;
+  onFocusNav: () => void;
   onOpenHelp: () => void;
 }
 
 const GROUP_DISPLAY_ORDER: readonly CommandGroup[] = ['actions', 'places', 'items'];
 
-export function CommandPalette({ bindings, onClose, onFocusSearch, onOpenHelp }: CommandPaletteProps) {
+export function CommandPalette({ bindings, onClose, onFocusSearch, onFocusNav, onOpenHelp }: CommandPaletteProps) {
   const navigate = useNavigate();
   const { householdId } = useHousehold();
   const { places } = usePlaces(householdId);
@@ -94,6 +95,10 @@ export function CommandPalette({ bindings, onClose, onFocusSearch, onOpenHelp }:
       window.requestAnimationFrame(onFocusSearch);
       return;
     }
+    if (entry.actionType === 'focus-nav') {
+      window.requestAnimationFrame(onFocusNav);
+      return;
+    }
     if (entry.actionType === 'toggle-help') {
       onOpenHelp();
     }
@@ -133,6 +138,7 @@ export function CommandPalette({ bindings, onClose, onFocusSearch, onOpenHelp }:
         role="dialog"
         aria-modal="true"
         aria-label="Kommandopalett"
+        data-no-spatial-nav="true"
         className="flex w-full max-w-lg flex-col overflow-hidden rounded-lg bg-bg shadow-card"
         onClick={(event) => event.stopPropagation()}
       >

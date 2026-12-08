@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import { Icon, type IconName } from '../../icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -35,8 +36,41 @@ export function BottomNav({ active: activeProp, onAdd }: BottomNavProps) {
     navigate('/vara/ny', { state: { backgroundLocation: location } });
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+    if (!items.length) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0;
+      items[next]?.focus();
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const prev = currentIndex >= 0 ? (currentIndex - 1 + items.length) % items.length : items.length - 1;
+      items[prev]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      event.stopPropagation();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      event.stopPropagation();
+      items[items.length - 1]?.focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      const main = document.getElementById('main-content');
+      if (main instanceof HTMLElement) {
+        main.focus({ preventScroll: true });
+      }
+    }
+  }
+
   return (
-    <nav className="sk-nav" aria-label="Huvudmeny">
+    <nav className="sk-nav" aria-label="Huvudmeny" data-main-nav="true" onKeyDown={handleKeyDown}>
       {tabs.slice(0, 2).map(({ id, label, to, icon }) => (
         <Link className={active === id ? 'active' : ''} to={to} key={id} aria-current={currentFor(id, to)}>
           <Icon name={icon} size={25} />

@@ -11,7 +11,7 @@ export interface PaletteEntry {
   keywords?: string[];
   shortcutId?: ShortcutId;
   to?: string;
-  actionType?: 'focus-search' | 'toggle-help';
+  actionType?: 'focus-search' | 'focus-nav' | 'toggle-help';
 }
 
 export const COMMAND_GROUP_LABELS: Record<CommandGroup, string> = {
@@ -40,6 +40,7 @@ export function buildActionEntries(): PaletteEntry[] {
     { id: 'action:household', group: 'actions', title: 'Hushåll', subtitle: 'Bjud in eller hantera hushåll', keywords: ['inbjudan', 'familj', 'kod'], to: '/hushall' },
     { id: 'action:print', group: 'actions', title: 'Skriv ut lager', subtitle: 'Utskrift, JSON och text', keywords: ['export', 'json', 'utskrift'], to: '/lager/utskrift' },
     { id: 'action:focus-search', group: 'actions', title: 'Fokusera sökfält', subtitle: 'Hoppa till sidans sökruta', keywords: ['sök', 'hitta'], shortcutId: 'focus-search', actionType: 'focus-search' },
+    { id: 'action:focus-nav', group: 'actions', title: 'Fokusera menyraden', subtitle: 'Hoppa till huvudmenyn', keywords: ['meny', 'navigering', 'flikar'], shortcutId: 'focus-nav', actionType: 'focus-nav' },
     { id: 'action:help', group: 'actions', title: 'Visa tangentbordsgenvägar', subtitle: 'Översikt över kortkommandon', keywords: ['hjälp', 'genvägar', 'kortkommandon'], shortcutId: 'toggle-help', actionType: 'toggle-help' },
   ];
 }

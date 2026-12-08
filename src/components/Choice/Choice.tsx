@@ -1,4 +1,4 @@
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons';
 import type { Level } from '../../lib/levels';
 
@@ -10,9 +10,9 @@ function handleRadioGroupKeyDown(
 ) {
   if (count <= 0) return;
   let nextIndex: number | null = null;
-  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+  if (event.key === 'ArrowRight') {
     nextIndex = (currentIndex + 1) % count;
-  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+  } else if (event.key === 'ArrowLeft') {
     nextIndex = (currentIndex - 1 + count) % count;
   } else if (event.key === 'Home') {
     nextIndex = 0;
@@ -21,6 +21,7 @@ function handleRadioGroupKeyDown(
   }
   if (nextIndex === null) return;
   event.preventDefault();
+  event.stopPropagation();
   onSelectIndex(nextIndex);
   const group = event.currentTarget.closest('[role="radiogroup"]');
   const radios = group?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
@@ -129,13 +130,106 @@ interface StepperProps {
 }
 
 export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }: StepperProps) {
+  const [draft, setDraft] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!editing) {
+      setDraft(String(value));
+    }
+  }, [editing, value]);
+
+  function clamp(next: number): number {
+    const low = Math.max(min, next);
+    return max === undefined ? low : Math.min(max, low);
+  }
+
+  function decrease() {
+    const next = clamp(value - step);
+    setDraft(String(next));
+    onChange(next);
+  }
+
+  function increase() {
+    const next = clamp(value + step);
+    setDraft(String(next));
+    onChange(next);
+  }
+
+  function commitDraft() {
+    const parsed = Number.parseInt(draft.trim(), 10);
+    const next = Number.isNaN(parsed) ? min : clamp(parsed);
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowRight' || event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      event.stopPropagation();
+      increase();
+    } else if (event.key === 'ArrowLeft' || event.key === '-') {
+      event.preventDefault();
+      event.stopPropagation();
+      decrease();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = clamp(min);
+      setDraft(String(next));
+      onChange(next);
+    } else if (event.key === 'End' && max !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = clamp(max);
+      setDraft(String(next));
+      onChange(next);
+    } else if (event.key === 'Enter') {
+      commitDraft();
+    }
+  }
+
   return (
     <div className="sk-stepper" role="group" aria-label={label}>
-      <button type="button" aria-label="Minska" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>
+      <button type="button" tabIndex={-1} aria-label="Minska" disabled={value <= min} onClick={decrease}>
         <Icon name="minus" />
       </button>
-      <output aria-live="polite">{value}{unit && <small> {unit}</small>}</output>
-      <button type="button" aria-label="Öka" disabled={max !== undefined && value >= max} onClick={() => onChange(max === undefined ? value + step : Math.min(max, value + step))}>
+      <div className="sk-stepper__value">
+        <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          role="spinbutton"
+          aria-label={label}
+          aria-valuenow={value}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          data-stepper-input="true"
+          value={editing ? draft : String(value)}
+          onFocus={(event) => {
+            setEditing(true);
+            setDraft(String(value));
+            event.currentTarget.select();
+          }}
+          onBlur={() => {
+            setEditing(false);
+            commitDraft();
+          }}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/[^\d]/g, '');
+            setDraft(digits);
+            if (digits !== '') {
+              const parsed = Number.parseInt(digits, 10);
+              if (!Number.isNaN(parsed)) {
+                onChange(clamp(parsed));
+              }
+            }
+          }}
+          onKeyDown={handleKeyDown}
+        />
+        {unit && <small>{unit}</small>}
+      </div>
+      <button type="button" tabIndex={-1} aria-label="Öka" disabled={max !== undefined && value >= max} onClick={increase}>
         <Icon name="plus" />
       </button>
     </div>

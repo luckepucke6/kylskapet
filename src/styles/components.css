@@ -999,10 +999,13 @@ main[tabindex="-1"]:focus {
 
 /* ---------- Stegare ---------- */
 .sk-stepper { display: flex; align-items: center; justify-content: space-between; background: var(--color-surface); border-radius: var(--radius-pill); padding: 6px; box-shadow: var(--shadow-card); }
+.sk-stepper:focus-within { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 .sk-stepper button { font: inherit; cursor: pointer; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--color-surface-muted); color: var(--color-ink); display: grid; place-items: center; }
 .sk-stepper button .sk-i { font-size: 18px; }
-.sk-stepper output { font-size: 17px; font-weight: 800; }
-.sk-stepper output small { font-size: 14px; font-weight: 600; color: var(--color-ink-muted); }
+.sk-stepper__value { display: flex; align-items: baseline; justify-content: center; gap: 4px; flex: 1; min-width: 0; }
+.sk-stepper__value input { width: 4.5ch; max-width: 100%; border: 0; background: transparent; color: var(--color-ink); font: inherit; font-size: 17px; font-weight: 800; text-align: center; padding: 4px 2px; border-radius: var(--radius-sm); }
+.sk-stepper__value input:focus-visible { outline: none; }
+.sk-stepper__value small { font-size: 14px; font-weight: 600; color: var(--color-ink-muted); }
 .sk-input--big { height: 72px; border-radius: var(--radius-lg); padding-left: 10px; }
 .sk-input--big input { font-size: 22px; font-weight: 800; }
 /* Nivåväljare (fem steg) */

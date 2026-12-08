@@ -1,5 +1,6 @@
 export type ShortcutId =
   | 'command-palette'
+  | 'focus-nav'
   | 'nav-home'
   | 'nav-inventory'
   | 'nav-shopping'
@@ -12,6 +13,7 @@ export type ShortcutId =
 export type ShortcutAction =
   | { type: 'navigate'; to: string }
   | { type: 'focus-search' }
+  | { type: 'focus-nav' }
   | { type: 'toggle-help' }
   | { type: 'toggle-palette' }
   | { type: 'escape' };
@@ -28,6 +30,7 @@ export interface ShortcutDefinition {
 
 export const SHORTCUT_DEFINITIONS: readonly ShortcutDefinition[] = [
   { id: 'command-palette', label: 'Öppna kommandopalett', defaultBinding: 'mod+k', action: { type: 'toggle-palette' } },
+  { id: 'focus-nav', label: 'Fokusera menyraden', defaultBinding: 'mod+m', action: { type: 'focus-nav' } },
   { id: 'nav-home', label: 'Hem', defaultBinding: '1', action: { type: 'navigate', to: '/' } },
   { id: 'nav-inventory', label: 'Lager', defaultBinding: '2', action: { type: 'navigate', to: '/lager' } },
   { id: 'nav-shopping', label: 'Inköpslista', defaultBinding: '3', action: { type: 'navigate', to: '/lista' } },
