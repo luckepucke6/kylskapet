@@ -1,16 +1,17 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { getTopModal, isTabbable } from './focus';
 
 export const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+  // Filtrera bort element med tabIndex=-1 samt dolda/inerta element.
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabbable);
 }
 
 function isTopmostModal(container: HTMLElement): boolean {
-  const modals = Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"], [data-modal-open="true"]'));
-  if (!modals.length) return true;
-  const top = modals[modals.length - 1];
+  const top = getTopModal();
+  if (!top) return true;
   return top === container || top.contains(container);
 }
 

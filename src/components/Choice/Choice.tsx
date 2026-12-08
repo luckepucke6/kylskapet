@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons';
 import type { Level } from '../../lib/levels';
 
@@ -132,6 +132,7 @@ interface StepperProps {
 export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }: StepperProps) {
   const [draft, setDraft] = useState(String(value));
   const [editing, setEditing] = useState(false);
+  const descriptionId = useId();
 
   useEffect(() => {
     if (!editing) {
@@ -195,15 +196,28 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }
         <Icon name="minus" />
       </button>
       <div className="sk-stepper__value">
+        <span
+          id={descriptionId}
+          style={{
+            position: 'absolute',
+            width: '1px',
+            height: '1px',
+            padding: 0,
+            margin: '-1px',
+            overflow: 'hidden',
+            clip: 'rect(0, 0, 0, 0)',
+            whiteSpace: 'nowrap',
+            border: 0,
+          }}
+        >
+          ← → ändrar värdet
+        </span>
         <input
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
-          role="spinbutton"
           aria-label={label}
-          aria-valuenow={value}
-          aria-valuemin={min}
-          aria-valuemax={max}
+          aria-describedby={descriptionId}
           data-stepper-input="true"
           value={editing ? draft : String(value)}
           onFocus={(event) => {

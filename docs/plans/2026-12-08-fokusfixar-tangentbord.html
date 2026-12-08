@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sidans titel: planens namn -->
+<title>Fokusfixar för tangentbord</title>
+<style>
+  /* ===== Färger =====
+     Alla färger samlas här som variabler, så att ljust och mörkt läge
+     bara behöver byta värden på ett ställe. */
+  :root {
+    --bg: #f7f6f3;          /* sidans bakgrund, varm off-white */
+    --card: #ffffff;        /* bakgrund för kort och rutor */
+    --text: #2b2b2b;        /* huvudtext */
+    --muted: #6b6b6b;       /* mindre viktig text (datum, filnamn) */
+    --line: #e4e2dc;        /* tunna kantlinjer */
+    --accent: #4a6fa5;      /* lugn blå, används för TL;DR och pilar */
+    --accent-soft: #eaf0f8; /* ljus blå bakgrund till TL;DR */
+    --s: #5a9a6e;           /* grön  = liten storlek */
+    --m: #c9a227;           /* gul   = mellanstorlek */
+    --l: #c0614f;           /* röd   = stor storlek */
+    --risk-bg: #fdf4e3;     /* varm gul/orange bakgrund för risker */
+    --risk-line: #e8c07a;   /* kantlinje för riskrutan */
+    --code-bg: #f1efea;     /* bakgrund för kodblock */
+  }
+
+  /* Mörkt läge: samma variabler, mörkare värden.
+     Aktiveras automatiskt om datorn står i mörkt läge. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1d1f;
+      --card: #25272a;
+      --text: #e6e4df;
+      --muted: #9a9893;
+      --line: #36383c;
+      --accent: #8fb0dc;
+      --accent-soft: #263240;
+      --s: #7fbf92;
+      --m: #d9bc5c;
+      --l: #d98a7a;
+      --risk-bg: #2f2a1f;
+      --risk-line: #6b5a34;
+      --code-bg: #1f2023;
+    }
+  }
+
+  /* ===== Grundlayout =====
+     Smal, centrerad spalt med mycket luft runt texten. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 56px 20px 96px;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 6px; font-weight: 650; }
+  h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 56px 0 16px;
+    font-weight: 600;
+  }
+  .meta { color: var(--muted); font-size: 0.9rem; margin: 0 0 32px; }
+  code {
+    font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  /* ===== TL;DR-rutan =====
+     Det första man ser: en tydlig ruta med blå kant till vänster. */
+  .tldr {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-size: 1.08rem;
+  }
+  .tldr strong { display: block; font-size: 0.8rem; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px; }
+
+  /* ===== Flödesschemat =====
+     Ritas med inline SVG. Rutor och text använder samma färgvariabler,
+     så schemat fungerar i både ljust och mörkt läge. */
+  .flow {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+  }
+  .flow svg { width: 100%; height: auto; display: block; }
+  .flow .box  { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+  .flow .label { fill: var(--text); font-size: 14px; font-family: inherit; }
+  .flow .sub   { fill: var(--muted); font-size: 11.5px; font-family: inherit; }
+  .flow .arrow { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+  .flow .head  { fill: var(--accent); }
+
+  /* ===== Stegkort =====
+     Numrerad lista där varje steg är ett kort.
+     Färgen på vänsterkanten och etiketten visar storleken. */
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: steg; display: grid; gap: 14px; }
+  .step {
+    counter-increment: steg;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--size);
+    border-radius: 10px;
+    padding: 18px 20px 18px 64px;
+    position: relative;
+  }
+  /* Stegnumret i en cirkel till vänster */
+  .step::before {
+    content: counter(steg);
+    position: absolute; left: 18px; top: 18px;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid var(--size); color: var(--size);
+    display: grid; place-items: center;
+    font-weight: 600; font-size: 0.9rem;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 1.02rem; font-weight: 600; }
+  .step .files { color: var(--muted); font-size: 0.9rem; }
+  /* Liten etikett med storleken, uppe till höger */
+  .step .size {
+    float: right; margin-left: 12px;
+    font-size: 0.78rem; color: var(--size);
+    border: 1px solid var(--size); border-radius: 999px; padding: 1px 10px;
+  }
+  .size-s { --size: var(--s); }
+  .size-m { --size: var(--m); }
+  .size-l { --size: var(--l); }
+
+  /* ===== Riskrutan =====
+     Varm gul/orange ruta så att risker syns utan att skrika. */
+  .risks {
+    background: var(--risk-bg);
+    border: 1px solid var(--risk-line);
+    border-radius: 10px;
+    padding: 16px 24px;
+  }
+  .risks ul { margin: 0; padding: 0; list-style: none; }
+  .risks li { padding: 8px 0; }
+  .risks li + li { border-top: 1px solid var(--risk-line); }
+
+  /* ===== Detaljer =====
+     Hopfällbara sektioner, stängda från början. */
+  details {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 10px;
+  }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 10px; }
+  pre {
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Rubrik och datum -->
+  <h1>Fokusfixar för tangentbord</h1>
+  <p class="meta">2026-12-08 · kylskåpet (iSkafferi)</p>
+
+  <!-- TL;DR: max 3 meningar om vad och varför -->
+  <div class="tldr">
+    <strong>TL;DR</strong>
+    Planen rättar de fem viktiga fokus- och tangentbordsfelen från granskningen. Det gäller dubbla <code>#main-content</code> vid sidbyte, Tab-läckan ur fokusfällan, <code>⌘M</code> som inte når sidan på Mac, piltangenter som tar över scrollningen och Stepperns felaktiga <code>spinbutton</code>-roll. Fokuslogiken samlas i en gemensam hjälpfil, så att fokusfällan och pilnavigeringen väljer element på samma sätt.
+  </div>
+
+  <!-- Översikt: flödesschema som inline SVG.
+       Varje del = en <rect class="box"> med text. Pilar = <path class="arrow"> + <polygon class="head">.
+       Övre delen: gemensamma hjälpfunktioner och de två användarna. Nedre raden: fristående fixar. -->
+  <h2>Översikt</h2>
+  <div class="flow">
+    <svg viewBox="0 0 640 270" role="img" aria-label="Flödesschema över fokusfixarna">
+      <!-- Ruta: focus.ts (ny) -->
+      <rect class="box" x="10" y="65" width="170" height="50" rx="8"/>
+      <text class="label" x="95" y="87" text-anchor="middle">focus.ts (ny)</text>
+      <text class="sub" x="95" y="104" text-anchor="middle">isTabbable + getTopModal</text>
+      <!-- Pil focus.ts → useFocusTrap -->
+      <path class="arrow" d="M180,90 H207 V40 H226"/>
+      <polygon class="head" points="226,35 235,40 226,45"/>
+      <!-- Pil focus.ts → spatialNav -->
+      <path class="arrow" d="M180,90 H207 V140 H226"/>
+      <polygon class="head" points="226,135 235,140 226,145"/>
+      <!-- Ruta: useFocusTrap -->
+      <rect class="box" x="235" y="15" width="170" height="50" rx="8"/>
+      <text class="label" x="320" y="37" text-anchor="middle">useFocusTrap.ts</text>
+      <text class="sub" x="320" y="54" text-anchor="middle">ingen Tab-läcka</text>
+      <!-- Ruta: spatialNav -->
+      <rect class="box" x="235" y="115" width="170" height="50" rx="8"/>
+      <text class="label" x="320" y="137" text-anchor="middle">spatialNav.ts</text>
+      <text class="sub" x="320" y="154" text-anchor="middle">synlig reserv + avståndsgräns</text>
+      <!-- Pil spatialNav → CookingModeModal -->
+      <line class="arrow" x1="405" y1="140" x2="451" y2="140"/>
+      <polygon class="head" points="451,135 460,140 451,145"/>
+      <!-- Ruta: CookingModeModal -->
+      <rect class="box" x="460" y="115" width="170" height="50" rx="8"/>
+      <text class="label" x="545" y="137" text-anchor="middle">CookingModeModal</text>
+      <text class="sub" x="545" y="154" text-anchor="middle">data-no-spatial-nav</text>
+
+      <!-- Nedre raden: InventoryFrame → App -->
+      <rect class="box" x="10" y="205" width="170" height="50" rx="8"/>
+      <text class="label" x="95" y="227" text-anchor="middle">InventoryFrame.tsx</text>
+      <text class="sub" x="95" y="244" text-anchor="middle">id bara på aktiv sida</text>
+      <line class="arrow" x1="180" y1="230" x2="226" y2="230"/>
+      <polygon class="head" points="226,225 235,230 226,235"/>
+      <rect class="box" x="235" y="205" width="170" height="50" rx="8"/>
+      <text class="label" x="320" y="227" text-anchor="middle">App.tsx</text>
+      <text class="sub" x="320" y="244" text-anchor="middle">fokus till aktiv &lt;main&gt;</text>
+      <!-- Fristående: genväg + Stepper -->
+      <rect class="box" x="460" y="205" width="170" height="50" rx="8"/>
+      <text class="label" x="545" y="227" text-anchor="middle">Genväg + Stepper</text>
+      <text class="sub" x="545" y="244" text-anchor="middle">m · utan spinbutton</text>
+    </svg>
+  </div>
+
+  <!-- Steg: ett kort per steg. Klass size-s / size-m / size-l styr färgen. -->
+  <h2>Steg</h2>
+  <ol class="steps">
+    <li class="step size-m">
+      <span class="size">🟡 mellan</span>
+      <h3>Ny <code>isTabbable()</code> och <code>getTopModal()</code>. Fokusfällan och pilnavigeringen använder dem, så de hoppar över <code>tabindex=-1</code> och dolda eller <code>inert</code>-element (VIKTIG 2) · 🟦 Claude</h3>
+      <div class="files"><code>src/lib/focus.ts</code> (ny), <code>src/lib/useFocusTrap.ts</code>, <code>src/lib/spatialNav.ts</code></div>
+    </li>
+    <li class="step size-m">
+      <span class="size">🟡 mellan</span>
+      <h3><code>#main-content</code>, <code>tabIndex</code> och skip-länk bara på sidan som är kvar. Sidan som försvinner får <code>inert</code>, och fokus går till den aktiva <code>&lt;main&gt;</code> (VIKTIG 1) · 🟦 Claude</h3>
+      <div class="files"><code>src/features/inventory/components/InventoryFrame.tsx</code>, <code>src/App.tsx</code></div>
+    </li>
+    <li class="step size-m">
+      <span class="size">🟡 mellan</span>
+      <h3>Pilnavigering: reserven väljer första synliga elementet, och om kandidaten ligger längre bort än cirka en skärmhöjd scrollar sidan som vanligt. <code>data-no-spatial-nav</code> på matlagningsläget (VIKTIG 4). Görs efter steg 1 · 🟨 Copilot</h3>
+      <div class="files"><code>src/lib/spatialNav.ts</code>, <code>src/features/recipes/CookingModeModal.tsx</code></div>
+    </li>
+    <li class="step size-s">
+      <span class="size">🟢 liten</span>
+      <h3><code>focus-nav</code> får standardgenvägen <code>m</code>. Sparade <code>mod+m</code> flyttas till <code>m</code> när genvägarna laddas (VIKTIG 3) · 🟨 Copilot</h3>
+      <div class="files"><code>src/lib/keyboardShortcuts.ts</code></div>
+    </li>
+    <li class="step size-s">
+      <span class="size">🟢 liten</span>
+      <h3>Stepper: ta bort <code>role="spinbutton"</code> och <code>aria-value*</code>, lägg till dold hjälptext ”← → ändrar värdet” (VIKTIG 5) · 🟨 Copilot</h3>
+      <div class="files"><code>src/components/Choice/Choice.tsx</code></div>
+    </li>
+    <li class="step size-m">
+      <span class="size">🟡 mellan</span>
+      <h3>Oberoende tester: Tab-läcka och nästlad Esc i fokusfällan, scope och avståndsgräns i pilnavigeringen, dubbla <code>main</code> vid sidbyte, flytten från <code>mod+m</code> och Stepperns ARIA · 🟩 Gemini</h3>
+      <div class="files"><code>src/lib/useFocusTrap.test.tsx</code> (ny), <code>src/lib/spatialNav.test.ts</code>, <code>src/lib/keyboardShortcuts.test.ts</code>, <code>src/components/Choice/Choice.test.tsx</code> (ny)</div>
+    </li>
+    <li class="step size-s">
+      <span class="size">🟢 liten</span>
+      <h3>Validera: <code>tsc -b</code>, vitest, <code>npm run build</code>, sedan <code>agy-reviewer</code> en gång · 🟩 Gemini</h3>
+      <div class="files">–</div>
+    </li>
+  </ol>
+  <p class="meta" style="margin-top:16px"><strong>Nivå: Stor.</strong> Planen rör cirka 11 filer men ingen säkerhet eller datamodell. Därför: validator + agy-reviewer en gång. Steg 1 och 2 kan köras parallellt, och steg 4 och 5 kan köras parallellt. Steg 3 väntar på steg 1 eftersom båda ändrar <code>spatialNav.ts</code>. Steg 6 körs när steg 1–5 är klara.</p>
+
+  <!-- Risker & frågor: max 3 punkter -->
+  <h2>Risker &amp; frågor</h2>
+  <div class="risks">
+    <ul>
+      <li>⚠️ <strong>Två val jag har gjort åt dig:</strong> <code>focus-nav</code> blir en vanlig <code>m</code>, och Stepper behåller <code>↑</code>/<code>↓</code> för att lämna fältet men tappar rollen <code>spinbutton</code>. Säg till om du hellre vill ha <code>⌘⇧M</code>, eller att <code>↑</code>/<code>↓</code> ska ändra värdet i Stepper.</li>
+      <li>⚠️ <code>useIsPresent</code> fungerar bara om <code>InventoryFrame</code> ligger inuti den motion-komponent som <code>AnimatePresence</code> styr. Annars behövs en liten context från ruttomslaget i <code>App.tsx</code>. Det kontrolleras i steg 2.</li>
+      <li>⚠️ <code>inert</code> som prop kräver React 19, i React 18 måste det skrivas <code>inert=""</code>. Avståndsgränsen i steg 3 är en tumregel och kan behöva finjusteras på iPad.</li>
+    </ul>
+  </div>
+
+  <!-- Detaljer: hopfällbara, stängda som standard -->
+  <h2>Detaljer</h2>
+  <details>
+    <summary>isTabbable och getTopModal (steg 1)</summary>
+    <pre><code>isTabbable(el) =
+  el.tabIndex &gt;= 0
+  &amp;&amp; !el.closest('[inert],[hidden],[aria-hidden="true"]')
+  &amp;&amp; el.getClientRects().length &gt; 0
+
+getTopModal() = sista elementet som matchar
+  '[aria-modal="true"], [data-modal-open="true"]'
+  (används av både isTopmostModal och getSpatialScope)</code></pre>
+  </details>
+  <details>
+    <summary>Fokus vid sidbyte (steg 2)</summary>
+    <p>Effekten i <code>App.tsx</code> letar efter <code>main#main-content:not([inert])</code> i sin <code>requestAnimationFrame</code>. Hittas ingen försöker den igen i nästa frame, högst ett fåtal gånger.</p>
+  </details>
+  <details>
+    <summary>Scroll i pilnavigeringen (steg 3)</summary>
+    <p>Returnerar <code>moveSpatialFocus</code> <code>false</code> körs inte <code>preventDefault</code>, och sidan scrollar som vanligt.</p>
+  </details>
+  <details>
+    <summary>Flytt av sparad genväg (steg 4)</summary>
+    <p>I <code>loadShortcutBindings</code> byts ett sparat <code>focus-nav: 'mod+m'</code> mot <code>'m'</code>, men bara om <code>m</code> inte redan används av en annan genväg.</p>
+  </details>
+
+</main>
+</body>
+</html>

@@ -36,6 +36,7 @@ export function CookingModeModal({ title, meta, ingredients, steps, onClose }: C
       role="dialog"
       aria-modal="true"
       aria-labelledby="cooking-mode-title"
+      data-no-spatial-nav="true"
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-4">

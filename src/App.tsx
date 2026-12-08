@@ -19,6 +19,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { ShoppingPage } from './features/shopping/ShoppingPage';
 import { Gallery } from './routes/Gallery';
 import { duration, ease, useReducedMotion } from './motion';
+import { getTopModal } from './lib/focus';
 
 /** Egenskaper som skickas till övergångsvarianterna (nästa vy, delad övergång, webbläsar-Tillbaka). */
 interface RouteCustom {
@@ -69,12 +70,22 @@ function RoutedApp() {
     previousPathRef.current = currentPath;
     if (backgroundLocation) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      const main = document.getElementById('main-content');
-      if (main instanceof HTMLElement && !document.querySelector('[aria-modal="true"]')) {
-        main.focus({ preventScroll: true });
+    // Fokusera den inkommande sidans <main> (inte den avgående, som är inert). Försök några frames om den inte hunnit monteras.
+    let frame = 0;
+    let attempts = 0;
+    const focusMain = () => {
+      const main = document.querySelector('main#main-content:not([inert])');
+      if (main instanceof HTMLElement) {
+        // Hoppa över om en modal är öppen eller fokus redan ligger i main (t.ex. autoFocus).
+        const active = document.activeElement;
+        if (!getTopModal() && !(active && active !== main && main.contains(active))) {
+          main.focus({ preventScroll: true });
+        }
+        return;
       }
-    });
+      if (++attempts < 5) frame = window.requestAnimationFrame(focusMain);
+    };
+    frame = window.requestAnimationFrame(focusMain);
     return () => window.cancelAnimationFrame(frame);
   }, [backgroundLocation, currentPath]);
   // Delad övergång (platskort <-> platssida) bara när den faktiskt har ett delat element och rörelse är på.

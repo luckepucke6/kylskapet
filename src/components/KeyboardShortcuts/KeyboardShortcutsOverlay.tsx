@@ -9,6 +9,7 @@ import {
   SHORTCUT_DEFINITIONS,
 } from '../../lib/keyboardShortcuts';
 import { canArrowEscapeInput, keyToDirection, moveSpatialFocus } from '../../lib/spatialNav';
+import { isInert } from '../../lib/focus';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { CommandPalette } from './CommandPalette';
 import { useShortcutBindings } from './useShortcutBindings';
@@ -40,7 +41,10 @@ export function KeyboardShortcutsController() {
   }, []);
 
   const focusMainNav = useCallback(() => {
-    const nav = document.querySelector<HTMLElement>('[data-main-nav="true"]');
+    // Under sidbyten finns två menyer; den avgående är inert.
+    const nav = Array.from(document.querySelectorAll<HTMLElement>('[data-main-nav="true"]')).find(
+      (el) => !isInert(el),
+    );
     if (!nav) return false;
     const target =
       nav.querySelector<HTMLElement>('[aria-current]') ??
