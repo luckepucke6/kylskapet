@@ -1,0 +1,1845 @@
+[
+  {
+    "slug": "omelett-med-ost-och-skinka",
+    "title": "Omelett med ost och skinka",
+    "category": "lunch",
+    "portions": 1,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "ägg"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "mjölk", "amount": 2, "unit": "msk", "raw": "2 msk mjölk" },
+      { "name": "rökt skinka", "amount": 60, "unit": "g", "raw": "60 g rökt skinka" },
+      { "name": "riven ost", "amount": 0.5, "unit": "dl", "raw": "0,5 dl riven ost" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "gräslök", "amount": 1, "unit": "msk", "raw": "1 msk hackad gräslök" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Vispa ihop ägg, mjölk, salt och svartpeppar lätt i en bunke.",
+      "Strimla den rökta skinkan i mindre bitar.",
+      "Smält smöret i en stekpanna på medelvärme och häll i äggsmeten.",
+      "Låt omeletten stelna på undersidan i cirka 2 minuter och dra försiktigt in kanterna mot mitten med en stekspade.",
+      "Strö över skinka, riven ost och gräslök när ytan fortfarande är lätt krämig.",
+      "Vik omeletten dubbel och låt osten smälta i 1 minut före servering."
+    ]
+  },
+  {
+    "slug": "omelett-med-champinjoner-och-spenat",
+    "title": "Omelett med champinjoner och spenat",
+    "category": "lunch",
+    "portions": 1,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk vatten" },
+      { "name": "champinjoner", "amount": 100, "unit": "g", "raw": "100 g färska champinjoner" },
+      { "name": "färsk spenat", "amount": 50, "unit": "g", "raw": "50 g färsk spenat" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skiva champinjonerna och finhacka vitlöken.",
+      "Fräs champinjonerna i hälften av smöret på medelhög värme i 4 minuter tills vätskan kokat bort.",
+      "Tillsätt vitlök och spenat och låt spenaten sjunka ihop i 1 minut. Lägg åt sidan på en tallrik.",
+      "Vispa ihop ägg, vatten, salt och peppar.",
+      "Smält resten av smöret på medelvärme och häll i äggsmeten.",
+      "Lägg svamp- och spenatfräset på ena halvan när omeletten nästan stelnat, vik ihop och servera direkt."
+    ]
+  },
+  {
+    "slug": "bondomelett-med-potatis-och-lok",
+    "title": "Bondomelett med potatis och lök",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["lunch", "husmanskost", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "kokt potatis", "amount": 300, "unit": "g", "raw": "300 g kokt potatis" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "ägg", "amount": 5, "unit": "st", "raw": "5 ägg" },
+      { "name": "mjölk", "amount": 0.5, "unit": "dl", "raw": "0,5 dl mjölk" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "gräslök", "amount": 2, "unit": "msk", "raw": "2 msk hackad gräslök" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skiva den kokta potatisen och hacka den gula löken.",
+      "Stek potatis och lök i smör på medelvärme i cirka 8 minuter tills löken är mjuk och potatisen fått fin färg.",
+      "Vispa ihop ägg, mjölk, salt och svartpeppar i en skål.",
+      "Häll äggsmeten över potatisen och löken i pannan och sänk till låg värme.",
+      "Lägg på ett lock och låt omeletten stanna i cirka 8 minuter tills ytan stelnat.",
+      "Toppa med hackad gräslök och skär i tårtbitar."
+    ]
+  },
+  {
+    "slug": "ugnsomelett-med-tomat-och-fetaost",
+    "title": "Ugnsomelett med tomat och fetaost",
+    "category": "lunch",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["lunch", "ugn", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 6, "unit": "st", "raw": "6 ägg" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "körsbärstomater", "amount": 200, "unit": "g", "raw": "200 g körsbärstomater" },
+      { "name": "fetaost", "amount": 150, "unit": "g", "raw": "150 g fetaost" },
+      { "name": "torkad oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och smörj en ugnsform med olivolja.",
+      "Halvera körsbärstomaterna och smula fetaosten.",
+      "Vispa ihop ägg, mjölk, oregano, salt och peppar i en bunke.",
+      "Fördela tomaterna i formen och häll över äggstanningen.",
+      "Strö fetaosten jämnt över ytan.",
+      "Grädda mitt i ugnen i 20–25 minuter tills omeletten har stannat och fått lätt gyllene färg."
+    ]
+  },
+  {
+    "slug": "aggrora-med-rokt-lax-pa-ragbrod",
+    "title": "Äggröra med rökt lax på rågbröd",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "macka", "fisk"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 4, "unit": "st", "raw": "4 ägg" },
+      { "name": "matlagningsgrädde", "amount": 2, "unit": "msk", "raw": "2 msk matlagningsgrädde" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "kallrökt lax", "amount": 100, "unit": "g", "raw": "100 g kallrökt lax" },
+      { "name": "rågbröd", "amount": 2, "unit": "st", "raw": "2 skivor rågbröd" },
+      { "name": "dill", "amount": 2, "unit": "msk", "raw": "2 msk hackad dill" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Vispa ihop ägg, matlagningsgrädde, salt och svartpeppar i en skål.",
+      "Smält smöret i en kastrull på låg värme och häll i äggsmeten.",
+      "Rör lugnt med en slickepott tills äggröran är mjuk och krämig, cirka 3–4 minuter. Ta av från värmen innan den blir torr.",
+      "Rosta eventuellt rågbrödet lätt och lägg upp äggröran på skivorna.",
+      "Toppa med skivor av kallrökt lax, färsk dill och ett drag med pepparkvarnen."
+    ]
+  },
+  {
+    "slug": "varm-macka-med-ost-skinka-och-senap",
+    "title": "Varm macka med ost, skinka och senap",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "indulgent",
+    "tags": ["snabb", "lunch", "macka", "ugn"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "formfranska", "amount": 4, "unit": "st", "raw": "4 skivor formfranska" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "dijonsenap", "amount": 2, "unit": "tsk", "raw": "2 tsk dijonsenap" },
+      { "name": "rökt skinka", "amount": 100, "unit": "g", "raw": "100 g skivad rökt skinka" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven lagrad ost" },
+      { "name": "torkad oregano", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk torkad oregano" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och lägg bakplåtspapper på en plåt.",
+      "Bred smör och ett tunt lager dijonsenap på brödskivorna.",
+      "Lägg på den rökta skinkan och toppa rikligt med riven ost.",
+      "Strö över oregano och gratinera högt upp i ugnen i 8–10 minuter tills osten bubblar och fått fin färg.",
+      "Servera mackorna varma, gärna med en grönsallad vid sidan."
+    ]
+  },
+  {
+    "slug": "varm-macka-med-stuvade-champinjoner",
+    "title": "Varm macka med stuvade champinjoner",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["lunch", "macka", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "formfranska", "amount": 4, "unit": "st", "raw": "4 skivor bröd" },
+      { "name": "champinjoner", "amount": 250, "unit": "g", "raw": "250 g färska champinjoner" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "vetemjöl", "amount": 1.5, "unit": "msk", "raw": "1,5 msk vetemjöl" },
+      { "name": "matlagningsgrädde", "amount": 1.5, "unit": "dl", "raw": "1,5 dl matlagningsgrädde" },
+      { "name": "riven ost", "amount": 1.5, "unit": "dl", "raw": "1,5 dl riven ost" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Skiva champinjonerna och stek dem i smör på medelhög värme i 5 minuter tills all vätska ångat bort.",
+      "Pudra över vetemjölet och rör om. Späd med matlagningsgrädde och låt koka ihop i 3 minuter till en tjock stuvning.",
+      "Smaka av med salt och svartpeppar.",
+      "Fördela svampstuvningen på brödskivorna på en plåt och strö över riven ost.",
+      "Gratinera i ugnen i cirka 8 minuter tills osten är gyllenbrun."
+    ]
+  },
+  {
+    "slug": "toast-med-mozzarella-pesto-och-tomat",
+    "title": "Toast med mozzarella, pesto och tomat",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "macka", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "surdegsbröd", "amount": 4, "unit": "st", "raw": "4 skivor surdegsbröd" },
+      { "name": "grön pesto", "amount": 2, "unit": "msk", "raw": "2 msk grön pesto" },
+      { "name": "mozzarella", "amount": 125, "unit": "g", "raw": "125 g mozzarella" },
+      { "name": "tomat", "amount": 1, "unit": "st", "raw": "1 mogen tomat" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skiva mozzarella och tomat i tunna skivor.",
+      "Bred grön pesto på insidan av brödskivorna.",
+      "Lägg mozzarella och tomat på två av skivorna, dra över svartpeppar och lägg på resterande brödskivor som lock.",
+      "Pensla utsidan med olivolja och stek i smörgåsgrill eller stekpanna med tyngd på medelvärme i 3–4 minuter per sida tills brödet är frasigt och osten smält.",
+      "Dela toasten på diagonalen och servera genast."
+    ]
+  },
+  {
+    "slug": "toast-skagen-pa-stekt-brod",
+    "title": "Toast Skagen på stekt bröd",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "indulgent",
+    "tags": ["snabb", "lunch", "macka", "skaldjur"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "skalade räkor", "amount": 200, "unit": "g", "raw": "200 g handskalade räkor" },
+      { "name": "majonnäs", "amount": 3, "unit": "msk", "raw": "3 msk majonnäs" },
+      { "name": "crème fraiche", "amount": 1, "unit": "msk", "raw": "1 msk crème fraiche" },
+      { "name": "rödlök", "amount": 0.25, "unit": "st", "raw": "0,25 liten rödlök" },
+      { "name": "dill", "amount": 2, "unit": "msk", "raw": "2 msk finhackad dill" },
+      { "name": "citron", "amount": 0.5, "unit": "st", "raw": "0,5 citron" },
+      { "name": "formfranska", "amount": 2, "unit": "st", "raw": "2 skivor formfranska" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Låt räkorna rinna av ordentligt och grovhacka dem.",
+      "Finhacka rödlöken och blanda den med räkor, majonnäs, crème fraiche och dill.",
+      "Smaka av röran med pressad citronsaft, salt och svartpeppar.",
+      "Skär eventuellt bort kanterna på brödet och stek skivorna gyllene i smör på medelvärme i cirka 2 minuter per sida.",
+      "Lägg upp skagenröran på det varma brödet och garnera med en dillkvist och citronklyfta."
+    ]
+  },
+  {
+    "slug": "tonfiskmacka-med-rodlok-och-majs",
+    "title": "Tonfiskmacka med rödlök och majs",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "macka", "fisk"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "tonfisk i vatten", "amount": 1, "unit": "burk", "raw": "1 burk tonfisk i vatten (ca 150 g)" },
+      { "name": "majonnäs", "amount": 3, "unit": "msk", "raw": "3 msk majonnäs" },
+      { "name": "majs", "amount": 1, "unit": "dl", "raw": "1 dl avrunnen majs" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "citronsaft", "amount": 1, "unit": "tsk", "raw": "1 tsk citronsaft" },
+      { "name": "grovt bröd", "amount": 2, "unit": "st", "raw": "2 skivor grovt bröd" },
+      { "name": "bladspenat", "amount": 30, "unit": "g", "raw": "30 g bladspenat" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Häll av vätskan från tonfisken och majsen.",
+      "Finhacka rödlöken.",
+      "Blanda tonfisk, majonnäs, majs, rödlök och citronsaft i en skål. Smaka av med salt och svartpeppar.",
+      "Lägg bladspenat på brödskivorna och bred ut tonfiskröran ovanpå."
+    ]
+  },
+  {
+    "slug": "avokadomacka-med-pocherat-agg",
+    "title": "Avokadomacka med pocherat ägg",
+    "category": "lunch",
+    "portions": 1,
+    "minutes": 12,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "macka", "vegetarisk"],
+    "diets": ["vegetarian", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "surdegsbröd", "amount": 1, "unit": "st", "raw": "1 stor skiva surdegsbröd" },
+      { "name": "avokado", "amount": 0.5, "unit": "st", "raw": "0,5 mogen avokado" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "ättiksprit", "amount": 1, "unit": "msk", "raw": "1 msk ättiksprit 12 %" },
+      { "name": "citronsaft", "amount": 1, "unit": "tsk", "raw": "1 tsk citronsaft" },
+      { "name": "chiliflakes", "amount": 1, "unit": "krm", "raw": "1 krm chiliflakes" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" }
+    ],
+    "steps": [
+      "Koka upp en kastrull med vatten och tillsätt ättiksprit. Sänk värmen så att vattnet bara sjuder lätt.",
+      "Knäck ägget i en liten kopp. Rör om i vattnet så en virvel bildas och låt ägget glida ner i mitten.",
+      "Pochera ägget i 3 minuter tills vitan stelnat men gulan är mjuk. Ta upp med hålslev och låt rinna av på hushållspapper.",
+      "Rosta brödet och mosa avokadon ovanpå med en gaffel tillsammans med citronsaft och salt.",
+      "Lägg det pocherade ägget på avokadon och strö över chiliflakes."
+    ]
+  },
+  {
+    "slug": "kycklingwrap-med-vitlokssas",
+    "title": "Kycklingwrap med vitlökssås",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 20,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "wrap", "kyckling"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 250, "unit": "g", "raw": "250 g kycklingfilé" },
+      { "name": "tortillabröd", "amount": 2, "unit": "st", "raw": "2 stora tortillabröd" },
+      { "name": "turkisk yoghurt", "amount": 1, "unit": "dl", "raw": "1 dl turkisk yoghurt" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "isbergssallad", "amount": 100, "unit": "g", "raw": "100 g strimlad isbergssallad" },
+      { "name": "gurka", "amount": 0.25, "unit": "st", "raw": "0,25 gurka" },
+      { "name": "tomat", "amount": 1, "unit": "st", "raw": "1 tomat" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Strimla kycklingfilén och krydda med paprikapulver och salt.",
+      "Stek kycklingen i rapsolja på medelhög värme i 6–7 minuter tills den är helt genomstekt.",
+      "Pressa vitlöken och blanda med turkisk yoghurt och en nypa salt till en vitlökssås.",
+      "Tärna gurka och tomat.",
+      "Lägg sallad, gurka, tomat, varm kyckling och vitlökssås i mitten på varje tortillabröd.",
+      "Vik in nederkanten och rulla ihop hårt till wraps."
+    ]
+  },
+  {
+    "slug": "laxwrap-med-farskost-och-gurka",
+    "title": "Laxwrap med färskost och gurka",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "wrap", "fisk"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "tortillabröd", "amount": 2, "unit": "st", "raw": "2 stora tortillabröd" },
+      { "name": "naturell färskost", "amount": 80, "unit": "g", "raw": "80 g naturell färskost" },
+      { "name": "kallrökt lax", "amount": 150, "unit": "g", "raw": "150 g kallrökt lax" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "ruccola", "amount": 40, "unit": "g", "raw": "40 g ruccola" },
+      { "name": "dill", "amount": 2, "unit": "msk", "raw": "2 msk hackad dill" },
+      { "name": "citronsaft", "amount": 1, "unit": "tsk", "raw": "1 tsk citronsaft" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skär gurkan i smala stavar.",
+      "Bred färskosten jämnt över tortillabröden och strö på dill och svartpeppar.",
+      "Fördela ruccola, kallrökt lax och gurkstavar över bröden.",
+      "Ringla över lite citronsaft, rulla ihop bröden tajt och dela varje wrap på mitten."
+    ]
+  },
+  {
+    "slug": "falafelwrap-med-hummus-och-gronsaker",
+    "title": "Falafelwrap med hummus och grönsaker",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "wrap", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "falafel", "amount": 200, "unit": "g", "raw": "200 g färdig falafel" },
+      { "name": "tortillabröd", "amount": 2, "unit": "st", "raw": "2 stora tortillabröd" },
+      { "name": "hummus", "amount": 4, "unit": "msk", "raw": "4 msk hummus" },
+      { "name": "rödkål", "amount": 80, "unit": "g", "raw": "80 g finstrimlad rödkål" },
+      { "name": "tomat", "amount": 1, "unit": "st", "raw": "1 tomat" },
+      { "name": "gurka", "amount": 0.25, "unit": "st", "raw": "0,25 gurka" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Stek falafeln i rapsolja på medelvärme i 5–6 minuter tills den är varm och frasig på utsidan.",
+      "Tärna tomat och gurka.",
+      "Bred hummus i ett tjockt lager mitt på tortillabröden.",
+      "Lägg på rödkål, tomat, gurka och varm falafel.",
+      "Vik in sidorna och rulla ihop till täta wraps."
+    ]
+  },
+  {
+    "slug": "tonfiskwrap-med-avokado-och-spenat",
+    "title": "Tonfiskwrap med avokado och spenat",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "wrap", "fisk"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "tonfisk i vatten", "amount": 1, "unit": "burk", "raw": "1 burk tonfisk i vatten (ca 150 g)" },
+      { "name": "avokado", "amount": 1, "unit": "st", "raw": "1 mogen avokado" },
+      { "name": "tortillabröd", "amount": 2, "unit": "st", "raw": "2 stora tortillabröd" },
+      { "name": "färsk spenat", "amount": 50, "unit": "g", "raw": "50 g färsk spenat" },
+      { "name": "majonnäs", "amount": 2, "unit": "msk", "raw": "2 msk majonnäs" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Låt tonfisken rinna av väl och blanda den med majonnäs, hälften av citronsaften, salt och peppar.",
+      "Skär avokadon i skivor och ringla över resten av citronsaften.",
+      "Fördela färsk spenat, tonfiskröra och avokadoskivor på tortillabröden.",
+      "Rulla ihop bröden och skär dem på snedden före servering."
+    ]
+  },
+  {
+    "slug": "halloumiwrap-med-sot-chilisas",
+    "title": "Halloumiwrap med söt chilisås",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "wrap", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "halloumi", "amount": 200, "unit": "g", "raw": "200 g halloumi" },
+      { "name": "tortillabröd", "amount": 2, "unit": "st", "raw": "2 stora tortillabröd" },
+      { "name": "söt chilisås", "amount": 3, "unit": "msk", "raw": "3 msk söt chilisås" },
+      { "name": "isbergssallad", "amount": 80, "unit": "g", "raw": "80 g strimlad isbergssallad" },
+      { "name": "röd paprika", "amount": 0.5, "unit": "st", "raw": "0,5 röd paprika" },
+      { "name": "rödlök", "amount": 0.25, "unit": "st", "raw": "0,25 rödlök" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Skär halloumin i tjocka stavar, strimla paprikan och skiva rödlöken tunt.",
+      "Stek halloumin i rapsolja på medelhög värme i cirka 2 minuter per sida tills den har gyllene stekyta.",
+      "Fördela sallad, paprika, rödlök och nystekt halloumi på tortillabröden.",
+      "Ringla över söt chilisås och rulla ihop till wraps."
+    ]
+  },
+  {
+    "slug": "tunnbrodsrulle-med-rokt-skinka-och-pepparrot",
+    "title": "Tunnbrödsrulle med rökt skinka och pepparrot",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "macka"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "mjukt tunnbröd", "amount": 2, "unit": "st", "raw": "2 ark mjukt tunnbröd" },
+      { "name": "naturell färskost", "amount": 100, "unit": "g", "raw": "100 g naturell färskost" },
+      { "name": "riven pepparrot", "amount": 1.5, "unit": "msk", "raw": "1,5 msk färskriven pepparrot" },
+      { "name": "rökt skinka", "amount": 120, "unit": "g", "raw": "120 g skivad rökt skinka" },
+      { "name": "isbergssallad", "amount": 60, "unit": "g", "raw": "60 g strimlad isbergssallad" },
+      { "name": "gräslök", "amount": 2, "unit": "msk", "raw": "2 msk hackad gräslök" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Rör ihop färskost, riven pepparrot, gräslök och svartpeppar i en liten skål.",
+      "Bred pepparrotskrämen jämnt över tunnbröden.",
+      "Lägg på skivor av rökt skinka och strimlad isbergssallad.",
+      "Rulla ihop bröden stadigt från långsidan och skär i halvor."
+    ]
+  },
+  {
+    "slug": "pitabrod-med-kyckling-och-tzatziki",
+    "title": "Pitabröd med kyckling och tzatziki",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 20,
+    "health": "balanced",
+    "tags": ["lunch", "kyckling", "snabb"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pitabröd", "amount": 2, "unit": "st", "raw": "2 pitabröd" },
+      { "name": "kycklingfilé", "amount": 250, "unit": "g", "raw": "250 g kycklingfilé" },
+      { "name": "turkisk yoghurt", "amount": 1.5, "unit": "dl", "raw": "1,5 dl turkisk yoghurt" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "tomat", "amount": 1, "unit": "st", "raw": "1 tomat" },
+      { "name": "rödlök", "amount": 0.25, "unit": "st", "raw": "0,25 rödlök" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "torkad oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Riv gurkan grovt, salta lätt och krama ur vätskan med händerna.",
+      "Blanda gurkan med turkisk yoghurt och pressad vitlök till en tzatziki.",
+      "Skär kycklingen i tärningar, krydda med oregano och salt och stek i olivolja på medelhög värme i 6–7 minuter tills den är genomstekt.",
+      "Värm pitabröden i brödrost eller i ugn på 200 grader i 3 minuter.",
+      "Skär upp fickor i pitabröden och fyll med skivad tomat, tunt skivad rödlök, varm kyckling och tzatziki."
+    ]
+  },
+  {
+    "slug": "poke-bowl-med-lax-och-avokado",
+    "title": "Poke bowl med lax och avokado",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["lunch", "bowl", "fisk"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "rundkornigt ris", "amount": 1.5, "unit": "dl", "raw": "1,5 dl rundkornigt ris" },
+      { "name": "risvinäger", "amount": 1, "unit": "msk", "raw": "1 msk risvinäger" },
+      { "name": "färsk laxfilé", "amount": 250, "unit": "g", "raw": "250 g färsk laxfilé av sushikvalitet" },
+      { "name": "japansk soja", "amount": 2, "unit": "msk", "raw": "2 msk japansk soja" },
+      { "name": "sesamolja", "amount": 1, "unit": "tsk", "raw": "1 tsk sesamolja" },
+      { "name": "avokado", "amount": 1, "unit": "st", "raw": "1 mogen avokado" },
+      { "name": "edamamebönor", "amount": 1, "unit": "dl", "raw": "1 dl tinade edamamebönor" },
+      { "name": "gurka", "amount": 0.25, "unit": "st", "raw": "0,25 gurka" },
+      { "name": "sesamfrön", "amount": 1, "unit": "msk", "raw": "1 msk sesamfrön" }
+    ],
+    "steps": [
+      "Skölj riset noggrant och koka enligt anvisningen på förpackningen. Blanda i risvinäger när riset är klart och låt svalna något.",
+      "Skär laxen i munsbitar och vänd ihop med japansk soja och sesamolja.",
+      "Skiva avokado och gurka.",
+      "Fördela riset i två skålar och lägg lax, avokado, gurka och edamamebönor i prydliga högar ovanpå.",
+      "Strö över sesamfrön och servera direkt."
+    ]
+  },
+  {
+    "slug": "quinoabowl-med-rostad-sotpotatis-och-kikarter",
+    "title": "Quinoabowl med rostad sötpotatis och kikärtor",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["lunch", "bowl", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "quinoa", "amount": 1.5, "unit": "dl", "raw": "1,5 dl quinoa" },
+      { "name": "sötpotatis", "amount": 300, "unit": "g", "raw": "300 g sötpotatis" },
+      { "name": "kokta kikärtor", "amount": 1, "unit": "paket", "raw": "1 paket kokta kikärtor (ca 230 g avrunnen vikt)" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk malen spiskummin" },
+      { "name": "färsk spenat", "amount": 60, "unit": "g", "raw": "60 g färsk spenat" },
+      { "name": "tahini", "amount": 2, "unit": "msk", "raw": "2 msk tahini" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Skala och tärna sötpotatisen. Skölj och torka kikärtorna.",
+      "Lägg sötpotatis och kikärtor på en plåt, ringla över olivolja, spiskummin och salt och rosta i ugnen i cirka 20 minuter.",
+      "Skölj quinoan och koka enligt förpackningens anvisning i cirka 15 minuter.",
+      "Rör ihop tahini, citronsaft och 2 msk varmt vatten till en rinnig dressing.",
+      "Lägg quinoa, spenat, rostad sötpotatis och kikärtor i skålar och ringla över tahinidressingen."
+    ]
+  },
+  {
+    "slug": "couscoussallad-med-rostade-gronsaker-och-fetaost",
+    "title": "Couscoussallad med rostade grönsaker och fetaost",
+    "category": "lunch",
+    "portions": 3,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["lunch", "sallad", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "couscous", "amount": 2, "unit": "dl", "raw": "2 dl couscous" },
+      { "name": "grönsaksbuljong", "amount": 2, "unit": "dl", "raw": "2 dl varm grönsaksbuljong" },
+      { "name": "zucchini", "amount": 1, "unit": "st", "raw": "1 liten zucchini" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 röd paprika" },
+      { "name": "rödlök", "amount": 1, "unit": "st", "raw": "1 rödlök" },
+      { "name": "fetaost", "amount": 150, "unit": "g", "raw": "150 g fetaost" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Skär zucchini, paprika och rödlök i grova bitar. Lägg på en plåt med olivolja och salt och rosta i 20 minuter.",
+      "Lägg couscous i en skål, häll över den varma buljongen och täck med lock i 5 minuter.",
+      "Fluffa upp couscousen med en gaffel och blanda ner de rostade grönsakerna och citronsaften.",
+      "Smula över fetaosten och servera ljummen eller kall."
+    ]
+  },
+  {
+    "slug": "linssallad-med-rodbetor-och-valnotter",
+    "title": "Linssallad med rödbetor och valnötter",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "sallad", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kokta gröna linser", "amount": 1, "unit": "paket", "raw": "1 paket kokta gröna linser (ca 230 g)" },
+      { "name": "kokta rödbetor", "amount": 250, "unit": "g", "raw": "250 g förkokta rödbetor" },
+      { "name": "valnötter", "amount": 0.5, "unit": "dl", "raw": "0,5 dl valnötter" },
+      { "name": "ruccola", "amount": 50, "unit": "g", "raw": "50 g ruccola" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "balsamvinäger", "amount": 1, "unit": "msk", "raw": "1 msk balsamvinäger" },
+      { "name": "dijonsenap", "amount": 1, "unit": "tsk", "raw": "1 tsk dijonsenap" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skölj linserna i kallt vatten och låt dem rinna av.",
+      "Skär rödbetorna i klyftor och grovhacka valnötterna.",
+      "Vispa ihop olivolja, balsamvinäger, dijonsenap, salt och svartpeppar till en dressing.",
+      "Blanda linser, rödbetor och ruccola på ett fat, ringla över dressingen och strö valnötterna överst."
+    ]
+  },
+  {
+    "slug": "kikartssallad-med-gurka-tomat-och-persilja",
+    "title": "Kikärtssallad med gurka, tomat och persilja",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "sallad", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kokta kikärtor", "amount": 1, "unit": "paket", "raw": "1 paket kokta kikärtor (ca 230 g)" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "tomater", "amount": 2, "unit": "st", "raw": "2 tomater" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "bladpersilja", "amount": 1, "unit": "dl", "raw": "1 dl hackad bladpersilja" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "citronsaft", "amount": 2, "unit": "msk", "raw": "2 msk färskpressad citronsaft" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skölj kikärtorna och låt dem rinna av ordentligt.",
+      "Tärna gurka och tomater och finhacka rödlöken.",
+      "Lägg kikärtor, grönsaker och hackad bladpersilja i en skål.",
+      "Ringla över olivolja och citronsaft, krydda med salt och peppar och vänd ihop salladen."
+    ]
+  },
+  {
+    "slug": "gubbrora-pa-knackebrod",
+    "title": "Gubbröra på knäckebröd",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "macka", "husmanskost"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "ansjovisfiléer", "amount": 60, "unit": "g", "raw": "60 g ansjovisfiléer" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "gräddfil", "amount": 2, "unit": "msk", "raw": "2 msk gräddfil" },
+      { "name": "dill", "amount": 2, "unit": "msk", "raw": "2 msk hackad dill" },
+      { "name": "gräslök", "amount": 2, "unit": "msk", "raw": "2 msk hackad gräslök" },
+      { "name": "knäckebröd", "amount": 4, "unit": "st", "raw": "4 skivor knäckebröd" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka äggen i 8 minuter så de blir hårdkokta. Spola i kallt vatten och skala dem.",
+      "Hacka äggen, ansjovisfiléerna och rödlöken fint.",
+      "Blanda allt med gräddfil, dill, gräslök och svartpeppar. Tillsätt gärna 1 tsk av ansjovisspadet för extra smak.",
+      "Lägg upp gubbröran på knäckebröden och servera genast."
+    ]
+  },
+  {
+    "slug": "makrillmacka-med-kokt-agg",
+    "title": "Makrillmacka med kokt ägg",
+    "category": "lunch",
+    "portions": 1,
+    "minutes": 12,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "macka", "fisk"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "grovt bröd", "amount": 2, "unit": "st", "raw": "2 skivor grovt bröd" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "makrill i tomatsås", "amount": 1, "unit": "burk", "raw": "1 burk makrill i tomatsås (125 g)" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "gräslök", "amount": 1, "unit": "msk", "raw": "1 msk hackad gräslök" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka ägget i 7 minuter, spola kallt, skala och skiva det.",
+      "Bred smör på brödskivorna.",
+      "Fördela makrillen och tomatsåsen jämnt över bröden.",
+      "Lägg på äggskivorna och toppa med gräslök och svartpeppar."
+    ]
+  },
+  {
+    "slug": "kesoplattar-med-bar",
+    "title": "Kesoplättar med bär",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "keso", "amount": 250, "unit": "g", "raw": "250 g keso" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "vetemjöl", "amount": 0.5, "unit": "dl", "raw": "0,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk bakpulver" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör till stekning" },
+      { "name": "färska bär", "amount": 2, "unit": "dl", "raw": "2 dl färska bär" }
+    ],
+    "steps": [
+      "Mixa keso, ägg, vetemjöl, bakpulver och salt slätt med stavmixer, eller rör ihop till en grynig smet.",
+      "Låt smeten svälla i 5 minuter.",
+      "Hetta upp smör i en stekpanna eller plättlagg på medelvärme och klicka ut smeten till små plättar.",
+      "Stek i cirka 2 minuter per sida tills plättarna är gyllenbruna och genomgräddade.",
+      "Servera plättarna varma med färska bär."
+    ]
+  },
+  {
+    "slug": "snabb-nudelsoppa-med-agg-och-pak-choi",
+    "title": "Snabb nudelsoppa med ägg och pak choi",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "soppa", "vegetarisk"],
+    "diets": ["vegetarian", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "äggnudlar", "amount": 150, "unit": "g", "raw": "150 g äggnudlar" },
+      { "name": "grönsaksbuljong", "amount": 8, "unit": "dl", "raw": "8 dl grönsaksbuljong" },
+      { "name": "japansk soja", "amount": 2, "unit": "msk", "raw": "2 msk japansk soja" },
+      { "name": "färsk ingefära", "amount": 1, "unit": "msk", "raw": "1 msk riven färsk ingefära" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "pak choi", "amount": 2, "unit": "st", "raw": "2 små pak choi" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "salladslök", "amount": 2, "unit": "st", "raw": "2 salladslökar" }
+    ],
+    "steps": [
+      "Koka äggen i 6,5 minuter så gulan blir krämig. Spola i kallt vatten, skala och halvera dem.",
+      "Koka upp grönsaksbuljong med soja, riven ingefära och finhackad vitlök i en kastrull.",
+      "Lägg i nudlarna och låt sjuda i 3 minuter.",
+      "Halvera pak choi på längden och lägg ner i soppan sista minuten så bladen mjuknar men stjälkarna behåller spänst.",
+      "Häll upp soppan i skålar och toppa med ägghalvor och skivad salladslök."
+    ]
+  },
+  {
+    "slug": "snabba-nudlar-med-soja-och-sesam",
+    "title": "Snabba nudlar med soja och sesam",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 12,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "vetenudlar", "amount": 200, "unit": "g", "raw": "200 g vetenudlar utan ägg" },
+      { "name": "japansk soja", "amount": 3, "unit": "msk", "raw": "3 msk japansk soja" },
+      { "name": "sesamolja", "amount": 1, "unit": "msk", "raw": "1 msk sesamolja" },
+      { "name": "risvinäger", "amount": 1, "unit": "msk", "raw": "1 msk risvinäger" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 riven vitlöksklyfta" },
+      { "name": "salladslök", "amount": 3, "unit": "st", "raw": "3 salladslökar" },
+      { "name": "sesamfrön", "amount": 1, "unit": "msk", "raw": "1 msk rostade sesamfrön" }
+    ],
+    "steps": [
+      "Koka nudlarna enligt anvisningen på paketet och spara 0,5 dl av kokvattnet.",
+      "Vispa ihop soja, sesamolja, risvinäger och riven vitlök i en skål.",
+      "Strimla salladslöken.",
+      "Vänd ner de avrunna nudlarna i såsen tillsammans med lite av kokvattnet så allt blandar sig jämnt.",
+      "Toppa med salladslök och sesamfrön."
+    ]
+  },
+  {
+    "slug": "snabb-pasta-med-keso-och-skinka",
+    "title": "Snabb pasta med keso och skinka",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "pasta"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 200, "unit": "g", "raw": "200 g valfri pasta" },
+      { "name": "keso", "amount": 250, "unit": "g", "raw": "250 g keso" },
+      { "name": "rökt skinka", "amount": 120, "unit": "g", "raw": "120 g strimlad rökt skinka" },
+      { "name": "gröna ärtor", "amount": 1, "unit": "dl", "raw": "1 dl frysta gröna ärtor" },
+      { "name": "gräslök", "amount": 2, "unit": "msk", "raw": "2 msk hackad gräslök" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan i lättsaltat vatten enligt förpackningen. Lägg ner de frysta ärtorna sista minuten.",
+      "Häll av vattnet men spara 2 msk pastavatten.",
+      "Blanda den varma pastan och ärtorna med keso, strimlad skinka, pastavatten och gräslök direkt i kastrullen.",
+      "Smaka av med salt och rikligt med nymalen svartpeppar."
+    ]
+  },
+  {
+    "slug": "snabb-pasta-med-tonfisk-och-citron",
+    "title": "Snabb pasta med tonfisk och citron",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "pasta", "fisk"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "spaghetti", "amount": 200, "unit": "g", "raw": "200 g spaghetti" },
+      { "name": "tonfisk i olja", "amount": 1, "unit": "burk", "raw": "1 burk tonfisk i olja (ca 150 g)" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 ekologisk citron" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "bladpersilja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad bladpersilja" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka spaghettin al dente i saltat vatten och spara 0,5 dl kokvatten.",
+      "Riv skalet från citronen och pressa ur 2 msk saft. Skiva vitlöken tunt.",
+      "Fräs vitlöken varsamt i olivolja på låg värme i 1 minut utan att den tar färg.",
+      "Lägg i avrunnen tonfisk, citronskal, citronsaft, pasta och pastavatten. Vänd runt i 1 minut.",
+      "Toppa med hackad bladpersilja, salt och svartpeppar."
+    ]
+  },
+  {
+    "slug": "stekt-halloumi-med-tomatsallad",
+    "title": "Stekt halloumi med tomatsallad",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "sallad", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "halloumi", "amount": 200, "unit": "g", "raw": "200 g halloumi" },
+      { "name": "tomater", "amount": 300, "unit": "g", "raw": "300 g mogna tomater" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "färsk basilika", "amount": 0.5, "unit": "dl", "raw": "0,5 dl färska basilikablad" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "rödvinsvinäger", "amount": 1, "unit": "msk", "raw": "1 msk rödvinsvinäger" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skär tomaterna i klyftor och skiva rödlöken tunt.",
+      "Lägg tomater, rödlök och basilika på ett fat och ringla över hälften av olivoljan och rödvinsvinägern.",
+      "Skiva halloumin i 1 cm tjocka skivor och stek i resten av olivoljan på medelhög värme i 2 minuter per sida tills den fått fin yta.",
+      "Lägg den varma halloumin på tomatsalladen och dra över svartpeppar."
+    ]
+  },
+  {
+    "slug": "capresesallad-med-brod",
+    "title": "Capresesallad med bröd",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "sallad", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "mogna tomater", "amount": 3, "unit": "st", "raw": "3 mogna tomater" },
+      { "name": "mozzarella", "amount": 250, "unit": "g", "raw": "250 g mozzarella" },
+      { "name": "färsk basilika", "amount": 1, "unit": "dl", "raw": "1 dl färska basilikablad" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "balsamvinäger", "amount": 1, "unit": "msk", "raw": "1 msk balsamvinäger" },
+      { "name": "lantbröd", "amount": 4, "unit": "st", "raw": "4 skivor lantbröd" },
+      { "name": "flingsalt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk flingsalt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skiva tomaterna och mozzarellan i jämna skivor.",
+      "Varva tomat och mozzarella omlott på ett stort fat.",
+      "Strö över basilikablad, ringla över olivolja och balsamvinäger samt krydda med flingsalt och svartpeppar.",
+      "Servera direkt tillsammans med färskt eller lätt rostat lantbröd."
+    ]
+  },
+  {
+    "slug": "chevre-chaud-sallad",
+    "title": "Chèvre chaud-sallad",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "indulgent",
+    "tags": ["snabb", "lunch", "sallad", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "chèvre", "amount": 150, "unit": "g", "raw": "150 g chèvre" },
+      { "name": "baguette", "amount": 4, "unit": "st", "raw": "4 skivor baguette" },
+      { "name": "flytande honung", "amount": 1.5, "unit": "msk", "raw": "1,5 msk flytande honung" },
+      { "name": "valnötter", "amount": 0.5, "unit": "dl", "raw": "0,5 dl valnötter" },
+      { "name": "blandad sallad", "amount": 100, "unit": "g", "raw": "100 g blandad sallad" },
+      { "name": "päron", "amount": 1, "unit": "st", "raw": "1 päron" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "vitvinsvinäger", "amount": 1, "unit": "msk", "raw": "1 msk vitvinsvinäger" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader grilläge.",
+      "Lägg baguetteskivorna på en plåt, lägg en skiva chèvre på varje bröd och ringla över honung.",
+      "Gratinera högt upp i ugnen i 5–6 minuter tills osten mjuknat och fått gyllene kanter.",
+      "Skiva päronet och blanda med sallad, grovhackade valnötter, olivolja och vitvinsvinäger.",
+      "Lägg de varma ostbröden ovanpå salladen och servera genast."
+    ]
+  },
+  {
+    "slug": "potatissallad-med-kapris-och-varmrokt-makrill",
+    "title": "Potatissallad med kapris och varmrökt makrill",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["lunch", "sallad", "fisk"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "fast potatis", "amount": 400, "unit": "g", "raw": "400 g fast potatis" },
+      { "name": "varmrökt makrill", "amount": 200, "unit": "g", "raw": "200 g varmrökt makrillfilé" },
+      { "name": "kapris", "amount": 2, "unit": "msk", "raw": "2 msk kapris" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "citronsaft", "amount": 1.5, "unit": "msk", "raw": "1,5 msk citronsaft" },
+      { "name": "dijonsenap", "amount": 1, "unit": "tsk", "raw": "1 tsk dijonsenap" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka potatisen mjuk i saltat vatten i cirka 15 minuter. Låt ånga av och skär i grova bitar.",
+      "Vispa ihop olivolja, citronsaft, dijonsenap, salt och svartpeppar.",
+      "Vänd ner ljummen potatis, tunt skivad rödlök, kapris och dill i dressingen.",
+      "Bryt den varmrökta makrillen i stora bitar och lägg ovanpå potatissalladen."
+    ]
+  },
+  {
+    "slug": "kalsallad-med-apple-och-kyckling",
+    "title": "Kålsallad med äpple och kyckling",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["lunch", "sallad", "kyckling"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 250, "unit": "g", "raw": "250 g kycklingfilé" },
+      { "name": "vitkål", "amount": 250, "unit": "g", "raw": "250 g vitkål" },
+      { "name": "äpple", "amount": 1, "unit": "st", "raw": "1 syrligt äpple" },
+      { "name": "morot", "amount": 1, "unit": "st", "raw": "1 morot" },
+      { "name": "rapsolja", "amount": 3, "unit": "msk", "raw": "3 msk rapsolja" },
+      { "name": "äppelcidervinäger", "amount": 1.5, "unit": "msk", "raw": "1,5 msk äppelcidervinäger" },
+      { "name": "dijonsenap", "amount": 1, "unit": "tsk", "raw": "1 tsk dijonsenap" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Krydda kycklingfilén med hälften av saltet och svartpeppar. Stek i 1 msk rapsolja på medelvärme i cirka 10–12 minuter tills den är genomstekt. Låt vila och skiva upp.",
+      "Strimla vitkålen tunt med osthyvel eller kniv, grovriv moroten och skär äpplet i tunna stavar.",
+      "Vispa ihop resten av rapsoljan med äppelcidervinäger, dijonsenap och resten av saltet.",
+      "Krama vitkålen lätt med dressingen i en stor skål så den mjuknar något och vänd ner morot och äpple.",
+      "Lägg upp salladen och toppa med den skivade kycklingen."
+    ]
+  },
+  {
+    "slug": "bulgursallad-med-tonfisk-och-oliver",
+    "title": "Bulgursallad med tonfisk och oliver",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["lunch", "sallad", "fisk"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "bulgur", "amount": 1.5, "unit": "dl", "raw": "1,5 dl bulgur" },
+      { "name": "tonfisk i vatten", "amount": 1, "unit": "burk", "raw": "1 burk tonfisk i vatten (ca 150 g)" },
+      { "name": "svarta oliver", "amount": 0.5, "unit": "dl", "raw": "0,5 dl urkärnade svarta oliver" },
+      { "name": "körsbärstomater", "amount": 150, "unit": "g", "raw": "150 g körsbärstomater" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "citronsaft", "amount": 1.5, "unit": "msk", "raw": "1,5 msk citronsaft" },
+      { "name": "bladpersilja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad bladpersilja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Koka bulgurn enligt förpackningens anvisning och låt svalna något.",
+      "Halvera körsbärstomater och oliver och skiva rödlöken tunt.",
+      "Låt tonfisken rinna av väl.",
+      "Blanda bulgur med olivolja, citronsaft, salt och bladpersilja i en skål.",
+      "Vänd ner tomater, oliver, rödlök och tonfisk och servera."
+    ]
+  },
+  {
+    "slug": "broccolisallad-med-bacon-och-solrosfron",
+    "title": "Broccolisallad med bacon och solrosfrön",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["snabb", "lunch", "sallad"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "broccoli", "amount": 300, "unit": "g", "raw": "300 g färsk broccoli" },
+      { "name": "bacon", "amount": 140, "unit": "g", "raw": "1 paket bacon (140 g)" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 rödlök" },
+      { "name": "solrosfrön", "amount": 0.5, "unit": "dl", "raw": "0,5 dl solrosfrön" },
+      { "name": "majonnäs", "amount": 3, "unit": "msk", "raw": "3 msk majonnäs" },
+      { "name": "äppelcidervinäger", "amount": 1, "unit": "msk", "raw": "1 msk äppelcidervinäger" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skär broccolin i små buketter och skala och tärna stammen fint.",
+      "Klipp baconet i bitar och knaperstek i torr stekpanna på medelhög värme i 5–6 minuter. Låt rinna av på hushållspapper.",
+      "Rosta solrosfröna hastigt i en torr panna tills de får lätt färg.",
+      "Finhacka rödlöken och vispa ihop majonnäs, äppelcidervinäger, salt och peppar i en skål.",
+      "Vänd ner rå broccoli, rödlök, bacon och solrosfrön i dressingen och blanda väl."
+    ]
+  },
+  {
+    "slug": "tortilla-espanola-med-potatis",
+    "title": "Spansk potatisomelett",
+    "category": "lunch",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["lunch", "vegetarisk", "ägg"],
+    "diets": ["vegetarian", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "fast potatis", "amount": 500, "unit": "g", "raw": "500 g fast potatis" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "ägg", "amount": 6, "unit": "st", "raw": "6 ägg" },
+      { "name": "olivolja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl olivolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skala potatisen och skiva den tunt. Skiva den gula löken.",
+      "Hetta upp olivoljan i en stekpanna på medellåg värme och lägg i potatis och lök. Stek mjukt under omrörning i cirka 15 minuter utan att det bränns.",
+      "Vispa ihop ägg, salt och svartpeppar i en stor skål.",
+      "Lyft över den mjuka potatisen och löken med hålslev ner i äggsmeten och låt stå i 3 minuter.",
+      "Häll tillbaka blandningen i stekpannan med 1 msk av oljan och stek på låg värme i 6–7 minuter tills undersidan stelnat.",
+      "Lägg en stor tallrik över pannan, vänd upp omeletten och låt den glida tillbaka ner för att steka 3–4 minuter på andra sidan."
+    ]
+  },
+  {
+    "slug": "snabb-hummusbowl-med-pita-och-gronsaker",
+    "title": "Snabb hummusbowl med pita och grönsaker",
+    "category": "lunch",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["snabb", "lunch", "bowl", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "hummus", "amount": 2, "unit": "dl", "raw": "2 dl färdig hummus" },
+      { "name": "pitabröd", "amount": 2, "unit": "st", "raw": "2 pitabröd" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "körsbärstomater", "amount": 150, "unit": "g", "raw": "150 g körsbärstomater" },
+      { "name": "röd paprika", "amount": 0.5, "unit": "st", "raw": "0,5 röd paprika" },
+      { "name": "svarta oliver", "amount": 0.5, "unit": "dl", "raw": "0,5 dl svarta oliver" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "paprikapulver", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk paprikapulver" }
+    ],
+    "steps": [
+      "Värm pitabröden lätt och skär dem i trekanter.",
+      "Skiva gurkan, halvera körsbärstomaterna och strimla paprikan.",
+      "Bred ut hummus i botten på två vida skålar och ringla över olivolja och paprikapulver.",
+      "Lägg grönsaker och oliver ovanpå hummusen och servera med det varma pitabrödet att doppa med."
+    ]
+  },
+  {
+    "slug": "matlada-kyckling-ris-och-broccoli",
+    "title": "Matlåda med kyckling, ris och broccoli",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["matlåda", "kyckling", "storkok"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 600, "unit": "g", "raw": "600 g kycklingfilé" },
+      { "name": "jasminris", "amount": 3, "unit": "dl", "raw": "3 dl jasminris" },
+      { "name": "broccoli", "amount": 400, "unit": "g", "raw": "400 g färsk broccoli" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "paprikapulver", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk paprikapulver" },
+      { "name": "citron", "amount": 0.5, "unit": "st", "raw": "0,5 citron" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka riset enligt anvisningen på förpackningen.",
+      "Skär kycklingen i jämnstora bitar och blanda med hälften av rapsoljan, paprikapulver, salt och svartpeppar.",
+      "Stek kycklingen i en stor panna på medelhög värme i 8–10 minuter tills den är helt genomstekt.",
+      "Dela broccolin i buketter och förväll i lättsaltat vatten i 3 minuter, eller fräs den snabbt i resten av oljan med finhackad vitlök.",
+      "Pressa citronsaft över kycklingen och fördela ris, kyckling och broccoli i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kottfars-med-vitkal-och-ris",
+    "title": "Köttfärsfräs med vitkål och ris",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["matlåda", "storkok", "köttfärs"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "nötfärs", "amount": 500, "unit": "g", "raw": "500 g nötfärs" },
+      { "name": "vitkål", "amount": 500, "unit": "g", "raw": "500 g vitkål" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl långkornigt ris" },
+      { "name": "japansk soja", "amount": 2, "unit": "msk", "raw": "2 msk japansk soja" },
+      { "name": "tomatpuré", "amount": 2, "unit": "msk", "raw": "2 msk tomatpuré" },
+      { "name": "vatten", "amount": 1, "unit": "dl", "raw": "1 dl vatten" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka riset enligt anvisningen på förpackningen.",
+      "Strimla vitkålen fint och hacka den gula löken.",
+      "Bryn nötfärsen i rapsolja i en stor stekpanna eller gryta på hög värme tills den fått färg.",
+      "Tillsätt lök och vitkål och fräs i 7–8 minuter tills kålen mjuknar.",
+      "Rör ner tomatpuré, soja och vatten och låt småputtra i 5 minuter. Smaka av med salt och peppar och fördela med riset i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-korv-och-rotfruktsplat",
+    "title": "Korv- och rotfruktsplåt i ugn",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["matlåda", "ugn", "storkok"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "falukorv", "amount": 500, "unit": "g", "raw": "500 g falukorv" },
+      { "name": "potatis", "amount": 600, "unit": "g", "raw": "600 g fast potatis" },
+      { "name": "morötter", "amount": 300, "unit": "g", "raw": "300 g morötter" },
+      { "name": "palsternacka", "amount": 200, "unit": "g", "raw": "200 g palsternacka" },
+      { "name": "rödlök", "amount": 1, "unit": "st", "raw": "1 rödlök" },
+      { "name": "rapsolja", "amount": 3, "unit": "msk", "raw": "3 msk rapsolja" },
+      { "name": "torkad timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Skala och skär potatis, morötter och palsternacka i jämnstora klyftor eller bitar. Klyfta rödlöken.",
+      "Lägg rotfrukterna och löken på en bakplåtspappersklädd plåt, vänd runt med rapsolja, timjan, salt och svartpeppar och rosta i 15 minuter.",
+      "Skär falukorven i grova halvmånar, fördela över plåten och rosta i ytterligare 15 minuter tills korven fått fin färg och rotfrukterna är mjuka.",
+      "Låt svalna något och fördela i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kycklinggryta-med-senap-och-bulgur",
+    "title": "Kycklinggryta med senap och bulgur",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["matlåda", "kyckling", "gryta"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 600, "unit": "g", "raw": "600 g kycklingfilé" },
+      { "name": "bulgur", "amount": 3, "unit": "dl", "raw": "3 dl bulgur" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "morötter", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "vatten", "amount": 1, "unit": "dl", "raw": "1 dl vatten" },
+      { "name": "dijonsenap", "amount": 2, "unit": "msk", "raw": "2 msk dijonsenap" },
+      { "name": "kycklingbuljongtärning", "amount": 1, "unit": "st", "raw": "1 kycklingbuljongtärning" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skär kycklingen i bitar, hacka löken och slanta morötterna.",
+      "Bryn kycklingen i smör i en gryta på medelhög värme i 4 minuter. Tillsätt lök och morötter och fräs ytterligare 2 minuter.",
+      "Rör ner matlagningsgrädde, vatten, dijonsenap, buljongtärning och svartpeppar.",
+      "Låt grytan sjuda under lock i 15 minuter tills kycklingen är genomkokt och morötterna mjuka.",
+      "Koka bulgurn enligt förpackningen under tiden och fördela gryta och bulgur i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-lax-med-quinoa-och-grona-bonor",
+    "title": "Lax med quinoa och gröna bönor",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["matlåda", "fisk", "ugn"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "laxfilé", "amount": 500, "unit": "g", "raw": "500 g laxfilé i portionsbitar" },
+      { "name": "quinoa", "amount": 2.5, "unit": "dl", "raw": "2,5 dl quinoa" },
+      { "name": "gröna bönor", "amount": 300, "unit": "g", "raw": "300 g frysta gröna bönor" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader.",
+      "Lägg laxbitarna i en ugnsform, pensla med hälften av olivoljan, pressa över halva citronen och krydda med salt, peppar och dill.",
+      "Baka laxen mitt i ugnen i 15–18 minuter tills den lätt skivar sig.",
+      "Skölj quinoan och koka enligt anvisningen på förpackningen.",
+      "Koka de gröna bönorna i 3 minuter, häll av och vänd runt med resten av olivoljan och lite salt. Fördela allt i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-tonfiskgratang-med-pasta",
+    "title": "Tonfiskgratäng med pasta",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["matlåda", "pasta", "ugn", "fisk"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 300, "unit": "g", "raw": "300 g kort pasta" },
+      { "name": "tonfisk i vatten", "amount": 2, "unit": "burk", "raw": "2 burkar tonfisk i vatten (ca 300 g)" },
+      { "name": "krossade tomater", "amount": 400, "unit": "g", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "matlagningsgrädde", "amount": 2, "unit": "dl", "raw": "2 dl matlagningsgrädde" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven ost" },
+      { "name": "torkad oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Koka pastan 2 minuter kortare än vad som står på förpackningen och häll av vattnet.",
+      "Hacka löken och fräs den mjuk i rapsolja i en kastrull. Tillsätt krossade tomater, matlagningsgrädde, oregano, salt och peppar och låt koka upp.",
+      "Vänd ner avrunnen tonfisk och pasta i såsen och häll över i en ugnsform.",
+      "Strö över riven ost och gratinera i 15–20 minuter tills ytan är gyllenbrun."
+    ]
+  },
+  {
+    "slug": "matlada-pasta-med-kyckling-och-soltorkade-tomater",
+    "title": "Pasta med kyckling och soltorkade tomater",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["matlåda", "pasta", "kyckling"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 350, "unit": "g", "raw": "350 g penne eller fusilli" },
+      { "name": "kycklingfilé", "amount": 500, "unit": "g", "raw": "500 g kycklingfilé" },
+      { "name": "soltorkade tomater i olja", "amount": 100, "unit": "g", "raw": "100 g soltorkade tomater i olja" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "färsk spenat", "amount": 100, "unit": "g", "raw": "100 g färsk spenat" },
+      { "name": "kycklingbuljongtärning", "amount": 1, "unit": "st", "raw": "1 kycklingbuljongtärning" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan enligt anvisningen på förpackningen.",
+      "Strimla kycklingen och de soltorkade tomaterna och finhacka vitlöken.",
+      "Stek kycklingen i 1 msk av oljan från de soltorkade tomaterna i 6 minuter tills den fått färg.",
+      "Tillsätt vitlök och soltorkade tomater och fräs 1 minut. Häll på matlagningsgrädde och smula ner buljongtärningen.",
+      "Låt såsen sjuda i 5 minuter, vänd ner spenaten och den kokta pastan och smaka av med svartpeppar."
+    ]
+  },
+  {
+    "slug": "matlada-kottfars-och-bongryta",
+    "title": "Köttfärs- och böngryta med ris",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["matlåda", "gryta", "storkok"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "nötfärs", "amount": 400, "unit": "g", "raw": "400 g nötfärs" },
+      { "name": "kokta svarta bönor", "amount": 1, "unit": "paket", "raw": "1 paket kokta svarta bönor (ca 230 g)" },
+      { "name": "krossade tomater", "amount": 400, "unit": "g", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "spiskummin", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk malen spiskummin" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl ris" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Koka riset enligt förpackningen.",
+      "Hacka lök och vitlök och fräs mjukt i rapsolja i en gryta.",
+      "Lägg i nötfärsen och bryn tills den är genomstekt. Rör ner spiskummin och paprikapulver.",
+      "Häll på krossade tomater och 1 dl vatten och låt sjuda under lock i 15 minuter.",
+      "Skölj bönorna, rör ner dem i grytan och låt bli genomvarma i 3 minuter. Smaka av med salt och packa med riset i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kycklingfarsbiffar-med-bulgur",
+    "title": "Kycklingfärsbiffar med bulgur",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["matlåda", "kyckling", "storkok"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfärs", "amount": 500, "unit": "g", "raw": "500 g kycklingfärs" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "ströbröd", "amount": 0.5, "unit": "dl", "raw": "0,5 dl ströbröd" },
+      { "name": "vatten", "amount": 0.5, "unit": "dl", "raw": "0,5 dl vatten" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 riven vitlöksklyfta" },
+      { "name": "torkad oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "bulgur", "amount": 3, "unit": "dl", "raw": "3 dl bulgur" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Blanda ströbröd och vatten i en bunke och låt svälla i 3 minuter.",
+      "Rör ner kycklingfärs, ägg, riven vitlök, oregano, salt och peppar till en jämn smet.",
+      "Forma 8 biffar med vattensköljda händer och stek i rapsolja på medelvärme i 4–5 minuter per sida tills de är genomstekta.",
+      "Koka bulgurn enligt förpackningens anvisning under tiden.",
+      "Fördela biffar och bulgur i 4 matlådor, gärna med färska grönsaker vid sidan."
+    ]
+  },
+  {
+    "slug": "matlada-kalkongryta-med-paprika-och-ris",
+    "title": "Kalkongryta med paprika och ris",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["matlåda", "gryta", "storkok"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "kalkonfilé", "amount": 550, "unit": "g", "raw": "550 g kalkonfilé" },
+      { "name": "röd paprika", "amount": 2, "unit": "st", "raw": "2 röda paprikor" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "crème fraiche", "amount": 2, "unit": "dl", "raw": "2 dl crème fraiche" },
+      { "name": "vatten", "amount": 1, "unit": "dl", "raw": "1 dl vatten" },
+      { "name": "tomatpuré", "amount": 2, "unit": "msk", "raw": "2 msk tomatpuré" },
+      { "name": "paprikapulver", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk paprikapulver" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl ris" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Koka riset enligt anvisningen på förpackningen.",
+      "Strimla kalkonfilén och paprikorna och hacka den gula löken.",
+      "Stek kalkonen i rapsolja i en gryta på medelhög värme i 5 minuter. Lägg i lök och paprika och fräs i 3 minuter.",
+      "Rör ner tomatpuré, paprikapulver, crème fraiche, vatten och salt.",
+      "Låt grytan puttra på svag värme i 10–12 minuter tills kalkonen är mör. Fördela gryta och ris i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-flaskfars-med-nudlar-och-vitkal",
+    "title": "Fläskfärs med nudlar och vitkål",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["matlåda", "snabb", "nudlar"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "fläskfärs", "amount": 500, "unit": "g", "raw": "500 g fläskfärs" },
+      { "name": "äggnudlar", "amount": 250, "unit": "g", "raw": "250 g äggnudlar" },
+      { "name": "vitkål", "amount": 350, "unit": "g", "raw": "350 g vitkål" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "färsk ingefära", "amount": 1, "unit": "msk", "raw": "1 msk riven färsk ingefära" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "japansk soja", "amount": 3, "unit": "msk", "raw": "3 msk japansk soja" },
+      { "name": "sesamolja", "amount": 1, "unit": "msk", "raw": "1 msk sesamolja" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Koka nudlarna enligt paketet och skölj hastigt i kallt vatten så de inte klibbar ihop.",
+      "Strimla vitkålen och morötterna tunt och finhacka vitlöken.",
+      "Stek fläskfärsen i rapsolja på hög värme tills den är knaprig och fått färg.",
+      "Lägg i vitkål, morötter, ingefära och vitlök och fräs i 5 minuter.",
+      "Vänd ner nudlar, soja och sesamolja och rör om tills allt är varmt och jämnt blandat."
+    ]
+  },
+  {
+    "slug": "matlada-kassler-och-pastagratang",
+    "title": "Kassler- och pastagratäng",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 40,
+    "health": "indulgent",
+    "tags": ["matlåda", "pasta", "ugn"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 300, "unit": "g", "raw": "300 g kort pasta" },
+      { "name": "kassler", "amount": 400, "unit": "g", "raw": "400 g kassler" },
+      { "name": "purjolök", "amount": 1, "unit": "st", "raw": "1 liten purjolök" },
+      { "name": "matlagningsgrädde", "amount": 3, "unit": "dl", "raw": "3 dl matlagningsgrädde" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "chilisås", "amount": 3, "unit": "msk", "raw": "3 msk tomatbaserad chilisås" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven ost" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Koka pastan 2 minuter kortare än förpackningen anger och häll av.",
+      "Tärna kasslern och skölj och strimla purjolöken.",
+      "Blanda pasta, kassler och purjolök i en smord ugnsform.",
+      "Vispa ihop matlagningsgrädde, mjölk, chilisås och svartpeppar och häll över formen.",
+      "Strö över riven ost och gratinera i 20 minuter tills gratängen bubblar och fått fin färg."
+    ]
+  },
+  {
+    "slug": "matlada-kyckling-med-sotpotatis-och-fetaost",
+    "title": "Kyckling med sötpotatis och fetaost",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 40,
+    "health": "healthy",
+    "tags": ["matlåda", "kyckling", "ugn"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 600, "unit": "g", "raw": "600 g kycklingfilé" },
+      { "name": "sötpotatis", "amount": 700, "unit": "g", "raw": "700 g sötpotatis" },
+      { "name": "rödlök", "amount": 1, "unit": "st", "raw": "1 rödlök" },
+      { "name": "fetaost", "amount": 150, "unit": "g", "raw": "150 g fetaost" },
+      { "name": "färsk spenat", "amount": 100, "unit": "g", "raw": "100 g färsk spenat" },
+      { "name": "olivolja", "amount": 3, "unit": "msk", "raw": "3 msk olivolja" },
+      { "name": "torkad timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Skala och tärna sötpotatisen och klyfta rödlöken. Vänd ihop på en plåt med 2 msk olivolja, timjan och hälften av saltet och rosta i 25 minuter.",
+      "Skär kycklingen i bitar, krydda med resten av saltet och svartpeppar och stek i resten av olivoljan i 8 minuter tills den är genomstekt.",
+      "Vänd ner färsk spenat och smulad fetaost med den varma sötpotatisen och kycklingen och fördela i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-fiskgryta-med-tomat-och-potatis",
+    "title": "Fiskgryta med tomat och potatis",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["matlåda", "fisk", "gryta"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 500, "unit": "g", "raw": "500 g torskfilé" },
+      { "name": "fast potatis", "amount": 500, "unit": "g", "raw": "500 g fast potatis" },
+      { "name": "krossade tomater", "amount": 400, "unit": "g", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "vatten", "amount": 3, "unit": "dl", "raw": "3 dl vatten" },
+      { "name": "fiskbuljongtärning", "amount": 1, "unit": "st", "raw": "1 fiskbuljongtärning" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "torkad timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" }
+    ],
+    "steps": [
+      "Skala och tärna potatis och morötter. Hacka gul lök och vitlök.",
+      "Fräs lök, vitlök, morötter och timjan i olivolja i en gryta i 3 minuter.",
+      "Tillsätt potatis, krossade tomater, vatten och fiskbuljongtärning. Koka upp och låt sjuda under lock i 15 minuter tills potatisen är mjuk.",
+      "Skär torsken i stora tärningar, lägg ner i grytan och låt sjuda försiktigt i 4–5 minuter tills fisken är vit och ogenomskinlig.",
+      "Smaka av med salt och peppar och fördela i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-skink-och-pastasallad-med-curry",
+    "title": "Skink- och pastasallad med curry",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 20,
+    "health": "balanced",
+    "tags": ["matlåda", "pasta", "sallad"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 300, "unit": "g", "raw": "300 g pasta" },
+      { "name": "rökt skinka", "amount": 250, "unit": "g", "raw": "250 g rökt skinka i bit" },
+      { "name": "crème fraiche", "amount": 2, "unit": "dl", "raw": "2 dl crème fraiche" },
+      { "name": "majonnäs", "amount": 2, "unit": "msk", "raw": "2 msk majonnäs" },
+      { "name": "curry", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk curry" },
+      { "name": "majs", "amount": 1.5, "unit": "dl", "raw": "1,5 dl avrunnen majs" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "äpple", "amount": 1, "unit": "st", "raw": "1 äpple" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Koka pastan enligt förpackningen, skölj i kallt vatten och låt rinna av.",
+      "Tärna skinka, gurka och äpple.",
+      "Rör ihop crème fraiche, majonnäs, curry och salt i en stor skål.",
+      "Vänd ner kall pasta, skinka, majs, gurka och äpple och blanda väl. Fördela i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-chorizopasta-med-spenat",
+    "title": "Chorizopasta med spenat",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 25,
+    "health": "indulgent",
+    "tags": ["matlåda", "pasta", "snabb"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 350, "unit": "g", "raw": "350 g pasta" },
+      { "name": "chorizo", "amount": 300, "unit": "g", "raw": "300 g färsk chorizo" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "krossade tomater", "amount": 400, "unit": "g", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "matlagningsgrädde", "amount": 1.5, "unit": "dl", "raw": "1,5 dl matlagningsgrädde" },
+      { "name": "färsk spenat", "amount": 100, "unit": "g", "raw": "100 g färsk spenat" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan enligt anvisningen på paketet.",
+      "Skiva chorizon och hacka lök och vitlök.",
+      "Stek chorizon i en torr panna på medelhög värme i 4 minuter så fettet släpper. Lägg i lök och vitlök och fräs i 2 minuter.",
+      "Häll på krossade tomater och matlagningsgrädde och låt småputtra i 8 minuter.",
+      "Vänd ner färsk spenat och nykokt pasta, dra över svartpeppar och fördela i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kyckling-och-linssoppa",
+    "title": "Kyckling- och linssoppa",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["matlåda", "soppa", "kyckling"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 400, "unit": "g", "raw": "400 g kycklingfilé" },
+      { "name": "torkade röda linser", "amount": 1.5, "unit": "dl", "raw": "1,5 dl torkade röda linser" },
+      { "name": "krossade tomater", "amount": 400, "unit": "g", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "vatten", "amount": 8, "unit": "dl", "raw": "8 dl vatten" },
+      { "name": "kycklingbuljongtärning", "amount": 2, "unit": "st", "raw": "2 kycklingbuljongtärningar" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk malen spiskummin" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Tärna kycklingen, hacka lök och vitlök och skär morötterna i små bitar.",
+      "Fräs lök, vitlök, morötter och spiskummin i rapsolja i en stor gryta i 3 minuter.",
+      "Tillsätt sköljda röda linser, krossade tomater, vatten och buljongtärningar. Koka upp och sjud under lock i 10 minuter.",
+      "Lägg ner kycklingtärningarna och låt soppan sjuda i ytterligare 10 minuter tills kycklingen är genomkokt och linserna mjuka.",
+      "Smaka av med salt och peppar och fördela i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kottbullar-i-tomatsas-med-pasta",
+    "title": "Köttbullar i tomatsås med pasta",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["matlåda", "pasta", "storkok"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "nötfärs", "amount": 500, "unit": "g", "raw": "500 g nötfärs" },
+      { "name": "ströbröd", "amount": 0.5, "unit": "dl", "raw": "0,5 dl ströbröd" },
+      { "name": "vatten", "amount": 0.5, "unit": "dl", "raw": "0,5 dl vatten" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "krossade tomater", "amount": 800, "unit": "g", "raw": "2 burkar krossade tomater (800 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "torkad basilika", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad basilika" },
+      { "name": "spaghetti", "amount": 350, "unit": "g", "raw": "350 g spaghetti" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Låt ströbröd svälla i vatten i 3 minuter. Blanda ner nötfärs, ägg, hälften av saltet och lite svartpeppar och rulla till köttbullar.",
+      "Stek köttbullarna runt om i 1 msk olivolja på medelhög värme i 6–7 minuter.",
+      "Fräs hackad lök och vitlök i resten av olivoljan i en kastrull. Häll på krossade tomater, basilika och resten av saltet och låt sjuda i 10 minuter.",
+      "Lägg köttbullarna i tomatsåsen och låt sjuda ihop i 5 minuter.",
+      "Koka spaghettin enligt paketet och fördela pasta och köttbullar i tomatsås i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-pulled-chicken-med-ris-och-majs",
+    "title": "Pulled chicken med ris och majs",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 50,
+    "health": "healthy",
+    "tags": ["matlåda", "kyckling", "storkok"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kycklinglårfilé", "amount": 700, "unit": "g", "raw": "700 g kycklinglårfilé" },
+      { "name": "krossade tomater", "amount": 400, "unit": "g", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "rökt paprikapulver", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk rökt paprikapulver" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk malen spiskummin" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl ris" },
+      { "name": "majs", "amount": 1, "unit": "burk", "raw": "1 liten burk majs (150 g)" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Hacka lök och vitlök och fräs mjukt i rapsolja i en gryta tillsammans med rökt paprikapulver och spiskummin.",
+      "Lägg i kycklinglårfiléerna, krossade tomater, 1 dl vatten och salt. Koka upp och låt sjuda under lock på låg värme i 35 minuter tills kycklingen är helt mör.",
+      "Dra isär kycklingen direkt i såsen med två gafflar och koka utan lock i 5 minuter om såsen känns lös.",
+      "Koka riset enligt förpackningen och låt majsen rinna av.",
+      "Fördela ris, pulled chicken och majs i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-stekt-ris-med-kyckling-och-artor",
+    "title": "Stekt ris med kyckling och ärtor",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["matlåda", "snabb", "kyckling"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kokt kallt ris", "amount": 6, "unit": "dl", "raw": "6 dl kokt kallt ris" },
+      { "name": "kycklingfilé", "amount": 450, "unit": "g", "raw": "450 g kycklingfilé" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "gröna ärtor", "amount": 2, "unit": "dl", "raw": "2 dl frysta gröna ärtor" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "salladslök", "amount": 3, "unit": "st", "raw": "3 salladslökar" },
+      { "name": "japansk soja", "amount": 3, "unit": "msk", "raw": "3 msk japansk soja" },
+      { "name": "sesamolja", "amount": 1, "unit": "msk", "raw": "1 msk sesamolja" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" }
+    ],
+    "steps": [
+      "Tärna kycklingen och morötterna smått och strimla salladslöken.",
+      "Stek kycklingen i 1 msk rapsolja i en stor wok eller stekpanna på hög värme i 5–6 minuter. Lägg åt sidan.",
+      "Stek morötterna i resten av rapsoljan i 3 minuter, tillsätt det kalla riset och fräs under omrörning i 4 minuter.",
+      "Fös riset åt sidan, knäck i äggen och rör snabbt till en äggröra innan du blandar ihop med riset.",
+      "Vänd ner kyckling, frysta ärtor, salladslök, soja och sesamolja och fräs 2 minuter till."
+    ]
+  },
+  {
+    "slug": "matlada-torsk-med-rostade-rotfrukter",
+    "title": "Torsk med rostade rotfrukter",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 40,
+    "health": "healthy",
+    "tags": ["matlåda", "fisk", "ugn"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "torskrygg", "amount": 500, "unit": "g", "raw": "500 g torskfilé eller torskrygg" },
+      { "name": "potatis", "amount": 500, "unit": "g", "raw": "500 g fast potatis" },
+      { "name": "morötter", "amount": 300, "unit": "g", "raw": "300 g morötter" },
+      { "name": "palsternacka", "amount": 250, "unit": "g", "raw": "250 g palsternacka" },
+      { "name": "olivolja", "amount": 3, "unit": "msk", "raw": "3 msk olivolja" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Skala och skär potatis, morötter och palsternacka i stavar. Blanda på en plåt med 2 msk olivolja och hälften av saltet och rosta i 20 minuter.",
+      "Lägg torskbitarna på plåten bland rotfrukterna, ringla över resten av olivoljan, pressad citron, dill, resten av saltet och svartpeppar.",
+      "Baka i ytterligare 12–14 minuter tills fisken faller isär lätt och rotfrukterna är mjuka.",
+      "Fördela i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-notfars-med-tacokrydda-och-quinoa",
+    "title": "Tacokryddad nötfärs med quinoa",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["matlåda", "köttfärs", "storkok"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "nötfärs", "amount": 500, "unit": "g", "raw": "500 g nötfärs" },
+      { "name": "quinoa", "amount": 2.5, "unit": "dl", "raw": "2,5 dl quinoa" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "majs", "amount": 1, "unit": "burk", "raw": "1 liten burk majs (150 g)" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 röd paprika" },
+      { "name": "spiskummin", "amount": 2, "unit": "tsk", "raw": "2 tsk malen spiskummin" },
+      { "name": "paprikapulver", "amount": 2, "unit": "tsk", "raw": "2 tsk paprikapulver" },
+      { "name": "torkad oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Skölj quinoan och koka enligt förpackningens anvisning.",
+      "Hacka lök och tärna paprikan.",
+      "Bryn nötfärsen i rapsolja på hög värme tills den fått fin färg. Tillsätt lök och paprika och fräs i 3 minuter.",
+      "Rör ner spiskummin, paprikapulver, oregano, salt och 1 dl vatten och låt sjuda i 5 minuter.",
+      "Vänd ner avrunnen majs och fördela quinoan och tacofärsen i 4 matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kyckling-i-jordnotssas-med-ris",
+    "title": "Kyckling i jordnötssås med ris",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["matlåda", "kyckling", "gryta"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 550, "unit": "g", "raw": "550 g kycklingfilé" },
+      { "name": "jasminris", "amount": 3, "unit": "dl", "raw": "3 dl jasminris" },
+      { "name": "kokosmjölk", "amount": 400, "unit": "ml", "raw": "1 burk kokosmjölk (400 ml)" },
+      { "name": "jordnötssmör", "amount": 3, "unit": "msk", "raw": "3 msk slätt jordnötssmör" },
+      { "name": "japansk soja", "amount": 2, "unit": "msk", "raw": "2 msk japansk soja" },
+      { "name": "röd currypasta", "amount": 1, "unit": "msk", "raw": "1 msk röd currypasta" },
+      { "name": "broccoli", "amount": 250, "unit": "g", "raw": "250 g broccoli" },
+      { "name": "lime", "amount": 0.5, "unit": "st", "raw": "0,5 lime" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Koka jasminriset enligt förpackningen.",
+      "Skär kycklingen i bitar och dela broccolin i små buketter.",
+      "Fräs röd currypasta i rapsolja i en gryta i 1 minut. Lägg i kycklingen och bryn i 4 minuter.",
+      "Rör ner kokosmjölk, jordnötssmör och soja och låt sjuda i 8 minuter.",
+      "Lägg i broccolin och sjud ytterligare 4 minuter. Smaka av med pressad limesaft och fördela med riset i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-kassler-med-vitkalsgratang",
+    "title": "Kassler med vitkålsgratäng",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 45,
+    "health": "balanced",
+    "tags": ["matlåda", "ugn", "storkok"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "kassler", "amount": 500, "unit": "g", "raw": "500 g kassler" },
+      { "name": "vitkål", "amount": 700, "unit": "g", "raw": "700 g vitkål" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vispgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl vispgrädde" },
+      { "name": "dijonsenap", "amount": 1, "unit": "msk", "raw": "1 msk dijonsenap" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven lagrad ost" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader.",
+      "Strimla vitkålen och hacka löken. Fräs dem mjuka i smör i en stor panna i 8–10 minuter och krydda med salt och peppar.",
+      "Lägg kålfräset i en ugnsform och skiva kasslern tunt och lägg ovanpå.",
+      "Vispa ihop vispgrädde och dijonsenap och häll över formen. Strö på den rivna osten.",
+      "Gratinera i mitten av ugnen i 20–25 minuter tills ytan är bubblande och gyllene."
+    ]
+  },
+  {
+    "slug": "matlada-lax-och-broccolipaj",
+    "title": "Lax- och broccolipaj",
+    "category": "lunchbox",
+    "portions": 6,
+    "minutes": 55,
+    "health": "balanced",
+    "tags": ["matlåda", "paj", "fisk", "ugn"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "laxfilé", "amount": 350, "unit": "g", "raw": "350 g laxfilé" },
+      { "name": "broccoli", "amount": 250, "unit": "g", "raw": "250 g broccoli" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "matlagningsgrädde", "amount": 2, "unit": "dl", "raw": "2 dl matlagningsgrädde" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven ost" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Nyp ihop vetemjöl, kallt smör i tärningar, 1 krm salt och vatten till en pajdeg. Tryck ut i en pajform och nagga botten.",
+      "Förgrädda pajskalet i 200 grader i 10 minuter.",
+      "Dela broccolin i små buketter och förväll i kokande vatten i 2 minuter. Tärna laxen.",
+      "Vispa ihop ägg, matlagningsgrädde, mjölk, dill, resten av saltet och svartpeppar.",
+      "Fördela lax, broccoli och riven ost i pajskalet och häll över äggstanningen.",
+      "Grädda i 200 grader i 30–35 minuter tills pajen stannat och fått fin färg. Låt svalna innan du skär i matlådebitar."
+    ]
+  },
+  {
+    "slug": "matlada-bacon-och-broccolipasta",
+    "title": "Bacon- och broccolipasta",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 25,
+    "health": "indulgent",
+    "tags": ["matlåda", "pasta", "snabb"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 350, "unit": "g", "raw": "350 g pasta" },
+      { "name": "bacon", "amount": 280, "unit": "g", "raw": "2 paket bacon (280 g)" },
+      { "name": "broccoli", "amount": 300, "unit": "g", "raw": "300 g broccoli" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "riven parmesan", "amount": 1, "unit": "dl", "raw": "1 dl riven parmesan" },
+      { "name": "svartpeppar", "amount": 2, "unit": "krm", "raw": "2 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan i saltat vatten. Lägg ner broccolibuketter i pastavattnet de sista 3 minuterna.",
+      "Klipp baconet i bitar och stek knaprigt i en stor panna. Lägg ner finhackad vitlök sista minuten.",
+      "Häll av pasta och broccoli men spara 1 dl av kokvattnet.",
+      "Häll matlagningsgrädde och pastavatten i pannan med baconet och koka upp.",
+      "Vänd ner pasta, broccoli, riven parmesan och svartpeppar och rör om till en krämig sås."
+    ]
+  },
+  {
+    "slug": "matlada-kycklingcurry-med-apple-och-ris",
+    "title": "Kycklingcurry med äpple och ris",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["matlåda", "kyckling", "gryta"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 550, "unit": "g", "raw": "550 g kycklingfilé" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl ris" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "äpple", "amount": 1, "unit": "st", "raw": "1 fast äpple" },
+      { "name": "curry", "amount": 2, "unit": "tsk", "raw": "2 tsk curry" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "vatten", "amount": 1, "unit": "dl", "raw": "1 dl vatten" },
+      { "name": "kycklingbuljongtärning", "amount": 1, "unit": "st", "raw": "1 kycklingbuljongtärning" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Koka riset enligt förpackningen.",
+      "Skär kycklingen i bitar, hacka löken och tärna äpplet.",
+      "Fräs lök och curry i rapsolja i en gryta i 2 minuter så kryddan blommar ut.",
+      "Lägg i kycklingen och bryn i 4 minuter. Tillsätt äpple, matlagningsgrädde, vatten och buljongtärning.",
+      "Låt grytan sjuda i 10–12 minuter tills kycklingen är genomkokt. Smaka av med salt och fördela med riset i matlådor."
+    ]
+  },
+  {
+    "slug": "matlada-frikadeller-i-dillsas-med-potatis",
+    "title": "Frikadeller i dillsås med potatis",
+    "category": "lunchbox",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["matlåda", "husmanskost", "storkok"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "blandfärs", "amount": 500, "unit": "g", "raw": "500 g blandfärs" },
+      { "name": "ströbröd", "amount": 0.5, "unit": "dl", "raw": "0,5 dl ströbröd" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "potatis", "amount": 700, "unit": "g", "raw": "700 g potatis" },
+      { "name": "vatten", "amount": 5, "unit": "dl", "raw": "5 dl vatten" },
+      { "name": "köttbuljongtärning", "amount": 1, "unit": "st", "raw": "1 köttbuljongtärning" },
+      { "name": "vetemjöl", "amount": 2, "unit": "msk", "raw": "2 msk vetemjöl" },
+      { "name": "dill", "amount": 1, "unit": "dl", "raw": "1 dl hackad dill" },
+      { "name": "ättiksprit", "amount": 1, "unit": "tsk", "raw": "1 tsk ättiksprit 12 %" },
+      { "name": "strösocker", "amount": 1, "unit": "tsk", "raw": "1 tsk strösocker" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Skala och koka potatisen mjuk i lättsaltat vatten i cirka 20 minuter.",
+      "Låt ströbröd svälla i 0,5 dl av mjölken i 3 minuter. Blanda i färs, ägg, salt och lite svartpeppar.",
+      "Koka upp vatten och buljongtärning i en vid kastrull. Forma smeten till frikadeller och lägg ner i den sjudande buljongen. Sjud i 8 minuter och lyft upp frikadellerna med hålslev.",
+      "Vispa ut vetemjölet i resten av mjölken och vispa ner i buljongen. Koka i 4 minuter till en slät sås.",
+      "Smaka av såsen med ättiksprit, strösocker, dill och eventuellt mer salt. Lägg tillbaka frikadellerna och fördela med potatisen i 4 matlådor."
+    ]
+  }
+]

@@ -258,4 +258,19 @@ describe('validering av ingredients_parsed', () => {
     expect(updated.ingredients_parsed).toBeNull();
     expect(imported.ingredients_parsed).toBeNull();
   });
+
+  it('importRecipe skickar bara text när fritext anges', async () => {
+    invoke.mockResolvedValue({
+      data: {
+        recipe: {
+          title: 'Soppa', category: 'dinner', portions: 2, minutes: 15,
+          ingredients: ['1 l buljong'], steps: ['Koka upp.'],
+        },
+      },
+      error: null,
+    });
+    const result = await importRecipe({ text: '1 l buljong. Koka upp.' });
+    expect(invoke).toHaveBeenLastCalledWith('recipe-import', { body: { text: '1 l buljong. Koka upp.' } });
+    expect(result.title).toBe('Soppa');
+  });
 });

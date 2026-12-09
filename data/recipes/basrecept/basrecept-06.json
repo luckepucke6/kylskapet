@@ -1,0 +1,1638 @@
+[
+  {
+    "slug": "jordgubbssmoothie-med-banan",
+    "title": "Jordgubbssmoothie med banan",
+    "category": "breakfast",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["frukost", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "frysta jordgubbar", "amount": 2, "unit": "dl", "raw": "2 dl frysta jordgubbar" },
+      { "name": "banan", "amount": 1, "unit": "st", "raw": "1 mogen banan" },
+      { "name": "naturell yoghurt", "amount": 2, "unit": "dl", "raw": "2 dl naturell yoghurt" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "vaniljpulver", "amount": 1, "unit": "krm", "raw": "1 krm vaniljpulver" }
+    ],
+    "steps": [
+      "Skala bananen och bryt den i bitar.",
+      "Lägg jordgubbar, banan, yoghurt, mjölk och vaniljpulver i en mixer.",
+      "Mixa i cirka 1 minut tills smoothien är helt slät och krämig.",
+      "Häll upp i två glas och servera direkt."
+    ]
+  },
+  {
+    "slug": "stekt-agg-med-avokado-pa-surdegsbrod",
+    "title": "Stekt ägg med avokado på surdegsbröd",
+    "category": "breakfast",
+    "portions": 2,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["frukost", "snabb", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "surdegsbröd", "amount": 2, "unit": "st", "raw": "2 skivor surdegsbröd" },
+      { "name": "avokado", "amount": 1, "unit": "st", "raw": "1 mogen avokado" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör till stekning" },
+      { "name": "citronsaft", "amount": 1, "unit": "tsk", "raw": "1 tsk färskpressad citronsaft" },
+      { "name": "flingsalt", "amount": 2, "unit": "krm", "raw": "2 krm flingsalt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm nymald svartpeppar" }
+    ],
+    "steps": [
+      "Rosta surdegsbrödet tills det får en gyllene och krispig yta.",
+      "Dela avokadon, ta bort kärnan och mosa fruktköttet grovt med citronsaft och hälften av saltet.",
+      "Smält smöret i en stekpanna på medelvärme och knäck i äggen.",
+      "Stek äggen i 3–4 minuter tills vitan stelnat men gulan fortfarande är mjuk.",
+      "Bred avokadoröran på brödskivorna, lägg på äggen och toppa med resterande salt och peppar."
+    ]
+  },
+  {
+    "slug": "frukostgrot-pa-bovete-och-hallon",
+    "title": "Bovetegröt med hallon",
+    "category": "breakfast",
+    "portions": 2,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["frukost", "vegetarisk", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "boveteflingor", "amount": 2, "unit": "dl", "raw": "2 dl boveteflingor" },
+      { "name": "vatten", "amount": 4, "unit": "dl", "raw": "4 dl vatten" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "frysta hallon", "amount": 1.5, "unit": "dl", "raw": "1,5 dl frysta hallon" },
+      { "name": "kardemumma", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk malen kardemumma" },
+      { "name": "lönnsirap", "amount": 1, "unit": "msk", "raw": "1 msk lönnsirap" }
+    ],
+    "steps": [
+      "Blanda boveteflingor, vatten, salt och kardemumma i en kastrull.",
+      "Koka upp på medelvärme och låt gröten sjuda i 5–7 minuter under omrörning tills den tjocknat.",
+      "Värm hallonen försiktigt i en liten kastrull eller mikrovågsugn i 1 minut så de tinar och blir saftiga.",
+      "Skeda upp gröten i två skålar och toppa med de varma hallonen och lönnsirap."
+    ]
+  },
+  {
+    "slug": "frasiga-vafflor-till-helgfrukost",
+    "title": "Frasiga våfflor till helgfrukost",
+    "category": "breakfast",
+    "portions": 4,
+    "minutes": 25,
+    "health": "indulgent",
+    "tags": ["frukost", "helg", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3.5, "unit": "dl", "raw": "3,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl kall mjölk" },
+      { "name": "kolsyrat vatten", "amount": 2, "unit": "dl", "raw": "2 dl kolsyrat vatten" },
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g smör" }
+    ],
+    "steps": [
+      "Smält smöret i en kastrull och låt det svalna något.",
+      "Blanda vetemjöl, bakpulver och salt i en bunke.",
+      "Vispa ner mjölk och kolsyrat vatten lite i taget till en helt klumpfri smet.",
+      "Rör ner det smälta smöret i smeten.",
+      "Hetta upp ett våffeljärn, pensla med lite smör till första laggen och grädda våfflorna i 3–4 minuter styck tills de är gyllenbruna och frasiga.",
+      "Lägg våfflorna på ett galler så de behåller frasigheten fram till servering."
+    ]
+  },
+  {
+    "slug": "choklad-overnight-oats-med-banan",
+    "title": "Choklad-overnight oats med banan",
+    "category": "breakfast",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["frukost", "förbereda", "vegetarisk", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "havregryn", "amount": 2, "unit": "dl", "raw": "2 dl havregryn" },
+      { "name": "chiafrön", "amount": 2, "unit": "msk", "raw": "2 msk chiafrön" },
+      { "name": "kakao", "amount": 2, "unit": "msk", "raw": "2 msk kakao" },
+      { "name": "havredryck", "amount": 3.5, "unit": "dl", "raw": "3,5 dl havredryck" },
+      { "name": "lönnsirap", "amount": 1, "unit": "msk", "raw": "1 msk lönnsirap" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "banan", "amount": 1, "unit": "st", "raw": "1 banan till topping" }
+    ],
+    "steps": [
+      "Rör ihop havregryn, chiafrön, kakao och salt i en skål.",
+      "Häll i havredryck och lönnsirap och vispa väl så kakaon löser sig ordentligt.",
+      "Fördela blandningen i två burkar med lock och ställ i kylen i minst 4 timmar eller över natten.",
+      "Skiva bananen på morgonen och lägg ovanpå gröten före servering."
+    ]
+  },
+  {
+    "slug": "frukostskal-med-keso-och-mango",
+    "title": "Frukostskål med keso och mango",
+    "category": "breakfast",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["frukost", "snabb", "proteinrik", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "keso", "amount": 3, "unit": "dl", "raw": "3 dl keso" },
+      { "name": "fryst mango", "amount": 2, "unit": "dl", "raw": "2 dl tinad tärnad mango" },
+      { "name": "pumpakärnor", "amount": 2, "unit": "msk", "raw": "2 msk pumpakärnor" },
+      { "name": "kokosflingor", "amount": 2, "unit": "msk", "raw": "2 msk kokosflingor" },
+      { "name": "honung", "amount": 1, "unit": "msk", "raw": "1 msk flytande honung" }
+    ],
+    "steps": [
+      "Fördela keson i två skålar.",
+      "Lägg den tinade mangon ovanpå keson.",
+      "Strö över pumpakärnor och kokosflingor.",
+      "Ringla honungen över skålarna och servera genast."
+    ]
+  },
+  {
+    "slug": "hemmagjord-hummus-med-morotsstavar",
+    "title": "Hemmagjord hummus med morotsstavar",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kokta kikärtor", "amount": 1, "unit": "paket", "raw": "1 paket kokta kikärtor (ca 380 g)" },
+      { "name": "tahini", "amount": 2, "unit": "msk", "raw": "2 msk tahini" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "citronsaft", "amount": 2, "unit": "msk", "raw": "2 msk färskpressad citronsaft" },
+      { "name": "spiskummin", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk malen spiskummin" },
+      { "name": "vatten", "amount": 3, "unit": "msk", "raw": "3 msk kallt vatten" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "morot", "amount": 4, "unit": "st", "raw": "4 morötter" }
+    ],
+    "steps": [
+      "Häll av och skölj kikärtorna i kallt vatten.",
+      "Lägg kikärtor, tahini, olivolja, skalad vitlök, citronsaft, spiskummin och salt i en matberedare.",
+      "Mixa slätt och tillsätt vattnet lite i taget tills hummusen får en mjuk konsistens.",
+      "Skala morötterna och skär dem i stavar.",
+      "Lägg upp hummusen i en skål och servera med morotsstavarna."
+    ]
+  },
+  {
+    "slug": "guacamole-med-majschips",
+    "title": "Guacamole med majschips",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["mellanmål", "snabb", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "avokado", "amount": 2, "unit": "st", "raw": "2 mogna avokador" },
+      { "name": "lime", "amount": 0.5, "unit": "st", "raw": "0,5 lime, pressad saft" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 liten vitlöksklyfta" },
+      { "name": "tomat", "amount": 1, "unit": "st", "raw": "1 tomat" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" },
+      { "name": "majschips", "amount": 150, "unit": "g", "raw": "150 g saltade majschips" }
+    ],
+    "steps": [
+      "Dela avokadorna, ta ur kärnorna och gröp ur fruktköttet i en skål.",
+      "Mosa avokadon grovt med en gaffel och pressa genast över limesaften.",
+      "Riv vitlöksklyftan fint och tärna tomaten smått utan kärnhus.",
+      "Vänd ner vitlök, tomat, salt och peppar i avokadoröran.",
+      "Servera direkt i en skål med majschips vid sidan om."
+    ]
+  },
+  {
+    "slug": "keso-och-avokadorora-pa-riskaka",
+    "title": "Keso- och avokadoröra på riskaka",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "riskaka", "amount": 4, "unit": "st", "raw": "4 lättsaltade riskakor" },
+      { "name": "keso", "amount": 1.5, "unit": "dl", "raw": "1,5 dl keso" },
+      { "name": "avokado", "amount": 1, "unit": "st", "raw": "1 mogen avokado" },
+      { "name": "citronsaft", "amount": 1, "unit": "tsk", "raw": "1 tsk citronsaft" },
+      { "name": "flingsalt", "amount": 1, "unit": "krm", "raw": "1 krm flingsalt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm nymald svartpeppar" }
+    ],
+    "steps": [
+      "Dela avokadon, ta bort kärnan och mosa fruktköttet i en skål.",
+      "Rör ner keso, citronsaft, flingsalt och svartpeppar.",
+      "Fördela röran generöst på riskakorna och ät direkt så de håller sig frasiga."
+    ]
+  },
+  {
+    "slug": "banan-och-havrebollar",
+    "title": "Banan- och havrebollar",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["mellanmål", "barnvänlig", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "banan", "amount": 1, "unit": "st", "raw": "1 mogen banan" },
+      { "name": "havregryn", "amount": 2.5, "unit": "dl", "raw": "2,5 dl havregryn" },
+      { "name": "jordnötssmör", "amount": 2, "unit": "msk", "raw": "2 msk jordnötssmör" },
+      { "name": "kanel", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk malen kanel" },
+      { "name": "kokosflingor", "amount": 0.5, "unit": "dl", "raw": "0,5 dl kokosflingor att rulla i" }
+    ],
+    "steps": [
+      "Mosa bananen ordentligt med en gaffel i en bunke.",
+      "Rör ner havregryn, jordnötssmör och kanel till en formbar smet.",
+      "Låt smeten vila i 5 minuter så havregrynen suger åt sig vätskan.",
+      "Rulla smeten till cirka 12 små bollar och rulla dem i kokosflingor.",
+      "Förvara bollarna i kylen så de blir lite fastare."
+    ]
+  },
+  {
+    "slug": "dadelbollar-med-kakao-och-kokos",
+    "title": "Dadelbollar med kakao och kokos",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["mellanmål", "fika", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "färska dadlar", "amount": 12, "unit": "st", "raw": "12 färska urkärnade dadlar" },
+      { "name": "havregryn", "amount": 2, "unit": "dl", "raw": "2 dl havregryn" },
+      { "name": "kakao", "amount": 2, "unit": "msk", "raw": "2 msk kakao" },
+      { "name": "kokosolja", "amount": 1, "unit": "msk", "raw": "1 msk kokosolja" },
+      { "name": "kallt kaffe", "amount": 1, "unit": "msk", "raw": "1 msk starkt kallt kaffe" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" },
+      { "name": "kokosflingor", "amount": 0.5, "unit": "dl", "raw": "0,5 dl kokosflingor" }
+    ],
+    "steps": [
+      "Kärna ur dadlarna och lägg dem i en matberedare med havregryn, kakao, kokosolja, kaffe och salt.",
+      "Mixa i cirka 1 minut tills allt gått ihop till en jämn och kladdig massa.",
+      "Forma cirka 14 bollar med händerna och rulla dem i kokosflingor.",
+      "Ställ bollarna i kylen i minst 15 minuter innan servering."
+    ]
+  },
+  {
+    "slug": "rostade-kikarter-med-paprikakrydda",
+    "title": "Rostade kikärtor med paprikakrydda",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["mellanmål", "snacks", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kokta kikärtor", "amount": 1, "unit": "paket", "raw": "1 paket kokta kikärtor (ca 380 g)" },
+      { "name": "rapsolja", "amount": 1.5, "unit": "msk", "raw": "1,5 msk rapsolja" },
+      { "name": "paprikapulver", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk paprikapulver" },
+      { "name": "vitlökspulver", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk vitlökspulver" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och lägg bakplåtspapper på en plåt.",
+      "Skölj kikärtorna, låt dem rinna av och torka dem noggrant torra med hushållspapper eller en ren kökshandduk.",
+      "Blanda kikärtorna med olja, paprikapulver, vitlökspulver och salt i en skål.",
+      "Sprid ut kikärtorna i ett jämnt lager på plåten och rosta mitt i ugnen i 25–30 minuter.",
+      "Rör om efter halva tiden och låt kikärtorna svalna på plåten så de blir riktigt krispiga."
+    ]
+  },
+  {
+    "slug": "appelklyftor-med-jordnotssmor-och-kanel",
+    "title": "Äppelklyftor med jordnötssmör och kanel",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "barnvänlig", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "äpple", "amount": 2, "unit": "st", "raw": "2 krispiga äpplen" },
+      { "name": "jordnötssmör", "amount": 3, "unit": "msk", "raw": "3 msk jordnötssmör" },
+      { "name": "kanel", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk malen kanel" }
+    ],
+    "steps": [
+      "Skölj äpplena, kärna ur dem och skär dem i klyftor.",
+      "Lägg upp äppelklyftorna på en tallrik och klicka jordnötssmöret i en liten skål bredvid.",
+      "Pudra kanel över äpplena och servera direkt att doppa i jordnötssmöret."
+    ]
+  },
+  {
+    "slug": "knackebrod-med-farskost-och-gurka",
+    "title": "Knäckebröd med färskost och gurka",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "knäckebröd", "amount": 4, "unit": "st", "raw": "4 skivor knäckebröd" },
+      { "name": "färskost", "amount": 4, "unit": "msk", "raw": "4 msk naturell färskost" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "flingsalt", "amount": 1, "unit": "krm", "raw": "1 krm flingsalt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm nymald svartpeppar" }
+    ],
+    "steps": [
+      "Skölj gurkan och skiva den tunt.",
+      "Bred ett jämnt lager färskost på varje knäckebröd.",
+      "Lägg gurkskivorna omlott ovanpå och toppa med lite flingsalt och svartpeppar."
+    ]
+  },
+  {
+    "slug": "knackebrod-med-makrill-i-tomatsas",
+    "title": "Knäckebröd med makrill i tomatsås",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "proteinrik"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "knäckebröd", "amount": 4, "unit": "st", "raw": "4 skivor knäckebröd" },
+      { "name": "makrill i tomatsås", "amount": 1, "unit": "burk", "raw": "1 burk makrillfilé i tomatsås (ca 125 g)" },
+      { "name": "gräslök", "amount": 2, "unit": "msk", "raw": "2 msk finhackad gräslök" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Öppna burken med makrill och dela filéerna lätt med en gaffel.",
+      "Fördela makrillen och tomatsåsen jämnt på knäckebröden.",
+      "Strö över finhackad gräslök och lite svartpeppar, och servera direkt."
+    ]
+  },
+  {
+    "slug": "tunnbrodsrulle-med-farskost-och-kalkon",
+    "title": "Tunnbrödsrulle med färskost och kalkon",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["mellanmål", "snabb", "utflykt"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "mjukt tunnbröd", "amount": 2, "unit": "st", "raw": "2 mjuka tunnbröd" },
+      { "name": "färskost", "amount": 4, "unit": "msk", "raw": "4 msk färskost" },
+      { "name": "rökt kalkon", "amount": 6, "unit": "st", "raw": "6 skivor rökt kalkon" },
+      { "name": "salladsblad", "amount": 4, "unit": "st", "raw": "4 krispiga salladsblad" },
+      { "name": "röd paprika", "amount": 0.5, "unit": "st", "raw": "0,5 röd paprika" }
+    ],
+    "steps": [
+      "Skölj och strimla paprikan tunt.",
+      "Bred färskosten jämnt över tunnbröden ända ut i kanterna.",
+      "Lägg på salladsblad, kalkonskivor och paprikastrimlor.",
+      "Rulla ihop bröden stadigt från långsidan och skär varje rulle på mitten."
+    ]
+  },
+  {
+    "slug": "matmuffins-med-ost-och-skinka",
+    "title": "Matmuffins med ost och skinka",
+    "category": "snack",
+    "portions": 6,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["mellanmål", "barnvänlig", "utflykt"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3.5, "unit": "dl", "raw": "3,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "rapsolja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl rapsolja" },
+      { "name": "rökt skinka", "amount": 120, "unit": "g", "raw": "120 g tärnad rökt skinka" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven lagrad ost" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och ställ 10–12 muffinsformar i en muffinsplåt.",
+      "Blanda vetemjöl, bakpulver och salt i en bunke.",
+      "Vispa ihop ägg, mjölk och rapsolja i en annan skål och rör ner i mjölblandningen.",
+      "Vänd försiktigt ner skinkan och nästan all ost i smeten.",
+      "Fördela smeten i formarna, toppa med resten av osten och grädda mitt i ugnen i 18–20 minuter tills muffinsen är gyllenbruna."
+    ]
+  },
+  {
+    "slug": "matmuffins-med-spenat-och-fetaost",
+    "title": "Matmuffins med spenat och fetaost",
+    "category": "snack",
+    "portions": 6,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["mellanmål", "utflykt", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3.5, "unit": "dl", "raw": "3,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "naturell yoghurt", "amount": 2, "unit": "dl", "raw": "2 dl naturell yoghurt" },
+      { "name": "olivolja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl olivolja" },
+      { "name": "färsk spenat", "amount": 60, "unit": "g", "raw": "60 g färsk spenat" },
+      { "name": "fetaost", "amount": 150, "unit": "g", "raw": "150 g fetaost" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och förbered 10–12 muffinsformar i en muffinsplåt.",
+      "Hacka spenaten grovt och smula fetaosten.",
+      "Blanda vetemjöl, bakpulver och salt i en skål.",
+      "Vispa ihop ägg, yoghurt och olivolja och rör ner i de torra ingredienserna.",
+      "Vänd ner spenat och fetaost, fördela smeten i formarna och grädda mitt i ugnen i 20–22 minuter."
+    ]
+  },
+  {
+    "slug": "bananbrod-med-valnotter",
+    "title": "Bananbröd med valnötter",
+    "category": "snack",
+    "portions": 8,
+    "minutes": 65,
+    "health": "balanced",
+    "tags": ["mellanmål", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "banan", "amount": 3, "unit": "st", "raw": "3 mycket mogna bananer" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "rapsolja", "amount": 0.75, "unit": "dl", "raw": "0,75 dl neutral rapsolja" },
+      { "name": "strösocker", "amount": 0.5, "unit": "dl", "raw": "0,5 dl strösocker" },
+      { "name": "vetemjöl", "amount": 3.5, "unit": "dl", "raw": "3,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "kanel", "amount": 1, "unit": "tsk", "raw": "1 tsk malen kanel" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "valnötter", "amount": 1, "unit": "dl", "raw": "1 dl grovhackade valnötter" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och klä en avlång brödform (cirka 1,5 liter) med bakplåtspapper.",
+      "Mosa bananerna ordentligt i en bunke och vispa ner ägg, olja och socker.",
+      "Blanda vetemjöl, bakpulver, kanel och salt i en separat skål och vänd ner i banansmeten.",
+      "Rör ner nästan alla valnötter, häll smeten i formen och strö resten av nötterna ovanpå.",
+      "Grädda i nedre delen av ugnen i 45–50 minuter tills en provsticka kommer ut torr.",
+      "Låt brödet svalna i formen i 10 minuter innan du lyfter ut det på ett galler."
+    ]
+  },
+  {
+    "slug": "havrekakor-med-russin",
+    "title": "Havrekakor med russin",
+    "category": "snack",
+    "portions": 6,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["mellanmål", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g rumsvarmt smör" },
+      { "name": "farinsocker", "amount": 1, "unit": "dl", "raw": "1 dl farinsocker" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "havregryn", "amount": 3, "unit": "dl", "raw": "3 dl havregryn" },
+      { "name": "vetemjöl", "amount": 1.5, "unit": "dl", "raw": "1,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 1, "unit": "tsk", "raw": "1 tsk bakpulver" },
+      { "name": "kanel", "amount": 1, "unit": "tsk", "raw": "1 tsk malen kanel" },
+      { "name": "russin", "amount": 1, "unit": "dl", "raw": "1 dl russin" }
+    ],
+    "steps": [
+      "Sätt ugnen på 180 grader och lägg bakplåtspapper på en plåt.",
+      "Rör smör och farinsocker krämigt och blanda sedan ner ägget.",
+      "Tillsätt havregryn, vetemjöl, bakpulver, kanel och russin och arbeta ihop till en deg.",
+      "Klicka ut cirka 15 bollar på plåten och platta till dem lätt med fingrarna.",
+      "Grädda mitt i ugnen i 10–12 minuter tills kanterna är gyllenbruna, och låt svalna på plåten."
+    ]
+  },
+  {
+    "slug": "energibars-med-havre-och-jordnotssmor",
+    "title": "Energibars med havre och jordnötssmör",
+    "category": "snack",
+    "portions": 6,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["mellanmål", "träning", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "havregryn", "amount": 3, "unit": "dl", "raw": "3 dl havregryn" },
+      { "name": "jordnötssmör", "amount": 1.5, "unit": "dl", "raw": "1,5 dl jordnötssmör" },
+      { "name": "lönnsirap", "amount": 0.75, "unit": "dl", "raw": "0,75 dl lönnsirap" },
+      { "name": "pumpakärnor", "amount": 0.5, "unit": "dl", "raw": "0,5 dl pumpakärnor" },
+      { "name": "solrosfrön", "amount": 0.5, "unit": "dl", "raw": "0,5 dl solrosfrön" },
+      { "name": "salt", "amount": 2, "unit": "krm", "raw": "2 krm salt" }
+    ],
+    "steps": [
+      "Klä en liten form (cirka 20x20 cm) med bakplåtspapper.",
+      "Värm jordnötssmör och lönnsirap försiktigt i en kastrull på låg värme tills det blir mjukt och lätt att röra.",
+      "Ta av från värmen och blanda ner havregryn, pumpakärnor, solrosfrön och salt.",
+      "Tryck ut massan hårt och jämnt i formen.",
+      "Ställ formen i kylen i minst 1 timme och skär sedan i 8–10 bars."
+    ]
+  },
+  {
+    "slug": "yoghurt-och-hallonsmoothie",
+    "title": "Yoghurt- och hallonsmoothie",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "frysta hallon", "amount": 2, "unit": "dl", "raw": "2 dl frysta hallon" },
+      { "name": "naturell yoghurt", "amount": 2.5, "unit": "dl", "raw": "2,5 dl naturell yoghurt" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "honung", "amount": 1, "unit": "msk", "raw": "1 msk flytande honung" }
+    ],
+    "steps": [
+      "Lägg hallon, yoghurt, mjölk och honung i en mixer.",
+      "Mixa i cirka 1 minut tills drycken är helt slät.",
+      "Häll upp i två glas och servera direkt."
+    ]
+  },
+  {
+    "slug": "mangosmoothie-med-kokosmjolk",
+    "title": "Mangosmoothie med kokosmjölk",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "fryst mango", "amount": 2.5, "unit": "dl", "raw": "2,5 dl fryst mango i bitar" },
+      { "name": "kokosmjölk", "amount": 2, "unit": "dl", "raw": "2 dl kokosmjölk" },
+      { "name": "vatten", "amount": 1, "unit": "dl", "raw": "1 dl kallt vatten" },
+      { "name": "lime", "amount": 0.5, "unit": "st", "raw": "0,5 lime, pressad saft" }
+    ],
+    "steps": [
+      "Lägg fryst mango, kokosmjölk, vatten och limesaft i en mixer.",
+      "Mixa på hög hastighet i 1 minut tills smoothien blir len och tjock.",
+      "Justera konsistensen med lite extra vatten vid behov och servera genast."
+    ]
+  },
+  {
+    "slug": "choklad-och-banansmoothie",
+    "title": "Choklad- och banansmoothie",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "balanced",
+    "tags": ["mellanmål", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "banan", "amount": 2, "unit": "st", "raw": "2 mogna bananer" },
+      { "name": "mjölk", "amount": 3.5, "unit": "dl", "raw": "3,5 dl kall mjölk" },
+      { "name": "kakao", "amount": 2, "unit": "msk", "raw": "2 msk kakao" },
+      { "name": "vaniljpulver", "amount": 1, "unit": "krm", "raw": "1 krm vaniljpulver" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" }
+    ],
+    "steps": [
+      "Skala bananerna och bryt dem i bitar.",
+      "Lägg banan, mjölk, kakao, vaniljpulver och salt i en mixer.",
+      "Mixa tills smoothien är slät och skummig, och häll upp i två glas."
+    ]
+  },
+  {
+    "slug": "kvarg-med-vanilj-och-jordgubbar",
+    "title": "Kvarg med vanilj och jordgubbar",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "proteinrik", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "naturell kvarg", "amount": 3, "unit": "dl", "raw": "3 dl naturell kvarg" },
+      { "name": "vaniljpulver", "amount": 2, "unit": "krm", "raw": "2 krm vaniljpulver" },
+      { "name": "honung", "amount": 1, "unit": "msk", "raw": "1 msk flytande honung" },
+      { "name": "färska jordgubbar", "amount": 2, "unit": "dl", "raw": "2 dl färska jordgubbar" }
+    ],
+    "steps": [
+      "Rör ihop kvarg, vaniljpulver och honung i en skål.",
+      "Skölj, snoppa och skiva jordgubbarna.",
+      "Fördela vaniljkvargen i två skålar och toppa med jordgubbarna."
+    ]
+  },
+  {
+    "slug": "keso-med-ananas-och-solrosfron",
+    "title": "Keso med ananas och solrosfrön",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "proteinrik", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "keso", "amount": 3, "unit": "dl", "raw": "3 dl keso" },
+      { "name": "ananas i bitar", "amount": 2, "unit": "dl", "raw": "2 dl avrunnen ananas i bitar" },
+      { "name": "solrosfrön", "amount": 2, "unit": "msk", "raw": "2 msk solrosfrön" },
+      { "name": "kanel", "amount": 1, "unit": "krm", "raw": "1 krm malen kanel" }
+    ],
+    "steps": [
+      "Fördela keson i två skålar.",
+      "Lägg ananasbitarna ovanpå keson.",
+      "Strö över solrosfrön och en nypa kanel, och servera direkt."
+    ]
+  },
+  {
+    "slug": "aggmuffins-med-paprika-och-ost",
+    "title": "Äggmuffins med paprika och ost",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["mellanmål", "proteinrik", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 6, "unit": "st", "raw": "6 ägg" },
+      { "name": "mjölk", "amount": 0.5, "unit": "dl", "raw": "0,5 dl mjölk" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 liten röd paprika" },
+      { "name": "riven ost", "amount": 1.5, "unit": "dl", "raw": "1,5 dl riven ost" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" },
+      { "name": "rapsolja", "amount": 1, "unit": "tsk", "raw": "1 tsk rapsolja till formen" }
+    ],
+    "steps": [
+      "Sätt ugnen på 180 grader och pensla 8 fördjupningar i en muffinsplåt med olja.",
+      "Tärna paprikan i små bitar och fördela den tillsammans med osten i formarna.",
+      "Vispa ihop ägg, mjölk, salt och peppar i en kanna.",
+      "Häll äggsmeten i formarna upp till tre fjärdedelar.",
+      "Grädda mitt i ugnen i 15–18 minuter tills muffinsen stelnat helt."
+    ]
+  },
+  {
+    "slug": "edamamebonor-med-flingsalt",
+    "title": "Edamamebönor med flingsalt",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "frysta edamamebönor i skida", "amount": 250, "unit": "g", "raw": "250 g frysta edamamebönor i skida" },
+      { "name": "vatten", "amount": 1, "unit": "l", "raw": "1 l vatten" },
+      { "name": "flingsalt", "amount": 1, "unit": "tsk", "raw": "1 tsk flingsalt" },
+      { "name": "sesamolja", "amount": 1, "unit": "tsk", "raw": "1 tsk sesamolja" }
+    ],
+    "steps": [
+      "Koka upp vattnet i en kastrull.",
+      "Lägg ner de frysta edamamebönorna och koka i 4 minuter.",
+      "Häll av vattnet i ett durkslag och låt bönorna ånga av i 1 minut.",
+      "Vänd bönorna i sesamolja, strö över flingsalt och servera ljumma."
+    ]
+  },
+  {
+    "slug": "rostade-pumpakarnor-med-salt",
+    "title": "Rostade pumpakärnor med salt",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "snacks", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "pumpakärnor", "amount": 2, "unit": "dl", "raw": "2 dl skalade pumpakärnor" },
+      { "name": "rapsolja", "amount": 1, "unit": "tsk", "raw": "1 tsk rapsolja" },
+      { "name": "flingsalt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk flingsalt" }
+    ],
+    "steps": [
+      "Hetta upp en torr stekpanna på medelvärme.",
+      "Lägg i pumpakärnorna och rosta under omrörning i 5–7 minuter tills de börjar knäppa lätt och får fin färg.",
+      "Ringla över oljan, strö på flingsaltet och rör om ordentligt.",
+      "Häll upp kärnorna på en tallrik så de svalnar och blir knapriga."
+    ]
+  },
+  {
+    "slug": "fruktsallad-med-mynta-och-lime",
+    "title": "Fruktsallad med mynta och lime",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["mellanmål", "barnvänlig", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "äpple", "amount": 1, "unit": "st", "raw": "1 äpple" },
+      { "name": "päron", "amount": 1, "unit": "st", "raw": "1 päron" },
+      { "name": "banan", "amount": 1, "unit": "st", "raw": "1 banan" },
+      { "name": "apelsin", "amount": 1, "unit": "st", "raw": "1 apelsin" },
+      { "name": "vindruvor", "amount": 2, "unit": "dl", "raw": "2 dl kärnfria vindruvor" },
+      { "name": "lime", "amount": 0.5, "unit": "st", "raw": "0,5 lime, pressad saft" },
+      { "name": "färsk mynta", "amount": 2, "unit": "msk", "raw": "2 msk finstrimlad färsk mynta" }
+    ],
+    "steps": [
+      "Skölj all frukt och skala bananen och apelsinen.",
+      "Tärna äpple, päron och apelsin, skiva bananen och halvera vindruvorna.",
+      "Lägg frukten i en stor skål och pressa över limesaften.",
+      "Vänd ner den finstrimlade myntan försiktigt och servera direkt."
+    ]
+  },
+  {
+    "slug": "ost-och-paronspett",
+    "title": "Ost- och päronspett",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["mellanmål", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "päron", "amount": 2, "unit": "st", "raw": "2 fasta päron" },
+      { "name": "hårdost", "amount": 150, "unit": "g", "raw": "150 g mild hårdost i bit" },
+      { "name": "vindruvor", "amount": 16, "unit": "st", "raw": "16 kärnfria vindruvor" }
+    ],
+    "steps": [
+      "Skölj päronen och vindruvorna.",
+      "Kärna ur päronen och skär dem samt osten i jämnstora kuber.",
+      "Trä upp ost, päron och vindruvor växelvis på 8 små träspett och lägg på ett fat."
+    ]
+  },
+  {
+    "slug": "tzatziki-med-gronsaksstavar",
+    "title": "Tzatziki med grönsaksstavar",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 15,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "grekisk yoghurt", "amount": 3, "unit": "dl", "raw": "3 dl grekisk yoghurt" },
+      { "name": "gurka", "amount": 0.5, "unit": "st", "raw": "0,5 gurka" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "paprika", "amount": 1, "unit": "st", "raw": "1 paprika" }
+    ],
+    "steps": [
+      "Riv gurkan grovt på ett rivjärn, strö över saltet och krama ur så mycket vätska som möjligt med händerna.",
+      "Blanda den urkramade gurkan med yoghurt, finriven vitlök och olivolja i en skål.",
+      "Skala morötterna och skär morötter och paprika i stavar.",
+      "Servera tzatzikin kall tillsammans med grönsaksstavarna."
+    ]
+  },
+  {
+    "slug": "baba-ganoush-med-pitachips",
+    "title": "Baba ganoush med pitachips",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 45,
+    "health": "healthy",
+    "tags": ["mellanmål", "vegansk"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "aubergine", "amount": 2, "unit": "st", "raw": "2 medelstora auberginer" },
+      { "name": "tahini", "amount": 2, "unit": "msk", "raw": "2 msk tahini" },
+      { "name": "citronsaft", "amount": 2, "unit": "msk", "raw": "2 msk färskpressad citronsaft" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 vitlöksklyfta" },
+      { "name": "olivolja", "amount": 3, "unit": "msk", "raw": "3 msk olivolja" },
+      { "name": "salt", "amount": 0.75, "unit": "tsk", "raw": "0,75 tsk salt" },
+      { "name": "pitabröd", "amount": 2, "unit": "st", "raw": "2 pitabröd" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och nagga auberginerna runt om med en gaffel.",
+      "Lägg auberginerna på en plåt med bakplåtspapper och baka i 30–35 minuter tills de är helt mjuka och sjunker ihop.",
+      "Skär pitabröden i trekanter, vänd med 1 msk olivolja och lite salt och rosta dem i ugnen i 6–8 minuter tills de är krispiga.",
+      "Dela auberginerna, gröp ur det mjuka fruktköttet och låt överflödig vätska rinna av i ett durkslag.",
+      "Mixa eller mosa auberginen med tahini, citronsaft, riven vitlök, resterande olivolja och salt, och servera med pitachipsen."
+    ]
+  },
+  {
+    "slug": "morotsmuffins-till-mellanmal",
+    "title": "Morotsmuffins till mellanmål",
+    "category": "snack",
+    "portions": 6,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["mellanmål", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "farinsocker", "amount": 1, "unit": "dl", "raw": "1 dl farinsocker" },
+      { "name": "rapsolja", "amount": 0.75, "unit": "dl", "raw": "0,75 dl rapsolja" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 finrivna morötter" },
+      { "name": "vetemjöl", "amount": 2.5, "unit": "dl", "raw": "2,5 dl vetemjöl" },
+      { "name": "havregryn", "amount": 1, "unit": "dl", "raw": "1 dl havregryn" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "kanel", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk malen kanel" },
+      { "name": "salt", "amount": 2, "unit": "krm", "raw": "2 krm salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 190 grader och ställ 10 muffinsformar på en plåt.",
+      "Vispa ägg och farinsocker luftigt i en bunke och rör sedan ner rapsolja och finrivna morötter.",
+      "Blanda vetemjöl, havregryn, bakpulver, kanel och salt i en skål och vänd ner i smeten.",
+      "Fördela smeten i formarna och grädda mitt i ugnen i 16–18 minuter tills en sticka kommer ut torr.",
+      "Låt muffinsen svalna på galler innan servering."
+    ]
+  },
+  {
+    "slug": "riskaka-med-jordnotssmor-och-banan",
+    "title": "Riskaka med jordnötssmör och banan",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "barnvänlig", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "riskaka", "amount": 4, "unit": "st", "raw": "4 riskakor" },
+      { "name": "jordnötssmör", "amount": 4, "unit": "msk", "raw": "4 msk jordnötssmör" },
+      { "name": "banan", "amount": 1, "unit": "st", "raw": "1 mogen banan" },
+      { "name": "kanel", "amount": 2, "unit": "krm", "raw": "2 krm malen kanel" }
+    ],
+    "steps": [
+      "Skala och skiva bananen tunt.",
+      "Bred ett jämnt lager jordnötssmör på varje riskaka.",
+      "Lägg bananskivorna ovanpå, pudra över kanel och ät direkt."
+    ]
+  },
+  {
+    "slug": "minipizzor-pa-polarkaka",
+    "title": "Minipizzor på polarkaka",
+    "category": "snack",
+    "portions": 4,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["mellanmål", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "polarkaka", "amount": 4, "unit": "st", "raw": "4 polarkakor" },
+      { "name": "krossade tomater", "amount": 1.5, "unit": "dl", "raw": "1,5 dl krossade tomater" },
+      { "name": "riven ost", "amount": 2.5, "unit": "dl", "raw": "2,5 dl riven ost" },
+      { "name": "körsbärstomat", "amount": 8, "unit": "st", "raw": "8 körsbärstomater" },
+      { "name": "torkad oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "salt", "amount": 2, "unit": "krm", "raw": "2 krm salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och lägg polarkakorna på en plåt med bakplåtspapper.",
+      "Blanda krossade tomater med oregano och salt och bred ut på bröden.",
+      "Halvera körsbärstomaterna och lägg dem ovanpå tillsammans med den rivna osten.",
+      "Grädda mitt i ugnen i 8–10 minuter tills osten smält och fått gyllene färg."
+    ]
+  },
+  {
+    "slug": "knackepizza-med-tomat-och-ost",
+    "title": "Knäckepizza med tomat och ost",
+    "category": "snack",
+    "portions": 2,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["mellanmål", "snabb", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "stort runt knäckebröd", "amount": 1, "unit": "st", "raw": "1 stort runt knäckebröd" },
+      { "name": "passerade tomater", "amount": 1, "unit": "dl", "raw": "1 dl passerade tomater" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven lagrad ost" },
+      { "name": "tomat", "amount": 1, "unit": "st", "raw": "1 skivad tomat" },
+      { "name": "torkad oregano", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk torkad oregano" },
+      { "name": "rucola", "amount": 1, "unit": "dl", "raw": "1 dl rucola" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och lägg knäckebrödet på en plåt med bakplåtspapper.",
+      "Bred passerade tomater jämnt över brödet och strö på oregano.",
+      "Lägg på tomatskivor och täck med den rivna osten.",
+      "Grädda i 7–9 minuter tills osten bubblar och fått fin färg.",
+      "Toppa med rucola och bryt eller skär i bitar."
+    ]
+  },
+  {
+    "slug": "not-och-torkad-fruktmix",
+    "title": "Nöt- och torkad fruktmix",
+    "category": "snack",
+    "portions": 6,
+    "minutes": 5,
+    "health": "healthy",
+    "tags": ["mellanmål", "snabb", "utflykt", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "sötmandel", "amount": 1, "unit": "dl", "raw": "1 dl naturell sötmandel" },
+      { "name": "cashewnötter", "amount": 1, "unit": "dl", "raw": "1 dl naturella cashewnötter" },
+      { "name": "pumpakärnor", "amount": 0.5, "unit": "dl", "raw": "0,5 dl pumpakärnor" },
+      { "name": "russin", "amount": 1, "unit": "dl", "raw": "1 dl russin" },
+      { "name": "torkade aprikoser", "amount": 1, "unit": "dl", "raw": "1 dl torkade aprikoser" }
+    ],
+    "steps": [
+      "Skär de torkade aprikoserna i mindre bitar.",
+      "Blanda mandel, cashewnötter, pumpakärnor, russin och aprikosbitar i en skål.",
+      "Häll upp i en burk med lock eller portionspåsar att ta med."
+    ]
+  },
+  {
+    "slug": "kladdkaka-med-vispgradde",
+    "title": "Kladdkaka med vispgrädde",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 30,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g smör" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "strösocker", "amount": 2.5, "unit": "dl", "raw": "2,5 dl strösocker" },
+      { "name": "vetemjöl", "amount": 1.5, "unit": "dl", "raw": "1,5 dl vetemjöl" },
+      { "name": "kakao", "amount": 4, "unit": "msk", "raw": "4 msk kakao" },
+      { "name": "vaniljsocker", "amount": 2, "unit": "tsk", "raw": "2 tsk vaniljsocker" },
+      { "name": "salt", "amount": 2, "unit": "krm", "raw": "2 krm salt" },
+      { "name": "vispgrädde", "amount": 3, "unit": "dl", "raw": "3 dl vispgrädde till servering" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och spänn fast bakplåtspapper i botten på en springform (cirka 22 cm) och smörj kanterna.",
+      "Smält smöret i en kastrull och låt det svalna något.",
+      "Rör ihop ägg och socker i en bunke utan att vispa in för mycket luft.",
+      "Sikta ner vetemjöl, kakao, vaniljsocker och salt, och vänd ner det smälta smöret till en blank smet.",
+      "Häll smeten i formen och grädda mitt i ugnen i 16–18 minuter så kakan fortfarande är kladdig i mitten.",
+      "Låt kakan svalna och servera med lättvispad grädde."
+    ]
+  },
+  {
+    "slug": "appelpaj-med-smuldeg-och-vaniljsas",
+    "title": "Äppelpaj med smuldeg och vaniljsås",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 40,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "äpple", "amount": 5, "unit": "st", "raw": "5 syrliga äpplen" },
+      { "name": "strösocker", "amount": 1.25, "unit": "dl", "raw": "1,25 dl strösocker (uppdelat)" },
+      { "name": "kanel", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk malen kanel" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vetemjöl", "amount": 2, "unit": "dl", "raw": "2 dl vetemjöl" },
+      { "name": "havregryn", "amount": 1.5, "unit": "dl", "raw": "1,5 dl havregryn" },
+      { "name": "vaniljsås", "amount": 4, "unit": "dl", "raw": "4 dl färdig vaniljsås" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och smörj en pajform.",
+      "Skala, kärna ur och klyfta äpplena och lägg dem i formen.",
+      "Strö 0,5 dl socker och kanel över äpplena och blanda runt lätt.",
+      "Nyp ihop kallt tärnat smör, vetemjöl, havregryn och resterande 0,75 dl socker till en smulig deg.",
+      "Fördela smuldegen jämnt över äpplena och grädda mitt i ugnen i 25–30 minuter tills pajen är gyllene och äpplena mjuka.",
+      "Låt pajen svalna något och servera med kall vaniljsås."
+    ]
+  },
+  {
+    "slug": "blabarspaj-med-havresmul",
+    "title": "Blåbärspaj med havresmul",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 35,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "blåbär", "amount": 400, "unit": "g", "raw": "400 g färska eller frysta blåbär" },
+      { "name": "potatismjöl", "amount": 1.5, "unit": "msk", "raw": "1,5 msk potatismjöl" },
+      { "name": "strösocker", "amount": 1.25, "unit": "dl", "raw": "1,25 dl strösocker (uppdelat)" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g smör" },
+      { "name": "havregryn", "amount": 2.5, "unit": "dl", "raw": "2,5 dl havregryn" },
+      { "name": "vetemjöl", "amount": 1, "unit": "dl", "raw": "1 dl vetemjöl" },
+      { "name": "vaniljsocker", "amount": 1, "unit": "tsk", "raw": "1 tsk vaniljsocker" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader.",
+      "Lägg blåbären i en pajform och blanda dem med potatismjöl och 0,5 dl strösocker.",
+      "Nyp ihop smör, havregryn, vetemjöl, vaniljsocker och resterande 0,75 dl socker till ett smul.",
+      "Strö smulet jämnt över blåbären.",
+      "Grädda mitt i ugnen i 22–25 minuter tills ytan är gyllenbrun och bären bubblar längs kanterna."
+    ]
+  },
+  {
+    "slug": "rabarberpaj-med-kardemumma",
+    "title": "Rabarberpaj med kardemumma",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 40,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "sommar", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "rabarber", "amount": 450, "unit": "g", "raw": "450 g färsk rabarber" },
+      { "name": "potatismjöl", "amount": 1.5, "unit": "msk", "raw": "1,5 msk potatismjöl" },
+      { "name": "strösocker", "amount": 1.5, "unit": "dl", "raw": "1,5 dl strösocker (uppdelat)" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vetemjöl", "amount": 2, "unit": "dl", "raw": "2 dl vetemjöl" },
+      { "name": "havregryn", "amount": 1, "unit": "dl", "raw": "1 dl havregryn" },
+      { "name": "kardemumma", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk nystött kardemumma" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och smörj en pajform.",
+      "Skölj och skiva rabarbern i 1 cm tjocka bitar och lägg i formen.",
+      "Blanda rabarbern med potatismjöl och 0,75 dl socker.",
+      "Nyp ihop smör, vetemjöl, havregryn, kardemumma och resterande 0,75 dl socker till en smuldeg.",
+      "Fördela smuldegen över rabarbern och grädda mitt i ugnen i 25–30 minuter tills pajen fått fin färg."
+    ]
+  },
+  {
+    "slug": "hallonpaj-med-vit-choklad",
+    "title": "Hallonpaj med vit choklad",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 35,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "hallon", "amount": 350, "unit": "g", "raw": "350 g färska eller frysta hallon" },
+      { "name": "potatismjöl", "amount": 1.5, "unit": "msk", "raw": "1,5 msk potatismjöl" },
+      { "name": "strösocker", "amount": 1, "unit": "dl", "raw": "1 dl strösocker (uppdelat)" },
+      { "name": "vit choklad", "amount": 100, "unit": "g", "raw": "100 g grovhackad vit choklad" },
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g kallt smör" },
+      { "name": "vetemjöl", "amount": 2, "unit": "dl", "raw": "2 dl vetemjöl" },
+      { "name": "havregryn", "amount": 1, "unit": "dl", "raw": "1 dl havregryn" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader.",
+      "Lägg hallonen i en pajform och vänd dem med potatismjöl och 0,5 dl strösocker.",
+      "Strö den hackade vita chokladen jämnt över hallonen.",
+      "Nyp ihop smör, vetemjöl, havregryn och resterande 0,5 dl socker till ett smul och täck bären.",
+      "Grädda mitt i ugnen i 22–25 minuter tills pajen är gyllenbrun och bubblig."
+    ]
+  },
+  {
+    "slug": "chokladbollar-med-parlsocker",
+    "title": "Chokladbollar med pärlsocker",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g rumsvarmt smör" },
+      { "name": "strösocker", "amount": 1, "unit": "dl", "raw": "1 dl strösocker" },
+      { "name": "vaniljsocker", "amount": 1, "unit": "tsk", "raw": "1 tsk vaniljsocker" },
+      { "name": "kakao", "amount": 3, "unit": "msk", "raw": "3 msk kakao" },
+      { "name": "havregryn", "amount": 3, "unit": "dl", "raw": "3 dl havregryn" },
+      { "name": "kallt kaffe", "amount": 2, "unit": "msk", "raw": "2 msk starkt kallt kaffe" },
+      { "name": "pärlsocker", "amount": 1, "unit": "dl", "raw": "1 dl pärlsocker att rulla i" }
+    ],
+    "steps": [
+      "Vispa eller mosa ihop smör, strösocker och vaniljsocker i en bunke.",
+      "Tillsätt kakao, havregryn och kallt kaffe och arbeta ihop till en smidig smet.",
+      "Forma cirka 18 runda bollar med händerna.",
+      "Rulla bollarna i pärlsocker och ställ dem kallt i minst 20 minuter före servering."
+    ]
+  },
+  {
+    "slug": "chokladmousse-med-hallon",
+    "title": "Chokladmousse med hallon",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fest", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "mörk choklad", "amount": 150, "unit": "g", "raw": "150 g mörk choklad (ca 70 %)" },
+      { "name": "vispgrädde", "amount": 3, "unit": "dl", "raw": "3 dl vispgrädde" },
+      { "name": "äggula", "amount": 2, "unit": "st", "raw": "2 äggulor" },
+      { "name": "florsocker", "amount": 1, "unit": "msk", "raw": "1 msk florsocker" },
+      { "name": "färska hallon", "amount": 1.5, "unit": "dl", "raw": "1,5 dl färska hallon till garnering" }
+    ],
+    "steps": [
+      "Hacka den mörka chokladen och smält den försiktigt över vattenbad, låt sedan svalna till fingervarmt.",
+      "Vispa grädden mjukt och luftigt, inte för hårt.",
+      "Rör ner äggulorna och florsockret i den svalnade chokladen en i taget.",
+      "Vänd försiktigt ner en klick grädde i chokladen och vänd sedan ner resten till en jämn mousse.",
+      "Fördela moussen i fyra glas och ställ i kylen i minst 2 timmar.",
+      "Toppa med färska hallon precis före servering."
+    ]
+  },
+  {
+    "slug": "pannacotta-med-vanilj-och-bar",
+    "title": "Pannacotta med vanilj och bär",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fest", "förbereda"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "gelatinblad", "amount": 2, "unit": "st", "raw": "2 gelatinblad" },
+      { "name": "vispgrädde", "amount": 4, "unit": "dl", "raw": "4 dl vispgrädde" },
+      { "name": "strösocker", "amount": 0.5, "unit": "dl", "raw": "0,5 dl strösocker" },
+      { "name": "vaniljstång", "amount": 1, "unit": "st", "raw": "1 vaniljstång" },
+      { "name": "blandade bär", "amount": 2, "unit": "dl", "raw": "2 dl färska bär till topping" }
+    ],
+    "steps": [
+      "Lägg gelatinbladen i en skål med kallt vatten i minst 5 minuter.",
+      "Snitta vaniljstången och skrapa ur fröna i en kastrull tillsammans med grädde, socker och själva stången.",
+      "Koka upp gräddblandningen försiktigt, ta av från plattan och fiska upp vaniljstången.",
+      "Krama ur vattnet ur gelatinbladen och vispa ner dem i den varma grädden tills de löst sig helt.",
+      "Häll upp i fyra glas och låt stelna i kylskåp i minst 4 timmar.",
+      "Toppa med färska bär vid servering."
+    ]
+  },
+  {
+    "slug": "gino-med-vit-choklad-och-glass",
+    "title": "Gino med vit choklad och glass",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["efterrätt", "snabb", "fest", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "banan", "amount": 2, "unit": "st", "raw": "2 bananer" },
+      { "name": "kiwi", "amount": 3, "unit": "st", "raw": "3 kiwier" },
+      { "name": "färska jordgubbar", "amount": 250, "unit": "g", "raw": "250 g färska jordgubbar" },
+      { "name": "vit choklad", "amount": 100, "unit": "g", "raw": "100 g riven vit choklad" },
+      { "name": "vaniljglass", "amount": 4, "unit": "dl", "raw": "4 dl vaniljglass" }
+    ],
+    "steps": [
+      "Sätt ugnen på 250 grader grillvärme.",
+      "Skala och skiva bananer och kiwi, samt snoppa och dela jordgubbarna.",
+      "Lägg all frukt i en ugnsfast form och strö den rivna vita chokladen jämnt över.",
+      "Gratinera högt upp i ugnen i 4–6 minuter tills chokladen smält och fått lätt gyllene fläckar.",
+      "Servera direkt medan frukten är varm, med en kula vaniljglass till varje portion."
+    ]
+  },
+  {
+    "slug": "ugnsbakade-applen-med-kanel-och-havre",
+    "title": "Ugnsbakade äpplen med kanel och havre",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["efterrätt", "höst", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "äpple", "amount": 4, "unit": "st", "raw": "4 fasta äpplen" },
+      { "name": "smör", "amount": 50, "unit": "g", "raw": "50 g rumsvarmt smör" },
+      { "name": "havregryn", "amount": 1, "unit": "dl", "raw": "1 dl havregryn" },
+      { "name": "farinsocker", "amount": 3, "unit": "msk", "raw": "3 msk farinsocker" },
+      { "name": "kanel", "amount": 1, "unit": "tsk", "raw": "1 tsk malen kanel" },
+      { "name": "vaniljsås", "amount": 3, "unit": "dl", "raw": "3 dl vaniljsås till servering" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader.",
+      "Kärna ur äpplena med en äppelurkärnare så ett hål bildas rakt igenom, och ställ dem i en smord ugnsform.",
+      "Blanda smör, havregryn, farinsocker och kanel i en skål.",
+      "Fyll hålen i äpplena med havreblandningen och tryck ner fyllningen lätt.",
+      "Baka mitt i ugnen i 25–30 minuter tills äpplena är mjuka men håller formen.",
+      "Servera varma med kall vaniljsås."
+    ]
+  },
+  {
+    "slug": "stekta-bananer-med-glass-och-kolasas",
+    "title": "Stekta bananer med glass och kolasås",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 15,
+    "health": "indulgent",
+    "tags": ["efterrätt", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "banan", "amount": 4, "unit": "st", "raw": "4 fasta bananer" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "farinsocker", "amount": 2, "unit": "msk", "raw": "2 msk farinsocker" },
+      { "name": "kanel", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk malen kanel" },
+      { "name": "vaniljglass", "amount": 4, "unit": "dl", "raw": "4 dl vaniljglass" },
+      { "name": "kolasås", "amount": 4, "unit": "msk", "raw": "4 msk kolasås" }
+    ],
+    "steps": [
+      "Skala bananerna och dela dem på längden.",
+      "Smält smöret i en stekpanna på medelvärme och lägg i bananhalvorna med snittytan nedåt.",
+      "Strö över farinsocker och kanel och stek i cirka 2 minuter per sida tills bananerna är gyllene och karamelliserade.",
+      "Lägg upp bananerna på tallrikar, toppa med vaniljglass och ringla över kolasås."
+    ]
+  },
+  {
+    "slug": "jordgubbar-med-vispgradde",
+    "title": "Jordgubbar med vispgrädde",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 10,
+    "health": "balanced",
+    "tags": ["efterrätt", "snabb", "sommar", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "färska jordgubbar", "amount": 500, "unit": "g", "raw": "500 g färska jordgubbar" },
+      { "name": "vispgrädde", "amount": 3, "unit": "dl", "raw": "3 dl vispgrädde" },
+      { "name": "vaniljsocker", "amount": 1, "unit": "tsk", "raw": "1 tsk vaniljsocker" },
+      { "name": "strösocker", "amount": 1, "unit": "msk", "raw": "1 msk strösocker" }
+    ],
+    "steps": [
+      "Skölj och snoppa jordgubbarna och dela de största på mitten.",
+      "Lägg jordgubbarna i en skål och strö över strösockret om bären inte är helt söta.",
+      "Vispa grädden tillsammans med vaniljsockret tills den är mjuk och luftig.",
+      "Servera jordgubbarna med grädden i skålar."
+    ]
+  },
+  {
+    "slug": "marangsviss-med-banan-och-chokladsas",
+    "title": "Marängsviss med banan och chokladsås",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 10,
+    "health": "indulgent",
+    "tags": ["efterrätt", "snabb", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "maränger", "amount": 100, "unit": "g", "raw": "100 g färdiga maränger" },
+      { "name": "banan", "amount": 2, "unit": "st", "raw": "2 bananer" },
+      { "name": "vaniljglass", "amount": 5, "unit": "dl", "raw": "5 dl vaniljglass" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "chokladsås", "amount": 1, "unit": "dl", "raw": "1 dl chokladsås" }
+    ],
+    "steps": [
+      "Vispa grädden lätt och skiva bananerna.",
+      "Krossa marängerna grovt och lägg hälften i botten av en stor skål eller fyra glas.",
+      "Varva vaniljglass, bananskivor, vispad grädde, resterande maränger och chokladsås.",
+      "Servera direkt innan glassen smälter."
+    ]
+  },
+  {
+    "slug": "morotskaka-med-farskostglasyr",
+    "title": "Morotskaka med färskostglasyr",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 55,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "strösocker", "amount": 2.5, "unit": "dl", "raw": "2,5 dl strösocker" },
+      { "name": "rapsolja", "amount": 1.5, "unit": "dl", "raw": "1,5 dl rapsolja" },
+      { "name": "morot", "amount": 3, "unit": "st", "raw": "3 finrivna morötter (ca 3 dl)" },
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "kanel", "amount": 2, "unit": "tsk", "raw": "2 tsk malen kanel" },
+      { "name": "färskost", "amount": 200, "unit": "g", "raw": "200 g naturell färskost" },
+      { "name": "smör", "amount": 50, "unit": "g", "raw": "50 g mjukt smör" },
+      { "name": "florsocker", "amount": 2.5, "unit": "dl", "raw": "2,5 dl florsocker" },
+      { "name": "vaniljsocker", "amount": 1, "unit": "tsk", "raw": "1 tsk vaniljsocker" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och klä en form (cirka 22x22 cm) med bakplåtspapper.",
+      "Vispa ägg och strösocker pösigt och rör ner rapsolja och finrivna morötter.",
+      "Blanda vetemjöl, bakpulver och kanel och vänd ner i smeten.",
+      "Häll smeten i formen och grädda i nedre delen av ugnen i 35–40 minuter tills en provsticka är torr.",
+      "Låt kakan svalna helt.",
+      "Vispa ihop färskost, mjukt smör, florsocker och vaniljsocker till en slät glasyr och bred över den kalla kakan."
+    ]
+  },
+  {
+    "slug": "sockerkaka-med-citron",
+    "title": "Sockerkaka med citron",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 50,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 75, "unit": "g", "raw": "75 g smör" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "strösocker", "amount": 2.5, "unit": "dl", "raw": "2,5 dl strösocker" },
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 ekologisk citron, rivet skal och 2 msk saft" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och smörj och bröa en sockerkaksform (cirka 1,5 liter).",
+      "Smält smöret i en kastrull och häll i mjölken.",
+      "Vispa ägg och socker vitt och mycket pösigt.",
+      "Blanda vetemjöl och bakpulver och vänd försiktigt ner i äggsmeten tillsammans med smörmjölken, citronskal och citronsaft.",
+      "Häll smeten i formen och grädda i nedre delen av ugnen i 35–40 minuter tills kakan släpper kanterna och en sticka är torr.",
+      "Låt kakan vila 5 minuter i formen innan den stjälps upp på ett galler."
+    ]
+  },
+  {
+    "slug": "kardemummakaka-i-langpanna",
+    "title": "Kardemummakaka i långpanna",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 40,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 150, "unit": "g", "raw": "150 g smör" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "strösocker", "amount": 3, "unit": "dl", "raw": "3 dl strösocker" },
+      { "name": "vetemjöl", "amount": 4.5, "unit": "dl", "raw": "4,5 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 2.5, "unit": "tsk", "raw": "2,5 tsk bakpulver" },
+      { "name": "kardemumma", "amount": 2, "unit": "tsk", "raw": "2 tsk nystött kardemumma" },
+      { "name": "pärlsocker", "amount": 0.5, "unit": "dl", "raw": "0,5 dl pärlsocker till topping" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och klä en liten långpanna (cirka 25x35 cm) med bakplåtspapper.",
+      "Smält smöret och blanda ner mjölken.",
+      "Vispa ägg och strösocker pösigt i en bunke.",
+      "Blanda vetemjöl, bakpulver och kardemumma och vänd ner växelvis med smörmjölken.",
+      "Häll smeten i långpannan, strö över pärlsocker och grädda mitt i ugnen i 22–25 minuter.",
+      "Låt kakan svalna och skär den i rutor."
+    ]
+  },
+  {
+    "slug": "karleksmums",
+    "title": "Kärleksmums",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 40,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 150, "unit": "g", "raw": "150 g smör till kakan" },
+      { "name": "mjölk", "amount": 1.5, "unit": "dl", "raw": "1,5 dl mjölk" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "strösocker", "amount": 3, "unit": "dl", "raw": "3 dl strösocker" },
+      { "name": "vetemjöl", "amount": 4, "unit": "dl", "raw": "4 dl vetemjöl" },
+      { "name": "kakao", "amount": 4, "unit": "msk", "raw": "4 msk kakao (uppdelat till kaka och glasyr)" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "florsocker", "amount": 3, "unit": "dl", "raw": "3 dl florsocker till glasyren" },
+      { "name": "smör", "amount": 50, "unit": "g", "raw": "50 g smör till glasyren" },
+      { "name": "starkt kaffe", "amount": 3, "unit": "msk", "raw": "3 msk starkt kaffe" },
+      { "name": "kokosflingor", "amount": 1, "unit": "dl", "raw": "1 dl kokosflingor" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och klä en långpanna (cirka 25x35 cm) med bakplåtspapper.",
+      "Smält 150 g smör och blanda med mjölken.",
+      "Vispa ägg och strösocker pösigt och vänd ner vetemjöl, 3 msk kakao, bakpulver och smörmjölken.",
+      "Häll smeten i formen och grädda mitt i ugnen i 20–22 minuter.",
+      "Smält 50 g smör till glasyren och rör ner kaffe, florsocker och 1 msk kakao till en blank glasyr.",
+      "Bred glasyren över den ljumma kakan, strö direkt över kokosflingor och skär i rutor när glasyren stelnat."
+    ]
+  },
+  {
+    "slug": "chokladmuffins-med-chokladbitar",
+    "title": "Chokladmuffins med chokladbitar",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 30,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g smör" },
+      { "name": "mjölk", "amount": 1.5, "unit": "dl", "raw": "1,5 dl mjölk" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "strösocker", "amount": 2, "unit": "dl", "raw": "2 dl strösocker" },
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "kakao", "amount": 3, "unit": "msk", "raw": "3 msk kakao" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "mörk choklad", "amount": 100, "unit": "g", "raw": "100 g grovhackad mörk choklad" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och ställ 12 muffinsformar i en muffinsplåt.",
+      "Smält smöret och blanda i mjölken.",
+      "Vispa ägg och socker pösigt i en bunke.",
+      "Blanda vetemjöl, kakao och bakpulver och vänd ner i smeten tillsammans med smörmjölken.",
+      "Rör ner nästan all hackad choklad, fördela smeten i formarna och toppa med resten av chokladen.",
+      "Grädda mitt i ugnen i 14–16 minuter och låt svalna på galler."
+    ]
+  },
+  {
+    "slug": "blabarsmuffins-med-smul",
+    "title": "Blåbärsmuffins med smul",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 35,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "strösocker", "amount": 2, "unit": "dl", "raw": "2 dl strösocker (uppdelat)" },
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g smör (uppdelat)" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "vetemjöl", "amount": 3.5, "unit": "dl", "raw": "3,5 dl vetemjöl (uppdelat)" },
+      { "name": "bakpulver", "amount": 2, "unit": "tsk", "raw": "2 tsk bakpulver" },
+      { "name": "blåbär", "amount": 2, "unit": "dl", "raw": "2 dl blåbär" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och ställ 12 muffinsformar i en muffinsplåt.",
+      "Nyp ihop 25 g kallt smör, 0,5 dl vetemjöl och 0,5 dl socker till ett smul och ställ åt sidan.",
+      "Smält resterande 75 g smör och blanda med mjölken.",
+      "Vispa ägg och 1,5 dl socker pösigt, och vänd ner 3 dl vetemjöl, bakpulver och smörmjölken.",
+      "Vänd försiktigt ner blåbären i smeten och fördela i formarna.",
+      "Strö smulet över muffinsen och grädda mitt i ugnen i 16–18 minuter."
+    ]
+  },
+  {
+    "slug": "kolakakor-i-langpanna",
+    "title": "Kolakakor i långpanna",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 25,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g rumsvarmt smör" },
+      { "name": "strösocker", "amount": 1, "unit": "dl", "raw": "1 dl strösocker" },
+      { "name": "ljus sirap", "amount": 2, "unit": "msk", "raw": "2 msk ljus sirap" },
+      { "name": "vetemjöl", "amount": 2.25, "unit": "dl", "raw": "2,25 dl vetemjöl" },
+      { "name": "bakpulver", "amount": 1, "unit": "tsk", "raw": "1 tsk bakpulver" },
+      { "name": "vaniljsocker", "amount": 1, "unit": "tsk", "raw": "1 tsk vaniljsocker" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och lägg bakplåtspapper på en plåt.",
+      "Vispa smör, strösocker och sirap mjukt och krämigt.",
+      "Blanda vetemjöl, bakpulver och vaniljsocker och arbeta snabbt ihop till en smidig deg.",
+      "Dela degen i två delar, rulla till två längder på plåten och platta till dem lätt med fingrarna.",
+      "Grädda mitt i ugnen i 11–13 minuter tills längderna är gyllene i kanterna.",
+      "Skär längderna på snedden i snittar direkt medan de fortfarande är varma."
+    ]
+  },
+  {
+    "slug": "hallongrottor",
+    "title": "Hallongrottor",
+    "category": "dessert",
+    "portions": 8,
+    "minutes": 30,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 200, "unit": "g", "raw": "200 g rumsvarmt smör" },
+      { "name": "strösocker", "amount": 1, "unit": "dl", "raw": "1 dl strösocker" },
+      { "name": "vetemjöl", "amount": 4, "unit": "dl", "raw": "4 dl vetemjöl" },
+      { "name": "potatismjöl", "amount": 0.5, "unit": "dl", "raw": "0,5 dl potatismjöl" },
+      { "name": "bakpulver", "amount": 1, "unit": "tsk", "raw": "1 tsk bakpulver" },
+      { "name": "vaniljsocker", "amount": 2, "unit": "tsk", "raw": "2 tsk vaniljsocker" },
+      { "name": "hallonsylt", "amount": 1, "unit": "dl", "raw": "1 dl fast hallonsylt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och ställ cirka 20 små formar på en plåt.",
+      "Arbeta snabbt ihop smör, socker, vetemjöl, potatismjöl, bakpulver och vaniljsocker till en jämn mördeg.",
+      "Rulla degen till jämna bollar och lägg dem i formarna.",
+      "Gör en fördjupning i mitten av varje boll med tummen och klicka i en halv tesked hallonsylt.",
+      "Grädda mitt i ugnen i 12–14 minuter tills kakorna fått ljus färg och låt svalna på plåten."
+    ]
+  },
+  {
+    "slug": "havreflarn-med-choklad",
+    "title": "Havreflarn med choklad",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 30,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fika", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "smör", "amount": 75, "unit": "g", "raw": "75 g smör" },
+      { "name": "havregryn", "amount": 2.5, "unit": "dl", "raw": "2,5 dl havregryn" },
+      { "name": "strösocker", "amount": 1.25, "unit": "dl", "raw": "1,25 dl strösocker" },
+      { "name": "vetemjöl", "amount": 2, "unit": "msk", "raw": "2 msk vetemjöl" },
+      { "name": "bakpulver", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk bakpulver" },
+      { "name": "ljus sirap", "amount": 1, "unit": "msk", "raw": "1 msk ljus sirap" },
+      { "name": "mjölk", "amount": 2, "unit": "msk", "raw": "2 msk mjölk" },
+      { "name": "mörk choklad", "amount": 100, "unit": "g", "raw": "100 g mörk choklad" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och täck två plåtar med bakplåtspapper.",
+      "Smält smöret i en kastrull och ta av från värmen.",
+      "Rör ner havregryn, strösocker, vetemjöl, bakpulver, sirap och mjölk i det smälta smöret.",
+      "Klicka ut små teskedsstora klickar glest på plåtarna eftersom flarnen flyter ut mycket.",
+      "Grädda mitt i ugnen i 6–8 minuter tills flarnen är gyllenbruna och låt dem svalna helt på plåten.",
+      "Smält chokladen över vattenbad och bred den mellan två flarn eller ringla över kakorna, låt sedan stelna svalt."
+    ]
+  },
+  {
+    "slug": "bananglass-pa-frysta-bananer",
+    "title": "Bananglass på frysta bananer",
+    "category": "dessert",
+    "portions": 2,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["efterrätt", "snabb", "barnvänlig", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "fryst banan", "amount": 3, "unit": "st", "raw": "3 frysta mogna bananer i skivor" },
+      { "name": "vaniljpulver", "amount": 1, "unit": "krm", "raw": "1 krm vaniljpulver" },
+      { "name": "havredryck", "amount": 2, "unit": "msk", "raw": "2 msk havredryck (vid behov)" },
+      { "name": "salt", "amount": 1, "unit": "krm", "raw": "1 krm salt" }
+    ],
+    "steps": [
+      "Ta fram de frysta bananskivorna och låt dem tina i 3–5 minuter.",
+      "Lägg bananskivor, vaniljpulver och salt i en matberedare.",
+      "Mixa i 2–3 minuter, skrapa ner kanterna då och då och tillsätt en skvätt havredryck om det behövs tills glassen blir helt len och krämig.",
+      "Skopa upp i skålar och servera direkt som mjukglass."
+    ]
+  },
+  {
+    "slug": "hallonsorbet-pa-frysta-hallon",
+    "title": "Hallonsorbet på frysta hallon",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 10,
+    "health": "healthy",
+    "tags": ["efterrätt", "snabb", "sommar", "vegansk"],
+    "diets": ["vegetarian", "vegan", "glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "frysta hallon", "amount": 400, "unit": "g", "raw": "400 g frysta hallon" },
+      { "name": "florsocker", "amount": 1, "unit": "dl", "raw": "1 dl florsocker" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk färskpressad citronsaft" },
+      { "name": "vatten", "amount": 3, "unit": "msk", "raw": "3 msk kallt vatten" }
+    ],
+    "steps": [
+      "Lägg de frysta hallonen, florsocker, citronsaft och vatten i en kraftig matberedare.",
+      "Mixa tills allt har gått ihop till en slät och fast sorbet, skrapa ner kanterna under tiden.",
+      "Servera direkt i kylda skålar eller frys i 30 minuter för fastare kulor."
+    ]
+  },
+  {
+    "slug": "ris-a-la-malta-med-saftsas",
+    "title": "Ris à la Malta med saftsås",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 15,
+    "health": "indulgent",
+    "tags": ["efterrätt", "jul", "barnvänlig", "vegetarisk"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "kall risgrynsgröt", "amount": 500, "unit": "g", "raw": "500 g kall risgrynsgröt" },
+      { "name": "vispgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl vispgrädde" },
+      { "name": "vaniljsocker", "amount": 2, "unit": "tsk", "raw": "2 tsk vaniljsocker" },
+      { "name": "strösocker", "amount": 1, "unit": "msk", "raw": "1 msk strösocker" },
+      { "name": "hallonsaft", "amount": 1.5, "unit": "dl", "raw": "1,5 dl koncentrerad hallon- eller jordgubbssaft" },
+      { "name": "vatten", "amount": 2, "unit": "dl", "raw": "2 dl vatten" },
+      { "name": "potatismjöl", "amount": 1, "unit": "msk", "raw": "1 msk potatismjöl" }
+    ],
+    "steps": [
+      "Vispa ihop koncentrerad saft, vatten och potatismjöl i en kastrull.",
+      "Koka upp under omrörning och ta av plattan så fort såsen tjocknar och bubblar till, låt den svalna.",
+      "Vispa grädden luftigt tillsammans med vaniljsocker och strösocker.",
+      "Rör upp den kalla risgrynsgröten så den blir mjuk och vänd försiktigt ner den vispade grädden.",
+      "Servera kall i skålar med den svala saftsåsen."
+    ]
+  },
+  {
+    "slug": "ostkaka-med-sylt-och-gradde",
+    "title": "Ostkaka med sylt och grädde",
+    "category": "dessert",
+    "portions": 6,
+    "minutes": 55,
+    "health": "balanced",
+    "tags": ["efterrätt", "husmanskost", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "keso", "amount": 500, "unit": "g", "raw": "500 g keso" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "strösocker", "amount": 0.5, "unit": "dl", "raw": "0,5 dl strösocker" },
+      { "name": "vetemjöl", "amount": 0.5, "unit": "dl", "raw": "0,5 dl vetemjöl" },
+      { "name": "vispgrädde", "amount": 3, "unit": "dl", "raw": "3 dl vispgrädde (uppdelat)" },
+      { "name": "sötmandel", "amount": 0.75, "unit": "dl", "raw": "0,75 dl hackad sötmandel" },
+      { "name": "bittermandel", "amount": 2, "unit": "st", "raw": "2 finrivna bittermandlar" },
+      { "name": "sylt", "amount": 1.5, "unit": "dl", "raw": "1,5 dl valfri bärsylt till servering" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader och smörj en ugnsfast form.",
+      "Vispa ihop ägg, strösocker, vetemjöl och 1,5 dl av grädden i en bunke.",
+      "Rör ner keso, hackad sötmandel och riven bittermandel.",
+      "Häll smeten i formen och grädda mitt i ugnen i 40–45 minuter tills ostkakan stelnat och fått gyllenbrun yta.",
+      "Vispa resterande 1,5 dl grädde och servera till den ljumma ostkakan med sylt."
+    ]
+  },
+  {
+    "slug": "cheesecake-i-glas-med-hallon",
+    "title": "Cheesecake i glas med hallon",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 15,
+    "health": "indulgent",
+    "tags": ["efterrätt", "snabb", "fest", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "digestivekex", "amount": 8, "unit": "st", "raw": "8 digestivekex" },
+      { "name": "smör", "amount": 30, "unit": "g", "raw": "30 g smält smör" },
+      { "name": "färskost", "amount": 200, "unit": "g", "raw": "200 g naturell färskost" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "florsocker", "amount": 0.75, "unit": "dl", "raw": "0,75 dl florsocker" },
+      { "name": "vaniljsocker", "amount": 1, "unit": "tsk", "raw": "1 tsk vaniljsocker" },
+      { "name": "färska hallon", "amount": 2, "unit": "dl", "raw": "2 dl färska hallon" }
+    ],
+    "steps": [
+      "Krossa digestivekexen till smulor och blanda med det smälta smöret.",
+      "Vispa ihop färskost, grädde, florsocker och vaniljsocker med elvisp till en fast och luftig kräm.",
+      "Fördela hälften av kexsmulorna i botten på fyra glas.",
+      "Skeda eller spritsa i färskostkrämen och toppa med resterande kexsmulor och färska hallon.",
+      "Servera direkt eller kyl i 30 minuter före servering."
+    ]
+  },
+  {
+    "slug": "tiramisu-i-glas",
+    "title": "Tiramisu i glas",
+    "category": "dessert",
+    "portions": 4,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["efterrätt", "fest", "förbereda", "vegetarisk"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "savoiardikex", "amount": 8, "unit": "st", "raw": "8 savoiardikex" },
+      { "name": "starkt kallt kaffe", "amount": 1.5, "unit": "dl", "raw": "1,5 dl starkt kallt kaffe" },
+      { "name": "mascarpone", "amount": 250, "unit": "g", "raw": "250 g mascarpone" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "äggula", "amount": 2, "unit": "st", "raw": "2 äggulor" },
+      { "name": "strösocker", "amount": 0.5, "unit": "dl", "raw": "0,5 dl strösocker" },
+      { "name": "kakao", "amount": 1, "unit": "msk", "raw": "1 msk kakao att pudra över" }
+    ],
+    "steps": [
+      "Vispa äggulor och strösocker ljust och fluffigt i en skål och rör sedan ner mascarponen.",
+      "Vispa grädden mjukt i en annan skål och vänd försiktigt ner den i mascarponekrämen.",
+      "Bryt savoiardikexen i bitar, doppa dem snabbt i det kalla kaffet och lägg ett lager i botten på fyra glas.",
+      "Varva kex och mascarponekräm i glasen och avsluta med kräm överst.",
+      "Låt stå i kylskåp i minst 2 timmar och pudra över kakao genom en finmaskig sil precis före servering."
+    ]
+  }
+]

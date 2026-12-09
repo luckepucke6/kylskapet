@@ -1,5 +1,6 @@
 // Rena funktioner för receptfunktionen (inga nätverksanrop, lätta att testa).
 import { z } from "npm:zod@3";
+import { isAllergyLikeDiet } from "./allergens.ts";
 
 // Rad från items-tabellen (de kolumner vi använder)
 export interface ItemRow {
@@ -137,13 +138,18 @@ export function parseProfile(raw: unknown): Profile {
   return { allergies: list(o.allergies), diets: list(o.diets), dislikes: list(o.dislikes), tools: list(o.tools) };
 }
 
+// Allergiliknande kost (se allergens.ts) får aldrig strykas av en override.
+export { isAllergyLikeDiet };
+
 // Slår ihop databasens profil med en sökningsspecifik override från klienten.
 // Allergier kan bara läggas till (databasens allergier består alltid).
-// diets/dislikes/tools ersätts om fältet är en giltig lista. Ogiltig override ignoreras.
+// Kost ändras med delta: diets_add lägger till, diets_remove tar bort (aldrig allergiliknande kost).
+// Gammal klient med hel lista `diets` tolkas som tidigare, men databasens allergiliknande kost behålls.
+// dislikes/tools ersätts om fältet är en giltig lista. Ogiltig override ignoreras.
 export function mergeProfile(db: Profile, rawOverride: unknown): Profile {
   if (!rawOverride || typeof rawOverride !== "object" || Array.isArray(rawOverride)) return db;
   const o = rawOverride as Record<string, unknown>;
-  // Samma sanering som parseProfile, men null om fältet inte är en lista
+  // Samma sanering som parseProfile (strängar, trim, max 60 tecken, max 30 st), men null om fältet inte är en lista
   const list = (v: unknown): string[] | null => Array.isArray(v)
     ? v.filter((x): x is string => typeof x === "string")
       .map((x) => x.replace(/\s+/g, " ").trim().slice(0, 60)).filter((x) => x.length > 0).slice(0, 30)
@@ -154,9 +160,28 @@ export function mergeProfile(db: Profile, rawOverride: unknown): Profile {
   for (const a of add) {
     if (!seen.has(a.toLowerCase())) { seen.add(a.toLowerCase()); allergies.push(a); }
   }
+
+  const dietsAdd = list(o.diets_add);
+  const dietsRemove = list(o.diets_remove);
+  const legacyDiets = list(o.diets);
+  let diets = db.diets;
+  if (dietsAdd !== null || dietsRemove !== null) {
+    // Delta: ta bort (utom allergiliknande), lägg sedan till nya utan dubbletter
+    const remove = new Set((dietsRemove ?? []).filter((d) => !isAllergyLikeDiet(d)).map((d) => d.toLowerCase()));
+    diets = db.diets.filter((d) => !remove.has(d.toLowerCase()));
+    const have = new Set(diets.map((d) => d.toLowerCase()));
+    for (const d of dietsAdd ?? []) {
+      if (!have.has(d.toLowerCase())) { have.add(d.toLowerCase()); diets.push(d); }
+    }
+  } else if (legacyDiets !== null) {
+    // Gammalt format: hela listan ersätter, men databasens allergiliknande kost skyddas
+    const have = new Set(legacyDiets.map((d) => d.toLowerCase()));
+    const protectedDiets = db.diets.filter((d) => isAllergyLikeDiet(d) && !have.has(d.toLowerCase()));
+    diets = [...protectedDiets, ...legacyDiets];
+  }
   return {
     allergies,
-    diets: list(o.diets) ?? db.diets,
+    diets: diets.slice(0, 30),
     dislikes: list(o.dislikes) ?? db.dislikes,
     tools: list(o.tools) ?? db.tools,
   };

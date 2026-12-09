@@ -6,6 +6,7 @@ import {
   isPrivateIp,
   parseSafeUrl,
   sourceText,
+  validateRecipeText,
   validateImported,
 } from "./logic.ts";
 
@@ -184,4 +185,17 @@ Deno.test("mapCategory matchar hela ord och låter recipeCategory gå först", a
   assertEquals(mapCategory({ recipeCategory: "Paj" }), "dessert");
   assertEquals(mapCategory({ keywords: "paj" }), "dinner");
   assertEquals(mapCategory({ recipeCategory: "Frukost", keywords: "kaka" }), "breakfast");
+});
+
+Deno.test("validateRecipeText trimmar, rensar styrtecken och kontrollerar längd", () => {
+  const ok = validateRecipeText("  2 dl mjölk\u0000\u0007\n\tVisp ihop allt.  ");
+  assertEquals(ok, { ok: true, text: "2 dl mjölk\n\tVisp ihop allt." });
+  assertEquals(validateRecipeText("kort").ok, false);
+  assertEquals(validateRecipeText("x".repeat(19)).ok, false);
+  assertEquals(validateRecipeText("x".repeat(20)).ok, true);
+  assertEquals(validateRecipeText("x".repeat(8000)).ok, true);
+  assertEquals(validateRecipeText("x".repeat(8001)).ok, false);
+  assertEquals(validateRecipeText(42).ok, false);
+  // Bara styrtecken räknas som tomt
+  assertEquals(validateRecipeText("\u0001".repeat(30)).ok, false);
 });

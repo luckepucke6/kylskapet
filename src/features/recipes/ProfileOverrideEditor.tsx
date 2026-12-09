@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../icons';
 import type { HouseholdSettings } from '../settings/types';
-import { isDraftChanged, type ProfileDraft } from './profileOverride';
+import { isAllergyLikeDiet, isDraftChanged, type ProfileDraft } from './profileOverride';
 
 // Lista med chips och fritextfält (samma utseende som i Inställningar)
 function ChipList({ label, values, onChange, locked = [] }: {
@@ -74,6 +74,7 @@ export function ProfileOverrideEditor({ profile, draft, onChange, onReset }: {
   onChange: (draft: ProfileDraft) => void;
   onReset: () => void;
 }) {
+  const lockedDiets = profile.diets.filter(isAllergyLikeDiet);
   return (
     <section aria-label="Din profil för den här sökningen" className="flex flex-col gap-4">
       <h3 className="sk-field-label m-0">Din profil för den här sökningen</h3>
@@ -81,7 +82,13 @@ export function ProfileOverrideEditor({ profile, draft, onChange, onReset }: {
         Ändringar gäller bara den här sökningen och sparas inte i Inställningar.
       </p>
       <ChipList label="Redskap" values={draft.tools} onChange={(tools) => onChange({ ...draft, tools })} />
-      <ChipList label="Kost" values={draft.diets} onChange={(diets) => onChange({ ...draft, diets })} />
+      {/* Allergiliknande kost (t.ex. glutenfri) är låst och kan inte strykas */}
+      <ChipList
+        label="Kost"
+        locked={lockedDiets}
+        values={draft.diets.filter((d) => !lockedDiets.some((l) => l.toLocaleLowerCase('sv') === d.toLocaleLowerCase('sv')))}
+        onChange={(diets) => onChange({ ...draft, diets: [...lockedDiets, ...diets] })}
+      />
       <ChipList label="Ogillar" values={draft.dislikes} onChange={(dislikes) => onChange({ ...draft, dislikes })} />
       <ChipList
         label="Allergier"

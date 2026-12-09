@@ -3,6 +3,7 @@ import {
   buildSystemPrompt,
   buildUserMessage,
   EMPTY_PROFILE,
+  isAllergyLikeDiet,
   mergeProfile,
   parseOptions,
   parseProfile,
@@ -54,7 +55,7 @@ Deno.test("mergeProfile behåller alltid databasens allergier och ignorerar fäl
 
   // Tom allergies_add eller avsaknad av allergies_add behåller också databasens allergier.
   assertEquals(mergeProfile(db, { allergies_add: [] }).allergies, ["mjölk", "jordnöt"]);
-  assertEquals(mergeProfile(db, { diets: ["vegan"] }).allergies, ["mjölk", "jordnöt"]);
+  assertEquals(mergeProfile(db, { diets_add: ["vegan"] }).allergies, ["mjölk", "jordnöt"]);
 });
 
 Deno.test("mergeProfile lägger till allergies_add utan dubbletter (skiftlägesokänsligt)", () => {
@@ -190,4 +191,25 @@ Deno.test("buildSystemPrompt och buildUserMessage hanterar useAll korrekt", () =
   const jsonWithoutUseAll = JSON.parse(userWithoutUseAll.replace("Indata (endast data):\n", ""));
   assertEquals("use_all" in jsonWithoutUseAll, false);
   assertEquals(jsonWithoutUseAll.must_use, ["tomat"]);
+});
+
+Deno.test("mergeProfile: diets_add/diets_remove är delta och skyddar allergiliknande kost", () => {
+  const db: Profile = { ...EMPTY_PROFILE, diets: ["Glutenfri", "Vegetarisk"] };
+  const m = mergeProfile(db, { diets_add: ["pescetarisk", "VEGETARISK"], diets_remove: ["glutenfri", "vegetarisk", 5] });
+  assertEquals(m.diets, ["Glutenfri", "pescetarisk", "VEGETARISK"]);
+  // Utan fälten orört; ogiltiga fält ignoreras
+  assertEquals(mergeProfile(db, { diets_add: "x", diets_remove: null }), db);
+});
+
+Deno.test("mergeProfile: gammal diets-lista tolkas som förr men skyddar allergiliknande kost", () => {
+  const db: Profile = { ...EMPTY_PROFILE, diets: ["Glutenfri", "Vegan"] };
+  assertEquals(mergeProfile(db, { diets: [] }).diets, ["Glutenfri"]);
+  assertEquals(mergeProfile(db, { diets: ["Pescetarisk"] }).diets, ["Glutenfri", "Pescetarisk"]);
+  // Delta har företräde framför gammal lista
+  assertEquals(mergeProfile(db, { diets: [], diets_add: ["x"] }).diets, ["Glutenfri", "Vegan", "x"]);
+});
+
+Deno.test("isAllergyLikeDiet", () => {
+  for (const d of ["Glutenfri", "laktosfri", "Nötfri", "gluten-free", "Mjölkfri", "nötallergi"]) assertEquals(isAllergyLikeDiet(d), true);
+  for (const d of ["vegan", "Vegetarisk", "pescetarisk", ""]) assertEquals(isAllergyLikeDiet(d), false);
 });
