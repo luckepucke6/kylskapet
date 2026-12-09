@@ -6,3 +6,4 @@ dist
 .env*
 !.env.example
 deno.lock
+.DS_Store

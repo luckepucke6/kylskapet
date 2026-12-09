@@ -71,7 +71,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - v3+v4 (2026-12-01, PR #5 och #6 mergade, live på GitHub Pages, ej mobiltestat): designsystem v3/v4, TanStack Query, skeletons, rörelse (motion.ts), tillbaka-pil, HeroScene (tid på dygnet + årstid, ljus text på natten), Guide-rundtur (första gången, frågetecknet på Hem, "Visa guiden" i Inställningar; sedd sparas i localStorage per enhet), nya ikoner (96) och illustrationer. Meny: Hem, Lager, plus, Lista, Recept (Inställningar nås via länk på Hem). Gemini-granskad (tre smala körningar), KRITISK/VIKTIG åtgärdade. tsc, vitest 187 och build gröna. Videotest från mobil visade inga trasiga övergångar. Kvar: mobiltesta bottenark/övergångar/guide, bekräfta `fryst`→`snowflake`, ev. flytta guide-sedd till databasen (migration), `pt-20` om "Skriv ut lager" känns luftig.
 
 ## ⏭️ Nästa
-- **Receptbiblioteket:** migrationerna 0015–0022 är körda och `recipes` v8 och `recipe-import` v4 är deployade (2026-12-09, verify_jwt på, deployad kod identisk med lokal). Kvar: committa och pusha klienten när Lucas säger till, och läsa loggen för `recipes` efter nästa receptfråga.
+- **Receptbiblioteket:** migrationerna 0015–0022 är körda och `recipes` v8 och `recipe-import` v4 är deployade (2026-12-09, verify_jwt på, deployad kod identisk med lokal). Committat (d88a86f), mergat till `main` (f031832) och pushat. Kvar: läsa loggen för `recipes` efter nästa receptfråga.
 - Läs loggen för `recipes` (output_tokens, stop_reason) efter nästa receptfråga och bedöm Haikus kvalitet.
 - Bestäm om osäkra allergenkällor ska spärras: mörk choklad (mjölk), falafel (gluten, sesam), majonnäs (senap), ketchup, chilisåser, kryddmixer, bakpulver. Sparade recept saknar nyttighetsnivå och döljs när en nivå är vald.
 00. Inställningar/redskap: fler redskap att välja (t.ex. spis, riskokare, sous vide). Sök fram en bra lista på webben när vi bygger det (inte gjort än), lägg i TOOL_WORDS (server) och redskapsvalet i Inställningar.
@@ -137,7 +137,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-12-08 – "Jag lagade det här" tillagd i Sparade recept med samma dialog (Copilot), plus tester för `buildSavedUsage` (Gemini). Basvaror dras inte. Ej committat.
 - 2026-12-08 – Matsedel, redigerbar Bekräfta tillagning och receptfixar committade (a6d9fa7) på `feat/matsedel-recept`, mergade till `main` (89a398a) och pushade.
 - 2026-12-08 – Byggde receptbiblioteket (400 egna recept), fritext-recept och matchning mot lagret med utbyten och allergispärr. Slutgranskningen hittade allergenluckor (pasta, bröd, ost, soja, Quorn). De är fixade och har tester över alla recept. Inget är applicerat, deployat eller committat.
-- 2026-12-09 – Receptbiblioteket ute: migrationerna 0015–0022 körda (400 recept, seeden via SQL Editor), `recipes` v8 och `recipe-import` v4 deployade. Klienten är ej committad och därför inte live.
+- 2026-12-09 – Receptbiblioteket ute: migrationerna 0015–0022 körda (400 recept, seeden via SQL Editor), `recipes` v8 och `recipe-import` v4 deployade. Committat (d88a86f), mergat till `main` (f031832) och pushat.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.
