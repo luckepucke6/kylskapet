@@ -16,18 +16,21 @@ import { keys } from '../../lib/queryKeys';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { CookingModeModal } from './CookingModeModal';
-import { useItems } from '../inventory/hooks';
+import { useItems, useStaples } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { useSettings } from '../settings/hooks';
 import { useShoppingItems } from '../shopping/hooks';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
-import { searchItems } from '../shopping/match';
+import { matchPantry, searchItems } from '../shopping/match';
 import { cookRecipe, fetchRecipes, type HealthLevel, type RecipeCategory } from './api';
 import { CookConfirmDialog } from './CookConfirmDialog';
 import { ProfileOverrideEditor } from './ProfileOverrideEditor';
 import { buildProfileOverride, draftFromProfile, effectiveProfile, type ProfileDraft } from './profileOverride';
 import { addSavedRecipe, recipeToSaved } from './saved';
 import { buildUsage, type ItemUsage, type Recipe } from './usage';
+import { rankRecipes, shouldFallbackToAI, type RankedRecipe } from './libraryMatch';
+import { LibraryHits } from './LibraryHits';
+import { useLibraryRecipes } from './useLibraryRecipes';
 import { addRecipeToMealPlan } from '../mealplan/api';
 import { MEALS, type Meal } from '../mealplan/types';
 import { toDateKey } from '../mealplan/week';
@@ -360,6 +363,8 @@ export function RecipesPage() {
   const { session } = useAuth();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
+  const { candidates, healthById, libraryFailed, loading: candidatesLoading, error: savedRecipesError } = useLibraryRecipes(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
   const {
     settings: householdSettings,
@@ -369,6 +374,8 @@ export function RecipesPage() {
   } = useSettings(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [rankedRecipes, setRankedRecipes] = useState<RankedRecipe[]>([]);
+  const [showAskAIAnyway, setShowAskAIAnyway] = useState(false);
   const recipeEntranceShown = useRef(false);
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -417,6 +424,11 @@ export function RecipesPage() {
       return next.length === current.length ? current : next;
     });
   }, [stockItems, itemsLoading]);
+  // Gamla biblioteksträffar gäller inte längre när profil eller filter ändras
+  useEffect(() => {
+    setRankedRecipes([]);
+    setShowAskAIAnyway(false);
+  }, [settingsKey, JSON.stringify(effective), category, pantryMode, selectedNames.join('|'), healthLevel, maxMissing]);
   const storageKey = session?.user.id && householdId
     ? `skafferi-recipes:${session.user.id}:${householdId}`
     : null;
@@ -472,6 +484,44 @@ export function RecipesPage() {
     }
   }
 
+  function findRecipesFromPantry() {
+    setRecipes([]);
+    setError(null);
+    // Utan laddade inställningar eller bibliotek hoppar vi till AI (servern läser profilen själv)
+    if (!settingsReady || settingsError || libraryFailed) {
+      setRankedRecipes([]);
+      setShowAskAIAnyway(false);
+      void loadRecipes();
+      return;
+    }
+    // Rangordna alla (utan gräns) så att filtren nedan inte tömmer listan i förväg
+    const ranked = rankRecipes(
+      candidates,
+      { items: stockItems, staples },
+      {
+        allergies: effective.allergies,
+        diets: effective.diets,
+        dislikes: effective.dislikes,
+      },
+      {
+        category: category === 'any' ? undefined : category,
+        maxMissing,
+        limit: candidates.length,
+        useAll: false,
+      },
+    )
+      // Läget "välj": minst en vald vara ska ingå i receptet
+      .filter(({ recipe }) => pantryMode !== 'pick' || selectedItems.length === 0
+        || recipe.ingredients_parsed.some((ingredient) => matchPantry(ingredient.name, selectedItems, [])))
+      // Nyttighetsnivå (sparade recept saknar nivå och faller bort när ett val är gjort)
+      .filter(({ recipe }) => healthLevel === 'any' || healthById.get(recipe.id) === healthLevel)
+      .slice(0, count);
+    setRankedRecipes(ranked);
+    const fallback = shouldFallbackToAI(ranked, { maxMissing });
+    setShowAskAIAnyway(!fallback);
+    if (fallback) void loadRecipes();
+  }
+
   async function saveFavorite(recipe: Recipe) {
     if (!householdId) throw new Error('Hushållet kunde inte hämtas.');
     await addSavedRecipe(recipeToSaved(recipe, householdId));
@@ -510,6 +560,8 @@ export function RecipesPage() {
       />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
+      {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
+      {savedRecipesError && <ErrorMessage>{savedRecipesError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
       {hasDietProfile && (
         <p className="sk-small">Recepten filtreras mot dina allergier, men kontrollera alltid ingredienserna själv.</p>
@@ -609,11 +661,29 @@ export function RecipesPage() {
         />
       )}
       {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
-      <Button variant="large" onClick={() => void loadRecipes()} disabled={loading || settingsLoading}>
+      <Button
+        variant="large"
+        onClick={findRecipesFromPantry}
+        disabled={loading || settingsLoading || candidatesLoading || householdLoading || itemsLoading || staplesLoading}
+      >
         <Icon name="dinner" />
         Vad kan jag laga?
       </Button>
 
+      {rankedRecipes.length > 0 && (
+        <LibraryHits hits={rankedRecipes} householdId={householdId} />
+      )}
+      {showAskAIAnyway && !loading && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setShowAskAIAnyway(false);
+            void loadRecipes();
+          }}
+        >
+          Fråga AI ändå
+        </Button>
+      )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
       {loading ? (
@@ -642,7 +712,7 @@ export function RecipesPage() {
             </Enter>
           ))}
         </div>
-      ) : !loading && (
+      ) : !loading && rankedRecipes.length === 0 && (
         <EmptyMessage>Hämta recept utifrån varorna du har hemma.</EmptyMessage>
       )}
       {restockDialog}

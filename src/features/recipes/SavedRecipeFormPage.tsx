@@ -49,6 +49,8 @@ export function SavedRecipeFormPage() {
   const [error, setError] = useState<string | null>(null);
   // Import från länk eller bild (bara nytt recept).
   const [importUrl, setImportUrl] = useState('');
+  const [importText, setImportText] = useState('');
+  const [showText, setShowText] = useState(false);
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState(false);
   const [newSource, setNewSource] = useState<SavedRecipeSource>('manual');
@@ -81,7 +83,7 @@ export function SavedRecipeFormPage() {
   }
 
   // Kör importen, visar fel i felrutan och fyller i fälten vid lyckat svar.
-  async function runImport(input: { url: string } | { file: File }) {
+  async function runImport(input: { url: string } | { file: File } | { text: string }) {
     setImporting(true);
     setError(null);
     setImported(false);
@@ -91,6 +93,9 @@ export function SavedRecipeFormPage() {
       if ('url' in input) {
         setSourceUrl(input.url);
         setNewSource('link');
+      } else if ('text' in input) {
+        // Fritext har ingen särskild källtyp
+        setNewSource('manual');
       } else {
         setNewSource('photo');
       }
@@ -108,6 +113,16 @@ export function SavedRecipeFormPage() {
       return;
     }
     void runImport({ url });
+  }
+
+  // Skickar den inskrivna texten till Haiku för strukturering.
+  function importFromText() {
+    const text = importText.trim();
+    if (text.length < 20) {
+      setError('Texten är för kort. Skriv minst 20 tecken.');
+      return;
+    }
+    void runImport({ text });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -228,7 +243,28 @@ export function SavedRecipeFormPage() {
             <Button variant="secondary" disabled={importing || busy} onClick={() => fileInput.current?.click()}>
               Fota eller välj bild
             </Button>
+            <Button variant="secondary" disabled={importing || busy} onClick={() => setShowText((v) => !v)}>
+              Skriv eller klistra in
+            </Button>
           </div>
+          {showText && (
+            <div className="flex flex-col gap-2">
+              <textarea
+                value={importText}
+                onChange={(event) => setImportText(event.target.value.slice(0, 8000))}
+                maxLength={8000}
+                rows={8}
+                placeholder="Klistra in eller skriv receptet här"
+                aria-label="Recepttext"
+                disabled={importing}
+                className="min-h-32 rounded-lg border border-border bg-surface px-4 py-3 text-ink"
+              />
+              <p className="sk-small">{importText.length} / 8000 tecken</p>
+              <Button variant="secondary" disabled={importing || busy || importText.trim().length < 20} onClick={importFromText}>
+                Strukturera
+              </Button>
+            </div>
+          )}
           <input
             ref={fileInput}
             type="file"

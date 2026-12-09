@@ -51,6 +51,17 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Inköpsförslag + små fixar (2026-12-01, PR #2 mergad och live på GitHub Pages): "Snart slut"-lista, fråga vid slut (`RestockPrompt.tsx`, även från platssidor/recept/vara), saldo + "Välj från lagret" i Alltid hemma. Logik i `match.ts` (isLow, lowStockSuggestions, shouldAskRestock, isGroupLow). 117 vitest, tsc, build gröna. Granskad av validator och agy-reviewer, fynd rättade.
 
 ## 🔄 Pågår
+- Receptbibliotek, fritext-recept och härdning (2026-12-08, ej committat; `recipes` v8 och `recipe-import` v4 deployade, migrationerna 0015–0022 körda 2026-12-09 med 400 recept i `library_recipes`: dinner 180, lunch 60, lunchbox 60, breakfast 40, snack 32, dessert 28). Planen (godkänd 2026-12-08, nivå Kritisk) hade nio steg, och alla är klara i koden:
+  1. Research om öppna källor → `docs/research/receptkallor.md` (Wikibooks, Runeberg, Wikidata, Livsmedelsverkets API för näring; licenser är inte verifierade live).
+  2. Migration 0015 `library_recipes` (bara select för authenticated, revoke all).
+  3. 400 egenskrivna basrecept (Antigravity) i `data/recipes/basrecept/` med README. `scripts/basrecept/` validerar och genererar seed 0017–0022.
+  4. `recipe-import` har läget `text` (Haiku, kvot, max_tokens 6000, taggneutralisering, ingen innehållsloggning).
+  5. "Skriv eller klistra in" i receptformuläret.
+  6. `libraryMatch.ts`, `substitutes.ts` och `allergens.ts` (receptspecifik allergenregel, allergiliknande kost kräver märkning i receptet).
+  7. "Vad kan jag laga?" visar träffar från biblioteket och sparade recept först, med Haiku som reserv.
+  8. `diets_add`/`diets_remove` med spärr för allergiliknande kost på klient och server, och migration 0016 med triggern `force_created_by` för `meal_plan_entries`.
+  9. final-reviewer (fyra omgångar fixar) och efterkontroll. agy-reviewer gick inte att köra eftersom Gemini-krediterna var slut.
+  - Gröna grindar: `tsc -b`, 406 vitest (inkl. allergitester över alla 400 recept och ett handskrivet facit), build, Deno `recipes` 59 och `recipe-import` 17.
 - Redigerbar "Bekräfta tillagning" (2026-12-08, ej committat): ny `CookConfirmDialog` visar mängd per vara (från `buildUsage`), med Stepper per rad och ta bort-knapp. Dubbletter av samma vara slås ihop. Lagret ändras först vid Bekräfta (`cookRecipe(usage)` → `apply_usage`). Finns även i Sparade recept ("Jag lagade det här", ingredienser matchas mot lagret via `buildSavedUsage`). Gröna grindar: `tsc -b`, 313 vitest, build. Kvar: testa i webbläsaren.
 - Recept, redskap och matsedel (2026-12-08, ej committat; plan: 1) receptbuggen 502 (loggning och fix i `recipes`), 2) fler redskap (TOOL_WORDS + Inställningar), 3) "Allt jag har hemma", 4) profilen som förval i receptfliken med tillfälliga val (allergier kan bara läggas till), 5) migration 0014 `meal_plan_entries`, 6) sidan `/matsedel` (vecka, valfria måltider, saknas → inköpslista), 7) tester.): `recipes` v6 deployad (loggning, max_tokens 1400/recept 3000–8000, timeout 100 s, salvageRecipes, tolerantare schema, use_all, `mergeProfile`, fler redskapsord med egen matchare). Migration 0014 `meal_plan_entries` körd. Klientdelen (`/matsedel`, "Allt jag har hemma", `ProfileOverrideEditor`, "Lägg i matsedeln", fler redskap i Inställningar) är live först efter commit och push. Gröna grindar: Deno 56, `tsc -b`, 298 vitest, build. Granskad av validator, agy-reviewer och final-reviewer, och KRITISK/VIKTIG är åtgärdade. Kvar: Lucas provar "Vad kan jag laga?" så att loggen bekräftar orsaken till 502, och mobiltest.
 - Fokusfixar efter granskning av tangentbordsnavigering (2026-12-08, `fix/focus-review`, mergad till `main` och pushad, plus fokusring i menyraden 33a7176): aktiv `main` vid sidbyten (`useIsPresent` + `inert`), gemensam `focus.ts` (`isTabbable`, `getTopModal`, `isInert`) så att Tab inte läcker ur modaler, pilnavigering släpper sidscroll, menyfokus på `m` i stället för `⌘M` (engångsmigrering), `Stepper` utan `spinbutton`. `jsdom` tillagt för DOM-tester. Gröna grindar: `tsc -b`, 282 vitest, `build`. Gemini-granskad, VIKTIG åtgärdad. Kvar: testa med tangentbord.
@@ -60,8 +71,9 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - v3+v4 (2026-12-01, PR #5 och #6 mergade, live på GitHub Pages, ej mobiltestat): designsystem v3/v4, TanStack Query, skeletons, rörelse (motion.ts), tillbaka-pil, HeroScene (tid på dygnet + årstid, ljus text på natten), Guide-rundtur (första gången, frågetecknet på Hem, "Visa guiden" i Inställningar; sedd sparas i localStorage per enhet), nya ikoner (96) och illustrationer. Meny: Hem, Lager, plus, Lista, Recept (Inställningar nås via länk på Hem). Gemini-granskad (tre smala körningar), KRITISK/VIKTIG åtgärdade. tsc, vitest 187 och build gröna. Videotest från mobil visade inga trasiga övergångar. Kvar: mobiltesta bottenark/övergångar/guide, bekräfta `fryst`→`snowflake`, ev. flytta guide-sedd till databasen (migration), `pt-20` om "Skriv ut lager" känns luftig.
 
 ## ⏭️ Nästa
-- Receptdatabas + Haiku-hybrid (idé 2026-12-08): matcha recept mot lagret, byt liknande ingredienser, Haiku som reserv om inget matchar. Källa inte vald (alternativ: egna sparade recept, öppna licensierade dataset, egengenererade svenska basrecept, svenska öppna källor – behöver kollas). Inte skrapa ICA/Arla/Köket (upphovsrätt).
-- Uppföljning från slutgranskningen: kostval i override ersätter hela listan (allergiliknande kost som "Glutenfri" kan strykas för en sökning, och inaktuella inställningar kan ta bort en annan medlems nya kost). Överväg diets_add/diets_remove. Även `created_by` kan sättas av klienten (MINDRE).
+- **Receptbiblioteket:** migrationerna 0015–0022 är körda och `recipes` v8 och `recipe-import` v4 är deployade (2026-12-09, verify_jwt på, deployad kod identisk med lokal). Kvar: committa och pusha klienten när Lucas säger till, och läsa loggen för `recipes` efter nästa receptfråga.
+- Läs loggen för `recipes` (output_tokens, stop_reason) efter nästa receptfråga och bedöm Haikus kvalitet.
+- Bestäm om osäkra allergenkällor ska spärras: mörk choklad (mjölk), falafel (gluten, sesam), majonnäs (senap), ketchup, chilisåser, kryddmixer, bakpulver. Sparade recept saknar nyttighetsnivå och döljs när en nivå är vald.
 00. Inställningar/redskap: fler redskap att välja (t.ex. spis, riskokare, sous vide). Sök fram en bra lista på webben när vi bygger det (inte gjort än), lägg i TOOL_WORDS (server) och redskapsvalet i Inställningar.
 00. Mobiltesta Inställningar (allergi, kost, redskap), skannern med preferenser, bäst före-tips, datumväljaren och utskrift. Tips: om appen visar gammal version, stäng den helt och öppna två gånger (PWA-cache).
 0. Mobiltesta inköpsförslagen (se Klart) och de små fixarna från WIP-commiten, committa sedan
@@ -89,6 +101,12 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
   - Utan budget: ingen legal automatisk källa. Alternativ är manuell inmatning eller foto av reklamblad via AI.
   - Matchning mot lagret: EAN från Primat mot `barcode`. Reklamblad saknar ofta EAN (kandidatlista i stället för exakt träff).
   - Att göra vid start: testa Primat 24 h, läs villkoren. Uppdatera `~/.config/agy-ask/models` (research-modellen gemini-3.8-flash-high finns inte längre).
+- **Öppna datakällor (senare, Lucas önskemål 2026-12-09):**
+  - Livsmedelsverkets livsmedelsdatabas (CC BY 4.0): öppet REST-API utan nyckel med näringsvärden för svenska livsmedel. Inga recept, men näringsinfo per ingrediens. Mest intressant för appen. API: https://dataportal.livsmedelsverket.se/livsmedel/swagger/index.html
+  - Open Food Facts (ODbL): öppen produktdatabas med streckkoder, ingredienser och allergener, passar skannern. ODbL kräver att ändringar i databasen delas vidare.
+  - Wikidata (CC0): strukturerad data om rätter och ingredienser, helt fri att använda.
+  - Wikibooks kokbok, sv/en (CC BY-SA 4.0): riktiga recept, men bearbetningar måste delas under samma licens, så de passar dåligt i den egna databasen.
+  - Projekt Runeberg (public domain): gamla svenska kokböcker, fria men med ålderdomligt språk och gamla mått.
 
 ### Lucas egna uppgifter
 - Sätta egen kostnadsgräns hos Anthropic
@@ -117,6 +135,9 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-12-08 – Receptmodellen bytt från Sonnet 5.5 till Haiku 5.5 (ca 0,03–0,05 kr/fråga mot 0,50–0,90 kr) och `recipes` v7 deployad. Matsedels-reglaget tillagt. Ej committat. Kvar: läsa loggen (output_tokens, stop_reason) efter Lucas nästa receptfråga och bedöma kvaliteten.
 - 2026-12-08 – Redigerbar "Bekräfta tillagning" byggd (Copilot: dialog + api, Gemini: 7 tester). Validatorn hittade dubbletter av item_id (dubbel sänkning) – fixat genom att slå ihop rader per vara. Ej committat.
 - 2026-12-08 – "Jag lagade det här" tillagd i Sparade recept med samma dialog (Copilot), plus tester för `buildSavedUsage` (Gemini). Basvaror dras inte. Ej committat.
+- 2026-12-08 – Matsedel, redigerbar Bekräfta tillagning och receptfixar committade (a6d9fa7) på `feat/matsedel-recept`, mergade till `main` (89a398a) och pushade.
+- 2026-12-08 – Byggde receptbiblioteket (400 egna recept), fritext-recept och matchning mot lagret med utbyten och allergispärr. Slutgranskningen hittade allergenluckor (pasta, bröd, ost, soja, Quorn). De är fixade och har tester över alla recept. Inget är applicerat, deployat eller committat.
+- 2026-12-09 – Receptbiblioteket ute: migrationerna 0015–0022 körda (400 recept, seeden via SQL Editor), `recipes` v8 och `recipe-import` v4 deployade. Klienten är ej committad och därför inte live.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.

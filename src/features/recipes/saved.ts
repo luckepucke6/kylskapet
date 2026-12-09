@@ -201,10 +201,12 @@ async function imageToBase64(file: File): Promise<string> {
 
 // Hämtar ett recept från en länk eller en bild via Edge Function recipe-import.
 export async function importRecipe(
-  input: { url: string } | { file: File },
+  input: { url: string } | { file: File } | { text: string },
 ): Promise<ImportedRecipe> {
   const body = 'url' in input
     ? { url: input.url }
+    : 'text' in input
+    ? { text: input.text }
     : { image_base64: await imageToBase64(input.file), media_type: 'image/jpeg' };
   const { data, error } = await supabase.functions.invoke<{ recipe?: ImportedRecipe }>(
     'recipe-import',

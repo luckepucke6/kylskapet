@@ -1,0 +1,1913 @@
+[
+  {
+    "slug": "ugnsbakad-lax-med-citron-och-dill",
+    "title": "Ugnsbakad lax med citron och dill",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["fisk", "ugn", "snabb", "vardag"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "laxfilé", "amount": 600, "unit": "g", "raw": "600 g laxfilé" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g fast potatis" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron" },
+      { "name": "dill", "amount": 1, "unit": "dl", "raw": "1 dl finhackad färsk dill" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm nymalen svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader.",
+      "Skala och koka potatisen mjuk i lättsaltat vatten i cirka 20 minuter.",
+      "Lägg laxfilén i en smord ugnsform och ringla över olivolja.",
+      "Krydda laxen med salt och svartpeppar, strö över hackad dill och lägg på tunna skivor av halva citronen.",
+      "Pressa saften från resten av citronen över fisken och baka i mitten av ugnen i 15–18 minuter tills laxen precis flakar sig.",
+      "Servera laxen direkt med den nykokta potatisen."
+    ]
+  },
+  {
+    "slug": "lax-i-ugn-med-creme-fraiche-och-rom",
+    "title": "Lax i ugn med crème fraiche och rom",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["fisk", "ugn", "krämig", "vardag"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "laxfilé", "amount": 600, "unit": "g", "raw": "600 g laxfilé i portionsbitar" },
+      { "name": "crème fraiche", "amount": 2, "unit": "dl", "raw": "2 dl crème fraiche" },
+      { "name": "stenbitsrom", "amount": 80, "unit": "g", "raw": "80 g röd stenbitsrom" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk pressad citronsaft" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och koka potatisen mjuk i saltat vatten i 20 minuter.",
+      "Lägg laxbitarna i en ugnsform och krydda med salt och vitpeppar.",
+      "Blanda crème fraiche, hälften av rommen, hackad dill och citronsaft i en skål.",
+      "Bred såsen jämnt över laxbitarna.",
+      "Grädda i mitten av ugnen i 15–18 minuter tills laxen är genomstekt och såsen fått lätt färg.",
+      "Toppa med resten av rommen och servera med kokt potatis."
+    ]
+  },
+  {
+    "slug": "teriyakilax-med-ris-och-broccoli",
+    "title": "Teriyakilax med ris och broccoli",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["fisk", "asiatiskt", "snabb", "ris"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "laxfilé", "amount": 500, "unit": "g", "raw": "500 g laxfilé" },
+      { "name": "jasminris", "amount": 3, "unit": "dl", "raw": "3 dl jasminris" },
+      { "name": "broccoli", "amount": 400, "unit": "g", "raw": "400 g färsk broccoli" },
+      { "name": "sojasås", "amount": 0.5, "unit": "dl", "raw": "0,5 dl japansk sojasås" },
+      { "name": "honung", "amount": 2, "unit": "msk", "raw": "2 msk flytande honung" },
+      { "name": "ingefära", "amount": 1, "unit": "msk", "raw": "1 msk finriven färsk ingefära" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 riven vitlöksklyfta" },
+      { "name": "sesamfrön", "amount": 1, "unit": "msk", "raw": "1 msk sesamfrön" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Koka riset enligt anvisningen på förpackningen.",
+      "Rör ihop sojasås, honung, riven ingefära och vitlök i en liten skål.",
+      "Skär laxen i kuber och dela broccolin i mindre buketter.",
+      "Hetta upp rapsoljan i en stekpanna och stek broccolin hastigt på medelhög värme i 3 minuter, ta sedan upp den.",
+      "Stek laxkuberna i samma panna i 2 minuter, häll över teriyakisåsen och låt den bubbla in i 2–3 minuter tills laxen är klar.",
+      "Servera laxen med ris, broccoli och strö över sesamfrön."
+    ]
+  },
+  {
+    "slug": "laxpasta-med-spenat-och-citron",
+    "title": "Laxpasta med spenat och citron",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["fisk", "pasta", "snabb", "krämig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "tagliatelle", "amount": 400, "unit": "g", "raw": "400 g tagliatelle eller penne" },
+      { "name": "laxfilé", "amount": 400, "unit": "g", "raw": "400 g laxfilé i tärningar" },
+      { "name": "bladspenat", "amount": 150, "unit": "g", "raw": "150 g färsk bladspenat" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron, skal och saft" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan enligt förpackningens anvisning och spara 1 dl av kokvattnet innan du häller av den.",
+      "Fräs löken mjuk i smör i en stor stekpanna på medelvärme i 3 minuter.",
+      "Häll i matlagningsgrädden, finrivet citronskal och 2 msk citronsaft och låt sjuda i 3 minuter.",
+      "Lägg i laxtärningarna och låt dem sjuda försiktigt i såsen i 4 minuter tills fisken är precis klar.",
+      "Vänd ner bladspenaten så att den slaknar och krydda med salt och svartpeppar.",
+      "Blanda såsen med pastan och späd med lite pastavatten om såsen känns tjock."
+    ]
+  },
+  {
+    "slug": "laxpudding-med-skirat-smor",
+    "title": "Laxpudding med skirat smör",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 55,
+    "health": "indulgent",
+    "tags": ["fisk", "husman", "ugn"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g kall kokt potatis" },
+      { "name": "kallrökt lax", "amount": 300, "unit": "g", "raw": "300 g skivad kallrökt eller gravad lax" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "mjölk", "amount": 3, "unit": "dl", "raw": "3 dl mjölk" },
+      { "name": "vispgrädde", "amount": 1, "unit": "dl", "raw": "1 dl vispgrädde" },
+      { "name": "dill", "amount": 1, "unit": "dl", "raw": "1 dl hackad dill" },
+      { "name": "smör", "amount": 75, "unit": "g", "raw": "75 g smör till stekning och skirat smör" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och smörj en ugnsform.",
+      "Skiva potatisen och finhacka löken. Fräs löken mjuk i 1 msk av smöret utan att den tar färg.",
+      "Varva potatisskivor, lax, fräst lök och hackad dill i formen, avsluta med potatis överst.",
+      "Vispa ihop ägg, mjölk, grädde och vitpeppar och häll äggstanningen över formen.",
+      "Grädda i nedre delen av ugnen i 35–40 minuter tills puddingen stannat och fått fin gyllene yta.",
+      "Smält resten av smöret försiktigt på låg värme och servera det skirade smöret till den nygräddade laxpuddingen."
+    ]
+  },
+  {
+    "slug": "laxbiffar-med-kall-dillsas",
+    "title": "Laxbiffar med kall dillsås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["fisk", "vardag", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "laxfilé", "amount": 500, "unit": "g", "raw": "500 g skinnfri laxfilé" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "ströbröd", "amount": 0.5, "unit": "dl", "raw": "0,5 dl ströbröd" },
+      { "name": "salladslök", "amount": 2, "unit": "st", "raw": "2 finskurna salladslökar" },
+      { "name": "gräddfil", "amount": 2, "unit": "dl", "raw": "2 dl gräddfil" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl finhackad dill" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör till stekning" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka potatisen mjuk i lättsaltat vatten i cirka 20 minuter.",
+      "Rör ihop gräddfil, hackad dill, citronsaft, en nypa salt och peppar till en kall dillsås och ställ åt sidan.",
+      "Finhacka laxen med kniv eller kör den kort i matberedare till en grov färs.",
+      "Blanda laxfärsen med ägg, ströbröd, salladslök, salt och svartpeppar.",
+      "Forma 8 jämna biffar med vattensköljda händer.",
+      "Stek biffarna i smör på medelvärme i 3–4 minuter per sida tills de har fin yta och är genomstekta, och servera med potatis och dillsås."
+    ]
+  },
+  {
+    "slug": "fiskgryta-med-saffran-och-aioli",
+    "title": "Fiskgryta med saffran och aioli",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["fisk", "gryta", "festlig"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 300, "unit": "g", "raw": "300 g torskfilé" },
+      { "name": "laxfilé", "amount": 300, "unit": "g", "raw": "300 g laxfilé" },
+      { "name": "fänkål", "amount": 1, "unit": "st", "raw": "1 fänkål" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "vatten", "amount": 3, "unit": "dl", "raw": "3 dl vatten" },
+      { "name": "fiskbuljongtärning", "amount": 2, "unit": "st", "raw": "2 fiskbuljongtärningar" },
+      { "name": "saffran", "amount": 0.5, "unit": "g", "raw": "0,5 g saffran" },
+      { "name": "majonnäs", "amount": 1, "unit": "dl", "raw": "1 dl majonnäs till aioli" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" }
+    ],
+    "steps": [
+      "Skär fänkål, morötter och lök i tunna skivor och finhacka en vitlöksklyfta.",
+      "Fräs grönsaker och saffran i olivolja i en gryta på medelvärme i 5 minuter.",
+      "Tillsätt krossade tomater, vatten, vispgrädde och fiskbuljongtärningar och låt sjuda under lock i 15 minuter.",
+      "Rör ihop majonnäsen med den andra, finrivna vitlöksklyftan och en nypa salt till en snabb aioli.",
+      "Skär torsk och lax i stora kuber, lägg dem i grytan och låt sjuda försiktigt i 5 minuter tills fisken är klar.",
+      "Servera fiskgrytan varm med en klick aioli."
+    ]
+  },
+  {
+    "slug": "fiskgratang-med-dillsas-och-potatismos",
+    "title": "Fiskgratäng med dillsås och potatismos",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 50,
+    "health": "balanced",
+    "tags": ["fisk", "ugn", "husman", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 600, "unit": "g", "raw": "600 g torskfilé" },
+      { "name": "mjölig potatis", "amount": 900, "unit": "g", "raw": "900 g mjölig potatis" },
+      { "name": "mjölk", "amount": 3.5, "unit": "dl", "raw": "3,5 dl mjölk (till mos och sås)" },
+      { "name": "vispgrädde", "amount": 1, "unit": "dl", "raw": "1 dl vispgrädde" },
+      { "name": "smör", "amount": 50, "unit": "g", "raw": "50 g smör" },
+      { "name": "vetemjöl", "amount": 2, "unit": "msk", "raw": "2 msk vetemjöl" },
+      { "name": "fiskbuljongtärning", "amount": 1, "unit": "st", "raw": "1 fiskbuljongtärning" },
+      { "name": "dill", "amount": 1, "unit": "dl", "raw": "1 dl hackad dill" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader. Skala och koka potatisen mjuk i saltat vatten i 20 minuter.",
+      "Mosa potatisen med 25 g smör och 1,5 dl mjölk, smaka av med salt och vitpeppar.",
+      "Smält resten av smöret i en kastrull, vispa ner vetemjölet och späd med resterande 2 dl mjölk och grädde.",
+      "Smula ner fiskbuljongtärningen och låt såsen koka i 5 minuter. Rör ner hackad dill och citronsaft.",
+      "Lägg torsken i mitten av en smord ugnsform, klicka eller spritsa potatismoset längs kanterna och häll dillsåsen över fisken.",
+      "Gratinera i mitten av ugnen i 20–25 minuter tills moset fått fin färg och fisken är genomstekt."
+    ]
+  },
+  {
+    "slug": "panerad-torsk-med-remouladsas",
+    "title": "Panerad torsk med remouladsås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "indulgent",
+    "tags": ["fisk", "husman", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 600, "unit": "g", "raw": "600 g torskfilé" },
+      { "name": "vetemjöl", "amount": 1, "unit": "dl", "raw": "1 dl vetemjöl" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "ströbröd", "amount": 2, "unit": "dl", "raw": "2 dl ströbröd" },
+      { "name": "majonnäs", "amount": 1, "unit": "dl", "raw": "1 dl majonnäs" },
+      { "name": "gräddfil", "amount": 1, "unit": "dl", "raw": "1 dl gräddfil" },
+      { "name": "bostongurka", "amount": 3, "unit": "msk", "raw": "3 msk bostongurka" },
+      { "name": "curry", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk curry" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "smör", "amount": 3, "unit": "msk", "raw": "3 msk smör till stekning" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Skala och koka potatisen mjuk i saltat vatten i cirka 20 minuter.",
+      "Blanda majonnäs, gräddfil, bostongurka och curry till en remouladsås och ställ kallt.",
+      "Skär torsken i portionsbitar och salta lätt. Lägg mjöl, uppvispade ägg och ströbröd på tre separata tallrikar.",
+      "Vänd varje fiskbit först i mjöl, sedan i ägg och sist i ströbröd.",
+      "Stek fisken i smör på medelvärme i 3–4 minuter per sida tills paneringen är gyllenbrun och frasig.",
+      "Servera direkt med nykokt potatis och remouladsås."
+    ]
+  },
+  {
+    "slug": "torsk-i-ugn-med-agg-och-persiljesas",
+    "title": "Torsk i ugn med ägg- och persiljesås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["fisk", "husman", "ugn"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 600, "unit": "g", "raw": "600 g torskfilé" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "vetemjöl", "amount": 2, "unit": "msk", "raw": "2 msk vetemjöl" },
+      { "name": "mjölk", "amount": 4, "unit": "dl", "raw": "4 dl mjölk" },
+      { "name": "persilja", "amount": 1, "unit": "dl", "raw": "1 dl finhackad persilja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 175 grader. Koka potatisen mjuk i saltat vatten i 20 minuter och hårdkoka äggen i 9 minuter.",
+      "Lägg torsken i en smord ugnsform, salta, peppra och baka i ugnen i 15–18 minuter tills fisken är klar.",
+      "Smält smöret i en kastrull, vispa ner vetemjölet och häll i mjölken lite i taget under vispning.",
+      "Låt såsen sjuda i 5 minuter och smaka av med salt och vitpeppar.",
+      "Skala och hacka de hårdkokta äggen och vänd ner dem tillsammans med hackad persilja i såsen.",
+      "Servera torsken med kokt potatis och den varma ägg- och persiljesåsen."
+    ]
+  },
+  {
+    "slug": "torskrygg-med-brynt-smor-och-pepparrot",
+    "title": "Torskrygg med brynt smör och pepparrot",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["fisk", "husman", "festlig", "ugn"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "torskrygg", "amount": 600, "unit": "g", "raw": "600 g torskrygg" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g fast potatis" },
+      { "name": "smör", "amount": 100, "unit": "g", "raw": "100 g smör" },
+      { "name": "pepparrot", "amount": 4, "unit": "msk", "raw": "4 msk färskriven pepparrot" },
+      { "name": "gröna ärtor", "amount": 200, "unit": "g", "raw": "200 g frysta gröna ärtor" },
+      { "name": "citron", "amount": 0.5, "unit": "st", "raw": "0,5 citron" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 150 grader och koka potatisen mjuk i lättsaltat vatten i cirka 20 minuter.",
+      "Salta torskryggen runt om och lägg den i en smord ugnsform.",
+      "Baka torsken i mitten av ugnen i 15–18 minuter tills innertemperaturen når 52 grader och fisken lätt skivar sig.",
+      "Koka de gröna ärtorna i lättsaltat vatten i 2 minuter och häll av vattnet.",
+      "Bryn smöret i en kastrull under omrörning tills det skummar, doftar nötigt och blir gyllenbrunt. Ta kastrullen från värmen och pressa i lite citronsaft.",
+      "Servera torskryggen med kokt potatis, gröna ärtor, rikligt med riven pepparrot och det brynta smöret."
+    ]
+  },
+  {
+    "slug": "torsk-i-tomatsas-med-oliver",
+    "title": "Torsk i tomatsås med oliver",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["fisk", "medelhav", "ugn", "vardag"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 600, "unit": "g", "raw": "600 g torskfilé" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "svarta oliver", "amount": 1, "unit": "dl", "raw": "1 dl urkärnade svarta oliver" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl ris till servering" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och koka riset enligt förpackningens anvisning.",
+      "Finhacka lök och vitlök och fräs dem mjuka i olivolja i en kastrull i 3 minuter.",
+      "Tillsätt krossade tomater, oregano, salt och peppar och låt såsen småkoka i 8 minuter.",
+      "Häll tomatsåsen i en ugnsform, lägg ner torskbitarna och strö över oliver.",
+      "Baka i mitten av ugnen i 15–18 minuter tills torsken är genomstekt.",
+      "Servera torsken och tomatsåsen med nykokt ris."
+    ]
+  },
+  {
+    "slug": "fisksoppa-med-lax-torsk-och-rotfrukter",
+    "title": "Fisksoppa med lax, torsk och rotfrukter",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "healthy",
+    "tags": ["fisk", "soppa", "vardag"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "laxfilé", "amount": 250, "unit": "g", "raw": "250 g laxfilé" },
+      { "name": "torskfilé", "amount": 250, "unit": "g", "raw": "250 g torskfilé" },
+      { "name": "potatis", "amount": 300, "unit": "g", "raw": "300 g fast potatis" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 morötter" },
+      { "name": "purjolök", "amount": 1, "unit": "st", "raw": "1 purjolök" },
+      { "name": "vatten", "amount": 8, "unit": "dl", "raw": "8 dl vatten" },
+      { "name": "matlagningsgrädde", "amount": 2, "unit": "dl", "raw": "2 dl matlagningsgrädde" },
+      { "name": "fiskbuljongtärning", "amount": 2, "unit": "st", "raw": "2 fiskbuljongtärningar" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Skala och tärna potatis och morötter i små bitar och strimla purjolöken.",
+      "Fräs grönsakerna i smör i en stor kastrull på medelvärme i 4 minuter.",
+      "Tillsätt vatten och fiskbuljongtärningar och koka under lock i 12 minuter tills rotfrukterna är mjuka.",
+      "Häll i matlagningsgrädde och koka upp på nytt.",
+      "Skär lax och torsk i kuber, lägg dem i soppan och låt sjuda försiktigt i 4–5 minuter tills fisken är klar.",
+      "Rör ner hackad dill, smaka av med salt och vitpeppar och servera varm."
+    ]
+  },
+  {
+    "slug": "fiskpinnar-med-potatismos-och-artor",
+    "title": "Fiskpinnar med potatismos och ärtor",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["fisk", "barnvänlig", "snabb", "vardag"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "fiskpinnar", "amount": 450, "unit": "g", "raw": "450 g frysta fiskpinnar" },
+      { "name": "mjölig potatis", "amount": 900, "unit": "g", "raw": "900 g mjölig potatis" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "smör", "amount": 40, "unit": "g", "raw": "40 g smör" },
+      { "name": "gröna ärtor", "amount": 250, "unit": "g", "raw": "250 g frysta gröna ärtor" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron i klyftor" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Skala och skär potatisen i mindre bitar och koka den mjuk i saltat vatten i 15–20 minuter.",
+      "Stek fiskpinnarna i hälften av smöret på medelvärme i 4 minuter per sida tills de är frasiga och gyllene, eller tillaga dem i ugn på 225 grader i 15 minuter.",
+      "Häll av potatisvattnet och mosa potatisen med resten av smöret och varm mjölk. Smaka av med salt och vitpeppar.",
+      "Koka de gröna ärtorna i lättsaltat vatten i 2 minuter och häll av vattnet.",
+      "Servera fiskpinnarna med potatismos, ärtor och citronklyftor."
+    ]
+  },
+  {
+    "slug": "stekt-stromming-med-potatismos",
+    "title": "Stekt strömming med potatismos",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["fisk", "husman"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "strömmingsfilé", "amount": 600, "unit": "g", "raw": "600 g färska strömmingsfiléer" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "grovt rågmjöl", "amount": 1, "unit": "dl", "raw": "1 dl grovt rågmjöl" },
+      { "name": "mjölig potatis", "amount": 900, "unit": "g", "raw": "900 g mjölig potatis" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "smör", "amount": 60, "unit": "g", "raw": "60 g smör" },
+      { "name": "lingonsylt", "amount": 1, "unit": "dl", "raw": "1 dl rårörda lingon" },
+      { "name": "salt", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Skala och koka potatisen mjuk i saltat vatten i cirka 20 minuter.",
+      "Lägg ut hälften av strömmingsfiléerna med skinnsidan nedåt, salta, peppra och strö över hackad dill.",
+      "Lägg resterande filéer ovanpå med skinnsidan uppåt så att de bildar dubbla flundror och vänd dem i rågmjöl.",
+      "Mosa den kokta potatisen med 25 g smör och varm mjölk och smaka av med salt och vitpeppar.",
+      "Stek strömmingen i resten av smöret på medelvärme i 2–3 minuter per sida tills den är krispig och gyllenbrun.",
+      "Servera direkt med potatismos och rårörda lingon."
+    ]
+  },
+  {
+    "slug": "janssons-frestelse",
+    "title": "Janssons frestelse",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 75,
+    "health": "indulgent",
+    "tags": ["fisk", "husman", "ugn"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "fast potatis", "amount": 900, "unit": "g", "raw": "900 g fast potatis" },
+      { "name": "gul lök", "amount": 2, "unit": "st", "raw": "2 gula lökar" },
+      { "name": "ansjovisfilé", "amount": 1, "unit": "burk", "raw": "1 burk ansjovisfiléer (125 g) med spad" },
+      { "name": "vispgrädde", "amount": 3, "unit": "dl", "raw": "3 dl vispgrädde" },
+      { "name": "smör", "amount": 30, "unit": "g", "raw": "30 g smör" },
+      { "name": "ströbröd", "amount": 2, "unit": "msk", "raw": "2 msk ströbröd" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och smörj en ugnsform.",
+      "Skala och skiva löken tunt och fräs den mjuk i 1 msk smör på medelvärme i 5 minuter utan att den bränns.",
+      "Skala potatisen och skär den i tunna stavar.",
+      "Varva potatis, lök och ansjovisfiléer i formen med potatis både underst och överst, och peppra lätt mellan lagren.",
+      "Häll över ansjovisspadet och hälften av vispgrädden. Strö över ströbröd och klicka på resten av smöret.",
+      "Grädda i nedre delen av ugnen i 25 minuter, häll på resten av grädden och grädda ytterligare 30 minuter tills potatisen är helt mjuk och ytan gyllenbrun."
+    ]
+  },
+  {
+    "slug": "tonfiskpasta-med-tomat-och-kapris",
+    "title": "Tonfiskpasta med tomat och kapris",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["fisk", "pasta", "snabb", "vardag"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "spaghetti", "amount": 400, "unit": "g", "raw": "400 g spaghetti eller linguine" },
+      { "name": "tonfisk i vatten", "amount": 2, "unit": "burk", "raw": "2 burkar tonfisk i vatten (à 150 g)" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "kapris", "amount": 2, "unit": "msk", "raw": "2 msk kapris" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 vitlöksklyftor" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "persilja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad persilja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan enligt förpackningens anvisning.",
+      "Finhacka lök och vitlök och fräs dem mjuka i olivolja i en stekpanna i 3 minuter.",
+      "Tillsätt krossade tomater och kapris och låt såsen sjuda i 8 minuter.",
+      "Häll av vattnet från tonfisken och vänd försiktigt ner den i tomatsåsen så att den blir varm.",
+      "Smaka av med salt och svartpeppar och blanda såsen med den nykokta pastan.",
+      "Strö över hackad persilja och servera direkt."
+    ]
+  },
+  {
+    "slug": "tonfiskpaj-med-purjolok",
+    "title": "Tonfiskpaj med purjolök",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 55,
+    "health": "balanced",
+    "tags": ["fisk", "paj", "ugn"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "tonfisk i vatten", "amount": 2, "unit": "burk", "raw": "2 burkar tonfisk i vatten" },
+      { "name": "purjolök", "amount": 1, "unit": "st", "raw": "1 strimlad purjolök" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "mjölk", "amount": 2.5, "unit": "dl", "raw": "2,5 dl mjölk" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven smakrik ost" },
+      { "name": "dill", "amount": 2, "unit": "msk", "raw": "2 msk hackad dill" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Nyp ihop vetemjöl och smör till en smulig deg och arbeta snabbt ihop med kallt vatten.",
+      "Tryck ut degen i en pajform, nagga botten med en gaffel och förgrädda i 10 minuter.",
+      "Fräs purjolöken mjuk i en klick smör i 3 minuter.",
+      "Fördela avrunnen tonfisk, purjolök och hälften av den rivna osten i pajskalet.",
+      "Vispa ihop ägg, mjölk, dill, salt och svartpeppar, häll över fyllningen och toppa med resten av osten.",
+      "Grädda i mitten av ugnen i 30–35 minuter tills pajen stannat och fått fin färg."
+    ]
+  },
+  {
+    "slug": "rakpasta-med-vitlok-och-chili",
+    "title": "Räkpasta med vitlök och chili",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["skaldjur", "pasta", "snabb"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "spaghetti", "amount": 400, "unit": "g", "raw": "400 g spaghetti" },
+      { "name": "skalade räkor", "amount": 350, "unit": "g", "raw": "350 g skalade räkor" },
+      { "name": "vitlök", "amount": 3, "unit": "klyfta", "raw": "3 skivade vitlöksklyftor" },
+      { "name": "röd chili", "amount": 1, "unit": "st", "raw": "1 urkärnad och finhackad röd chili" },
+      { "name": "körsbärstomater", "amount": 250, "unit": "g", "raw": "250 g halverade körsbärstomater" },
+      { "name": "olivolja", "amount": 4, "unit": "msk", "raw": "4 msk olivolja" },
+      { "name": "citronsaft", "amount": 2, "unit": "msk", "raw": "2 msk citronsaft" },
+      { "name": "persilja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad persilja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Koka spaghettin al dente enligt förpackningen och spara 1 dl av pastavattnet.",
+      "Värm olivoljan i en stor stekpanna på medelvärme och fräs vitlök och chili försiktigt i 1 minut utan att vitlöken tar färg.",
+      "Lägg i körsbärstomaterna och låt dem fräsa med i 3 minuter tills de mjuknar.",
+      "Vänd ner den avrunna pastan, lite pastavatten och citronsaft i pannan.",
+      "Ta pannan från värmen och vänd snabbt ner räkorna och persiljan så att räkorna bara blir varma utan att bli sega.",
+      "Smaka av med salt och servera genast."
+    ]
+  },
+  {
+    "slug": "rakgryta-med-curry-och-ris",
+    "title": "Räkgryta med curry och ris",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["skaldjur", "gryta", "snabb", "ris"],
+    "diets": ["glutenfree", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "skalade räkor", "amount": 400, "unit": "g", "raw": "400 g skalade räkor" },
+      { "name": "basmatiris", "amount": 3, "unit": "dl", "raw": "3 dl basmatiris" },
+      { "name": "kokosmjölk", "amount": 1, "unit": "burk", "raw": "1 burk kokosmjölk (400 ml)" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 tärnad röd paprika" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 hackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 rivna vitlöksklyftor" },
+      { "name": "curry", "amount": 1, "unit": "msk", "raw": "1 msk gul curry" },
+      { "name": "lime", "amount": 0.5, "unit": "st", "raw": "0,5 lime, saften" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Koka basmatiriset enligt anvisningen på förpackningen.",
+      "Fräs lök, vitlök och paprika i rapsolja i en gryta på medelvärme i 4 minuter.",
+      "Pudra över curry och låt fräsa med i 1 minut under omrörning.",
+      "Häll i kokosmjölken och låt grytan sjuda utan lock i 8 minuter tills såsen tjocknar något.",
+      "Ta grytan från värmen, vänd ner räkorna och pressa i limesaft.",
+      "Smaka av med salt och servera genast med det nykokta riset."
+    ]
+  },
+  {
+    "slug": "sej-i-ugn-med-pesto-och-tomater",
+    "title": "Sej i ugn med pesto och tomater",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["fisk", "ugn", "snabb", "vardag"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "sejfilé", "amount": 600, "unit": "g", "raw": "600 g sejfilé" },
+      { "name": "grön pesto", "amount": 4, "unit": "msk", "raw": "4 msk grön pesto" },
+      { "name": "körsbärstomater", "amount": 250, "unit": "g", "raw": "250 g körsbärstomater" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader och koka potatisen mjuk i saltat vatten i 20 minuter.",
+      "Lägg sejfiléerna i en ugnsform ringlad med olivolja och krydda med salt och svartpeppar.",
+      "Bred grön pesto över fisken och fördela halverade körsbärstomater runt om i formen.",
+      "Baka i mitten av ugnen i 15–18 minuter tills fisken är vit och skivar sig lätt.",
+      "Servera fisken och de bakade tomaterna med kokt potatis."
+    ]
+  },
+  {
+    "slug": "fiskbiffar-med-kokt-potatis-och-remoulad",
+    "title": "Fiskbiffar med kokt potatis och remoulad",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["fisk", "husman", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 500, "unit": "g", "raw": "500 g vit fiskfilé, t.ex. torsk eller sej" },
+      { "name": "ägg", "amount": 1, "unit": "st", "raw": "1 ägg" },
+      { "name": "ströbröd", "amount": 0.5, "unit": "dl", "raw": "0,5 dl ströbröd" },
+      { "name": "gräslök", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad gräslök" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "majonnäs", "amount": 1, "unit": "dl", "raw": "1 dl majonnäs" },
+      { "name": "crème fraiche", "amount": 1, "unit": "dl", "raw": "1 dl crème fraiche" },
+      { "name": "pickles", "amount": 3, "unit": "msk", "raw": "3 msk finhackad inlagd gurka eller pickles" },
+      { "name": "curry", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk curry" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör till stekning" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Koka potatisen mjuk i saltat vatten i cirka 20 minuter.",
+      "Rör ihop majonnäs, crème fraiche, hackad pickles och curry till en remouladsås.",
+      "Mixa eller finhacka fiskfilén till en färs och blanda med ägg, ströbröd, gräslök och salt.",
+      "Forma 8 jämnstora biffar med fuktade händer.",
+      "Stek fiskbiffarna i smör på medelvärme i 3–4 minuter per sida tills de är gyllenbruna och genomstekta.",
+      "Servera med kokt potatis och remouladsås."
+    ]
+  },
+  {
+    "slug": "kolja-i-kramig-citronsas",
+    "title": "Kolja i krämig citronsås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["fisk", "krämig", "snabb", "vardag"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "koljafilé", "amount": 600, "unit": "g", "raw": "600 g koljafilé" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron, skal och saft" },
+      { "name": "schalottenlök", "amount": 1, "unit": "st", "raw": "1 finhackad schalottenlök" },
+      { "name": "fiskbuljongtärning", "amount": 1, "unit": "st", "raw": "1 fiskbuljongtärning" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad dill" },
+      { "name": "smör", "amount": 1, "unit": "msk", "raw": "1 msk smör" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g potatis" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" }
+    ],
+    "steps": [
+      "Skala och koka potatisen mjuk i saltat vatten i 20 minuter.",
+      "Fräs schalottenlöken mjuk i smör i en vid stekpanna med kant i 2 minuter.",
+      "Häll i matlagningsgrädde, smula ner fiskbuljongtärningen och tillsätt finrivet citronskal samt 1 msk citronsaft.",
+      "Låt såsen sjuda i 3 minuter och lägg sedan ner koljafiléerna i pannan.",
+      "Sjud under lock på svag värme i 6–8 minuter tills fisken är genomkokt.",
+      "Strö över hackad dill, smaka av med salt och vitpeppar och servera med potatisen."
+    ]
+  }
+  ,{
+    "slug": "varmrokt-lax-med-potatissallad",
+    "title": "Varmrökt lax med potatissallad",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["fisk", "snabb", "sommar", "vardag"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "varmrökt lax", "amount": 500, "unit": "g", "raw": "500 g varmrökt lax" },
+      { "name": "fast potatis", "amount": 800, "unit": "g", "raw": "800 g fast potatis" },
+      { "name": "gräddfil", "amount": 2, "unit": "dl", "raw": "2 dl gräddfil" },
+      { "name": "majonnäs", "amount": 0.5, "unit": "dl", "raw": "0,5 dl majonnäs" },
+      { "name": "rödlök", "amount": 1, "unit": "st", "raw": "1 finhackad rödlök" },
+      { "name": "rädisor", "amount": 100, "unit": "g", "raw": "100 g skivade rädisor" },
+      { "name": "gräslök", "amount": 0.5, "unit": "dl", "raw": "0,5 dl klippt gräslök" },
+      { "name": "dijonsenap", "amount": 1, "unit": "tsk", "raw": "1 tsk dijonsenap" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Skär potatisen i munsbitar och koka den mjuk i saltat vatten i 15 minuter. Låt den ånga av och svalna något.",
+      "Blanda gräddfil, majonnäs, dijonsenap, salt och svartpeppar i en stor skål.",
+      "Vänd ner den ljumma potatisen tillsammans med hackad rödlök, skivade rädisor och gräslök.",
+      "Lägg upp den varmrökta laxen på ett fat och servera tillsammans med potatissalladen."
+    ]
+  },
+  {
+    "slug": "makrill-i-tomatsas-med-pasta",
+    "title": "Makrill i tomatsås med pasta",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["fisk", "pasta", "snabb", "budget"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 400, "unit": "g", "raw": "400 g valfri pasta" },
+      { "name": "makrillfilé i tomatsås", "amount": 3, "unit": "burk", "raw": "3 burkar makrillfilé i tomatsås (à 125 g)" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 finhackad vitlöksklyfta" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "basilika", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad basilika" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan enligt anvisningen på förpackningen.",
+      "Fräs lök och vitlök i olivolja i en kastrull i 3 minuter.",
+      "Häll i krossade tomater, basilika, salt och svartpeppar och låt såsen koka ihop i 5 minuter.",
+      "Vänd försiktigt ner makrillen med sin tomatsås och låt allt bli genomvarmt i 2–3 minuter.",
+      "Servera såsen direkt över den nykokta pastan."
+    ]
+  },
+  {
+    "slug": "fisktacos-med-mangosalsa",
+    "title": "Fisktacos med mangosalsa",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["fisk", "texmex", "snabb"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "torskfilé", "amount": 500, "unit": "g", "raw": "500 g torskfilé eller sejfilé" },
+      { "name": "tortillabröd", "amount": 8, "unit": "st", "raw": "8 små tortillabröd" },
+      { "name": "mango", "amount": 250, "unit": "g", "raw": "250 g tärnad mango (färsk eller tinad)" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 finhackad rödlök" },
+      { "name": "lime", "amount": 1, "unit": "st", "raw": "1 lime" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk spiskummin" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "gräddfil", "amount": 2, "unit": "dl", "raw": "2 dl gräddfil" },
+      { "name": "vitkål", "amount": 150, "unit": "g", "raw": "150 g finstrimlad vitkål" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Blanda tärnad mango, finhackad rödlök, saften från halva limen och en nypa salt till en frisk salsa.",
+      "Skär fisken i remsor och vänd dem i spiskummin, paprikapulver och salt.",
+      "Stek fisken i rapsolja på medelhög värme i 3–4 minuter tills den har fin stekyta och är genomstekt.",
+      "Värm tortillabröden snabbt i en torr stekpanna eller i mikron.",
+      "Fyll bröden med strimlad vitkål, kryddig fisk, mangosalsa, gräddfil och extra limeklyftor."
+    ]
+  },
+  {
+    "slug": "wokade-nudlar-med-rakor",
+    "title": "Wokade nudlar med räkor",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["skaldjur", "asiatiskt", "snabb", "nudlar"],
+    "diets": ["lactosefree"],
+    "ingredients_parsed": [
+      { "name": "äggnudlar", "amount": 300, "unit": "g", "raw": "300 g äggnudlar" },
+      { "name": "skalade räkor", "amount": 350, "unit": "g", "raw": "350 g skalade räkor" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 strimlade morötter" },
+      { "name": "broccoli", "amount": 250, "unit": "g", "raw": "250 g broccoli i små buketter" },
+      { "name": "salladslök", "amount": 3, "unit": "st", "raw": "3 skivade salladslökar" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 rivna vitlöksklyftor" },
+      { "name": "sojasås", "amount": 3, "unit": "msk", "raw": "3 msk japansk sojasås" },
+      { "name": "sweet chilisås", "amount": 3, "unit": "msk", "raw": "3 msk sweet chilisås" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" }
+    ],
+    "steps": [
+      "Koka äggnudlarna enligt anvisningen på förpackningen och skölj dem snabbt i kallt vatten.",
+      "Rör ihop sojasås och sweet chilisås i en liten skål.",
+      "Hetta upp rapsoljan i en wok eller stor stekpanna och fräs morötter och broccoli på hög värme i 3–4 minuter.",
+      "Tillsätt vitlök, salladslök, nudlar och såsen och woka under omrörning i 2 minuter.",
+      "Dra pannan från värmen, vänd ner räkorna så att de blir varma och servera direkt."
+    ]
+  },
+  {
+    "slug": "pasta-med-graddig-svampsas",
+    "title": "Pasta med gräddig svampsås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "krämig", "snabb"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "tagliatelle", "amount": 400, "unit": "g", "raw": "400 g tagliatelle eller pappardelle" },
+      { "name": "champinjoner", "amount": 400, "unit": "g", "raw": "400 g skivade champinjoner eller skogssvamp" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 finhackade vitlöksklyftor" },
+      { "name": "matlagningsgrädde", "amount": 3, "unit": "dl", "raw": "3 dl matlagningsgrädde" },
+      { "name": "timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "parmesanost", "amount": 1, "unit": "dl", "raw": "1 dl riven parmesanost" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan enligt anvisningen på förpackningen och spara 1 dl av pastavattnet.",
+      "Stek svampen i en torr panna tills vätskan kokat bort, lägg sedan i smör, lök och vitlök och fräs i 4 minuter tills svampen fått fin färg.",
+      "Tillsätt timjan, matlagningsgrädde, salt och svartpeppar och låt såsen sjuda i 5 minuter.",
+      "Rör ner parmesanosten och blanda såsen med pastan.",
+      "Späd med lite pastavatten om det behövs och servera genast."
+    ]
+  },
+  {
+    "slug": "pasta-med-rostad-paprikasas",
+    "title": "Pasta med rostad paprikasås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 40,
+    "health": "healthy",
+    "tags": ["pasta", "vegetarisk", "ugn"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "penne", "amount": 400, "unit": "g", "raw": "400 g penne eller rigatoni" },
+      { "name": "röd paprika", "amount": 3, "unit": "st", "raw": "3 röda paprikor" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 gul lök" },
+      { "name": "vitlök", "amount": 3, "unit": "klyfta", "raw": "3 oskalade vitlöksklyftor" },
+      { "name": "olivolja", "amount": 3, "unit": "msk", "raw": "3 msk olivolja" },
+      { "name": "grönsaksbuljong", "amount": 1.5, "unit": "dl", "raw": "1,5 dl grönsaksbuljong" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader. Kärna ur paprikorna och skär paprika och lök i grova bitar.",
+      "Lägg paprika, lök och oskalade vitlöksklyftor på en plåt, ringla över olivolja och rosta i 25 minuter tills kanterna mörknar lätt.",
+      "Koka pastan under tiden enligt förpackningens anvisning.",
+      "Tryck ut de mjuka vitlöksklyftorna ur skalet och mixa dem med rostad paprika, lök, grönsaksbuljong och citronsaft till en slät sås.",
+      "Smaka av med salt och svartpeppar, vänd ihop med den nykokta pastan och servera direkt."
+    ]
+  },
+  {
+    "slug": "pasta-med-tomatsas-och-mozzarella",
+    "title": "Pasta med tomatsås och mozzarella",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "barnvänlig", "snabb"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "penne", "amount": 400, "unit": "g", "raw": "400 g penne" },
+      { "name": "krossade tomater", "amount": 2, "unit": "burk", "raw": "2 burkar krossade tomater (à 400 g)" },
+      { "name": "mozzarella", "amount": 250, "unit": "g", "raw": "250 g färsk mozzarella" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 rivna vitlöksklyftor" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "basilika", "amount": 0.5, "unit": "dl", "raw": "0,5 dl färska basilikablad" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka pastan al dente enligt förpackningens anvisning.",
+      "Fräs lök och vitlök mjuka i olivolja i en kastrull i 3 minuter.",
+      "Häll i krossade tomater, salt och svartpeppar och låt såsen småkoka i 12 minuter.",
+      "Riv mozzarellan i bitar och blanda den heta pastan med tomatsåsen.",
+      "Vänd ner mozzarellan och färsk basilika precis före servering så att osten börjar smälta mjukt."
+    ]
+  },
+  {
+    "slug": "pasta-aglio-e-olio",
+    "title": "Pasta aglio e olio",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "snabb", "budget"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "spaghetti", "amount": 400, "unit": "g", "raw": "400 g spaghetti" },
+      { "name": "olivolja", "amount": 0.75, "unit": "dl", "raw": "0,75 dl god olivolja" },
+      { "name": "vitlök", "amount": 5, "unit": "klyfta", "raw": "5 tunt skivade vitlöksklyftor" },
+      { "name": "chiliflakes", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk chiliflakes" },
+      { "name": "persilja", "amount": 1, "unit": "dl", "raw": "1 dl finhackad bladpersilja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Koka spaghettin al dente i rikligt med saltat vatten och spara 1,5 dl av kokvattnet.",
+      "Värm olivoljan på låg värme i en vid stekpanna och lägg i skivad vitlök och chiliflakes.",
+      "Låt vitlöken fräsa försiktigt i 2 minuter tills den doftar gott men inte blir brun.",
+      "Lyft över spaghettin till pannan tillsammans med 1 dl av pastavattnet och vänd runt kraftigt så att olja och stärkelse bildar en blank sås.",
+      "Blanda ner bladpersilja, smaka av med salt och servera genast."
+    ]
+  },
+  {
+    "slug": "pasta-arrabbiata",
+    "title": "Pasta arrabbiata",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["pasta", "vegetarisk", "snabb", "stark"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "penne", "amount": 400, "unit": "g", "raw": "400 g penne" },
+      { "name": "krossade tomater", "amount": 2, "unit": "burk", "raw": "2 burkar krossade tomater (à 400 g)" },
+      { "name": "vitlök", "amount": 3, "unit": "klyfta", "raw": "3 skivade vitlöksklyftor" },
+      { "name": "chiliflakes", "amount": 1, "unit": "tsk", "raw": "1 tsk chiliflakes" },
+      { "name": "olivolja", "amount": 3, "unit": "msk", "raw": "3 msk olivolja" },
+      { "name": "persilja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad persilja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Koka pastan al dente enligt anvisningen på förpackningen.",
+      "Hetta upp olivoljan i en stekpanna på medelvärme och fräs vitlök och chiliflakes i 1 minut utan att vitlöken bränns.",
+      "Häll i krossade tomater och salt och låt såsen koka ihop utan lock i 12–15 minuter.",
+      "Vänd ner den nykokta pastan i tomatsåsen och toppa med hackad persilja vid servering."
+    ]
+  },
+  {
+    "slug": "pasta-med-gron-pesto-och-korsbarstomater",
+    "title": "Pasta med grön pesto och körsbärstomater",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "snabb", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "fusilli", "amount": 400, "unit": "g", "raw": "400 g fusilli eller farfalle" },
+      { "name": "grön pesto", "amount": 1.5, "unit": "dl", "raw": "1,5 dl grön pesto" },
+      { "name": "körsbärstomater", "amount": 250, "unit": "g", "raw": "250 g halverade körsbärstomater" },
+      { "name": "pinjenötter", "amount": 2, "unit": "msk", "raw": "2 msk pinjenötter eller solroskärnor" },
+      { "name": "parmesanost", "amount": 1, "unit": "dl", "raw": "1 dl riven parmesanost" },
+      { "name": "ruccola", "amount": 50, "unit": "g", "raw": "50 g ruccola" }
+    ],
+    "steps": [
+      "Koka pastan enligt anvisningen på förpackningen och spara 1 dl av kokvattnet.",
+      "Rosta pinjenötterna hastigt i en torr stekpanna tills de får lätt färg.",
+      "Blanda den avrunna pastan med grön pesto och några matskedar pastavatten så att peston fördelas jämnt.",
+      "Vänd ner halverade körsbärstomater och ruccola och toppa med rostade pinjenötter och riven parmesan."
+    ]
+  },
+  {
+    "slug": "pasta-med-citron-och-parmesan",
+    "title": "Pasta med citron och parmesan",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "snabb", "krämig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "spaghetti", "amount": 400, "unit": "g", "raw": "400 g spaghetti eller linguine" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 ekologisk citron, skal och saft" },
+      { "name": "parmesanost", "amount": 2, "unit": "dl", "raw": "2 dl finriven parmesanost" },
+      { "name": "smör", "amount": 50, "unit": "g", "raw": "50 g smör" },
+      { "name": "svartpeppar", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk grovmalen svartpeppar" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Koka pastan al dente i lättsaltat vatten och spara 1,5 dl av pastavattnet.",
+      "Smält smöret på låg värme i en vid stekpanna och rör ner finrivet citronskal och 2 msk citronsaft.",
+      "Lyft över pastan till pannan tillsammans med 1 dl pastavatten.",
+      "Ta pannan från värmen och rör ner parmesanosten lite i taget tills en len och krämig sås bildas.",
+      "Krydda med grovmalen svartpeppar och salt och servera genast."
+    ]
+  },
+  {
+    "slug": "pasta-med-broccoli-och-vitlok",
+    "title": "Pasta med broccoli och vitlök",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["pasta", "vegetarisk", "snabb", "vardag"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 400, "unit": "g", "raw": "400 g valfri kort pasta" },
+      { "name": "broccoli", "amount": 400, "unit": "g", "raw": "400 g broccoli i små buketter" },
+      { "name": "vitlök", "amount": 3, "unit": "klyfta", "raw": "3 skivade vitlöksklyftor" },
+      { "name": "olivolja", "amount": 4, "unit": "msk", "raw": "4 msk olivolja" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 citron, skal och saft" },
+      { "name": "chiliflakes", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk chiliflakes" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Koka pastan i saltat vatten. Lägg ner broccolibuketterna i samma kastrull när det återstår 3 minuter av koktiden.",
+      "Spara 1 dl av kokvattnet innan du häller av pasta och broccoli.",
+      "Fräs vitlök och chiliflakes mjukt i olivolja på medelvärme i 1 minut i en stor panna.",
+      "Vänd ner pasta, broccoli, citronskal, 2 msk citronsaft och lite kokvatten i pannan.",
+      "Smaka av med salt och servera direkt."
+    ]
+  },
+  {
+    "slug": "ugnsbakad-fetaostpasta-med-tomater",
+    "title": "Ugnsbakad fetaostpasta med tomater",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "ugn", "vardag"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "pasta", "amount": 400, "unit": "g", "raw": "400 g kort pasta, t.ex. rigatoni" },
+      { "name": "fetaost", "amount": 200, "unit": "g", "raw": "200 g fetaost i hel bit" },
+      { "name": "körsbärstomater", "amount": 500, "unit": "g", "raw": "500 g körsbärstomater" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 krossade vitlöksklyftor" },
+      { "name": "olivolja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl olivolja" },
+      { "name": "oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "basilika", "amount": 0.5, "unit": "dl", "raw": "0,5 dl färsk basilika" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader.",
+      "Lägg fetaosten i mitten av en ugnsform och fördela körsbärstomater och vitlök runt om.",
+      "Ringla över olivolja, strö på oregano och svartpeppar och baka i 25 minuter tills tomaterna spruckit och osten är mjuk.",
+      "Koka pastan under tiden och spara 1 dl av pastavattnet.",
+      "Mosa fetaost och tomater med en gaffel direkt i formen till en krämig sås, vänd ner pastan, basilika och lite pastavatten och servera."
+    ]
+  },
+  {
+    "slug": "mac-and-cheese-i-ugn",
+    "title": "Mac and cheese i ugn",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 40,
+    "health": "indulgent",
+    "tags": ["pasta", "vegetarisk", "ugn", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "makaroner", "amount": 350, "unit": "g", "raw": "350 g makaroner" },
+      { "name": "smör", "amount": 40, "unit": "g", "raw": "40 g smör" },
+      { "name": "vetemjöl", "amount": 3, "unit": "msk", "raw": "3 msk vetemjöl" },
+      { "name": "mjölk", "amount": 6, "unit": "dl", "raw": "6 dl mjölk" },
+      { "name": "cheddarost", "amount": 250, "unit": "g", "raw": "250 g riven lagrad cheddarost" },
+      { "name": "dijonsenap", "amount": 1, "unit": "tsk", "raw": "1 tsk dijonsenap" },
+      { "name": "ströbröd", "amount": 0.5, "unit": "dl", "raw": "0,5 dl ströbröd" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och koka makaronerna 2 minuter kortare än förpackningens anvisning.",
+      "Smält smöret i en kastrull, vispa ner vetemjölet och häll i mjölken lite i taget under vispning.",
+      "Låt såsen koka i 4 minuter tills den tjocknar. Ta från värmen och rör ner tre fjärdedelar av cheddarosten, dijonsenap, salt och svartpeppar.",
+      "Blanda ostsåsen med de avrunna makaronerna och häll över i en smord ugnsform.",
+      "Strö över resten av osten och ströbröd och gratinera i mitten av ugnen i 15–20 minuter tills ytan är gyllenbrun och bubblande."
+    ]
+  },
+  {
+    "slug": "tortellini-i-tomat-och-spenatsas",
+    "title": "Tortellini i tomat- och spenatsås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "balanced",
+    "tags": ["pasta", "vegetarisk", "snabb", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "färsk osttortellini", "amount": 500, "unit": "g", "raw": "500 g färsk osttortellini" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "matlagningsgrädde", "amount": 2, "unit": "dl", "raw": "2 dl matlagningsgrädde" },
+      { "name": "bladspenat", "amount": 150, "unit": "g", "raw": "150 g färsk bladspenat" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 finhackad vitlöksklyfta" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Fräs lök och vitlök mjuka i olivolja i en stor stekpanna i 3 minuter.",
+      "Tillsätt krossade tomater och matlagningsgrädde och låt såsen småkoka i 5 minuter.",
+      "Koka tortellinin i lättsaltat vatten enligt förpackningens anvisning (oftast 3–4 minuter).",
+      "Vänd ner bladspenaten i tomatsåsen så att den sjunker ihop och krydda med salt och svartpeppar.",
+      "Blanda ner den avrunna tortellinin i såsen och servera genast."
+    ]
+  },
+  {
+    "slug": "gnocchi-med-salvia-och-brynt-smor",
+    "title": "Gnocchi med salvia och brynt smör",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "indulgent",
+    "tags": ["pasta", "vegetarisk", "snabb"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "potatisgnocchi", "amount": 600, "unit": "g", "raw": "600 g färsk potatisgnocchi" },
+      { "name": "smör", "amount": 75, "unit": "g", "raw": "75 g smör" },
+      { "name": "salvia", "amount": 15, "unit": "st", "raw": "15 färska salviablad" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 lätt krossad vitlöksklyfta" },
+      { "name": "parmesanost", "amount": 1.5, "unit": "dl", "raw": "1,5 dl riven parmesanost" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm nymalen svartpeppar" }
+    ],
+    "steps": [
+      "Koka gnocchin i saltat vatten tills bitarna flyter upp till ytan, cirka 2–3 minuter, och häll av vattnet.",
+      "Smält smöret i en stor stekpanna på medelvärme och lägg i salviabladen och vitlöksklyftan.",
+      "Låt smöret brynas under omrörning tills det skummar, doftar nötigt och salvian blir krispig. Plocka ur vitlöksklyftan.",
+      "Lägg i den kokta gnocchin och stek i det brynta smöret i 2–3 minuter så att bitarna får lätt gyllene yta.",
+      "Pressa över citronsaft, krydda med svartpeppar och servera med rikligt med riven parmesan."
+    ]
+  },
+  {
+    "slug": "gnocchi-i-ugn-med-tomatsas-och-ost",
+    "title": "Gnocchi i ugn med tomatsås och ost",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["vegetarisk", "ugn", "barnvänlig", "vardag"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "potatisgnocchi", "amount": 600, "unit": "g", "raw": "600 g färsk potatisgnocchi" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "mozzarella", "amount": 200, "unit": "g", "raw": "200 g riven eller skivad mozzarella" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 hackade vitlöksklyftor" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Fräs lök och vitlök i olivolja i en kastrull i 3 minuter, tillsätt krossade tomater, oregano, salt och svartpeppar och låt sjuda i 5 minuter.",
+      "Blanda den okokta färska gnocchin med tomatsåsen i en ugnsform.",
+      "Fördela mozzarellan jämnt över formen.",
+      "Gratinera i mitten av ugnen i 15–18 minuter tills osten är smält och gyllenbrun och gnocchin är mjuk."
+    ]
+  },
+  {
+    "slug": "hemmagjord-pizza-margherita",
+    "title": "Hemmagjord pizza margherita",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 75,
+    "health": "indulgent",
+    "tags": ["pizza", "vegetarisk", "ugn", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 6, "unit": "dl", "raw": "6 dl vetemjöl special" },
+      { "name": "vatten", "amount": 2.5, "unit": "dl", "raw": "2,5 dl ljummet vatten" },
+      { "name": "torrjäst", "amount": 2, "unit": "tsk", "raw": "2 tsk torrjäst" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "salt", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk salt" },
+      { "name": "passerade tomater", "amount": 2.5, "unit": "dl", "raw": "2,5 dl passerade tomater" },
+      { "name": "mozzarella", "amount": 250, "unit": "g", "raw": "250 g färsk mozzarella" },
+      { "name": "basilika", "amount": 1, "unit": "dl", "raw": "1 dl färska basilikablad" }
+    ],
+    "steps": [
+      "Blanda vetemjöl, torrjäst och 1 tsk salt i en bunke. Häll i ljummet vatten och olivolja och knåda degen smidig i 8 minuter.",
+      "Täck bunken med en bakduk och låt degen jäsa i 45 minuter.",
+      "Sätt ugnen på 250 grader och låt en plåt bli het inne i ugnen.",
+      "Dela degen i 2–4 bitar och kavla eller tryck ut tunna bottnar på bakplåtspapper.",
+      "Krydda de passerade tomaterna med 0,5 tsk salt, bred tunt över bottnarna och lägg på riven mozzarella.",
+      "Dra över bakplåtspappret till den heta plåten, grädda i 8–10 minuter tills kanterna är frasiga och toppa med färsk basilika."
+    ]
+  },
+  {
+    "slug": "hemmagjord-pizza-med-skinka-och-champinjoner",
+    "title": "Hemmagjord pizza med skinka och champinjoner",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 75,
+    "health": "indulgent",
+    "tags": ["pizza", "ugn", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 6, "unit": "dl", "raw": "6 dl vetemjöl special" },
+      { "name": "vatten", "amount": 2.5, "unit": "dl", "raw": "2,5 dl ljummet vatten" },
+      { "name": "torrjäst", "amount": 2, "unit": "tsk", "raw": "2 tsk torrjäst" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "passerade tomater", "amount": 2.5, "unit": "dl", "raw": "2,5 dl passerade tomater" },
+      { "name": "riven ost", "amount": 3, "unit": "dl", "raw": "3 dl riven mozzarella eller hushållsost" },
+      { "name": "rökt skinka", "amount": 150, "unit": "g", "raw": "150 g strimlad rökt skinka" },
+      { "name": "champinjoner", "amount": 150, "unit": "g", "raw": "150 g tunt skivade champinjoner" },
+      { "name": "oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "salt", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk salt" }
+    ],
+    "steps": [
+      "Blanda mjöl, torrjäst och 1 tsk salt. Tillsätt vatten och olivolja och knåda till en elastisk deg i 8 minuter.",
+      "Låt degen jäsa övertäckt i 45 minuter och värm ugnen till 250 grader med en plåt inuti.",
+      "Kavla ut degen tunt på bakplåtspapper.",
+      "Bred ut passerade tomater blandade med oregano och 0,5 tsk salt över bottnen.",
+      "Strö över riven ost och fördela skinka och skivade champinjoner ovanpå.",
+      "Grädda på den heta plåten i 8–10 minuter tills osten bubblar och kanterna är gyllene."
+    ]
+  },
+  {
+    "slug": "tortillapizza-med-mozzarella-och-ruccola",
+    "title": "Tortillapizza med mozzarella och ruccola",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 15,
+    "health": "balanced",
+    "tags": ["pizza", "vegetarisk", "snabb", "ugn"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "tortillabröd", "amount": 4, "unit": "st", "raw": "4 stora tortillabröd" },
+      { "name": "passerade tomater", "amount": 2, "unit": "dl", "raw": "2 dl passerade tomater" },
+      { "name": "mozzarella", "amount": 250, "unit": "g", "raw": "250 g mozzarella" },
+      { "name": "körsbärstomater", "amount": 150, "unit": "g", "raw": "150 g skivade körsbärstomater" },
+      { "name": "ruccola", "amount": 60, "unit": "g", "raw": "60 g ruccola" },
+      { "name": "oregano", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad oregano" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och lägg tortillabröden på två plåtar med bakplåtspapper.",
+      "Blanda passerade tomater med oregano och salt och bred ett tunt lager på varje tortillabröd.",
+      "Fördela riven mozzarella och skivade körsbärstomater över bröden.",
+      "Grädda i 7–9 minuter tills kanterna är frasiga och osten smält.",
+      "Toppa med färsk ruccola och ringla över lite olivolja före servering."
+    ]
+  },
+  {
+    "slug": "pizzabullar-med-tomatsas-och-ost",
+    "title": "Pizzabullar med tomatsås och ost",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 75,
+    "health": "indulgent",
+    "tags": ["pizza", "vegetarisk", "ugn", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 7, "unit": "dl", "raw": "7 dl vetemjöl" },
+      { "name": "mjölk", "amount": 2.5, "unit": "dl", "raw": "2,5 dl ljummen mjölk" },
+      { "name": "torrjäst", "amount": 2, "unit": "tsk", "raw": "2 tsk torrjäst" },
+      { "name": "rapsolja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl rapsolja" },
+      { "name": "tomatpuré", "amount": 4, "unit": "msk", "raw": "4 msk tomatpuré" },
+      { "name": "krossade tomater", "amount": 1, "unit": "dl", "raw": "1 dl krossade tomater" },
+      { "name": "riven ost", "amount": 3, "unit": "dl", "raw": "3 dl riven ost" },
+      { "name": "oregano", "amount": 2, "unit": "tsk", "raw": "2 tsk torkad oregano" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Blanda vetemjöl, torrjäst och salt. Tillsätt ljummen mjölk och rapsolja och knåda till en smidig deg.",
+      "Låt degen jäsa under bakduk i 30 minuter och sätt ugnen på 225 grader.",
+      "Kavla ut degen till en stor rektangel på mjölat bakbord.",
+      "Rör ihop tomatpuré, krossade tomater och oregano, bred blandningen över degen och strö över nästan all riven ost.",
+      "Rulla ihop från långsidan, skär i 16–20 skivor och lägg dem med snittytan uppåt på bakplåtspapper. Låt jäsa 15 minuter.",
+      "Strö över resten av osten och grädda i mitten av ugnen i 12–15 minuter tills bullarna är gyllenbruna."
+    ]
+  },
+  {
+    "slug": "ost-och-skinkpaj",
+    "title": "Ost- och skinkpaj",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 60,
+    "health": "indulgent",
+    "tags": ["paj", "ugn", "vardag", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "rökt skinka", "amount": 200, "unit": "g", "raw": "200 g tärnad rökt skinka" },
+      { "name": "riven ost", "amount": 3, "unit": "dl", "raw": "3 dl riven lagrad ost" },
+      { "name": "purjolök", "amount": 0.5, "unit": "st", "raw": "0,5 strimlad purjolök" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "mjölk", "amount": 2, "unit": "dl", "raw": "2 dl mjölk" },
+      { "name": "vispgrädde", "amount": 1, "unit": "dl", "raw": "1 dl vispgrädde" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Nyp ihop vetemjöl och smör till en smulig massa och blanda snabbt ihop med kallt vatten.",
+      "Tryck ut degen i en pajform, nagga botten med gaffel och förgrädda i 10 minuter.",
+      "Fördela skinka, strimlad purjolök och riven ost jämnt i det förgräddade pajskalet.",
+      "Vispa ihop ägg, mjölk, vispgrädde, salt och svartpeppar och häll över fyllningen.",
+      "Grädda i nedre delen av ugnen i 30–35 minuter tills pajen stannat helt och fått fin gyllene yta."
+    ]
+  },
+  {
+    "slug": "vasterbottenspaj",
+    "title": "Västerbottenspaj",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 60,
+    "health": "indulgent",
+    "tags": ["paj", "vegetarisk", "ugn", "festlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "västerbottensost", "amount": 300, "unit": "g", "raw": "300 g riven västerbottensost" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Arbeta snabbt ihop vetemjöl, smör och kallt vatten till en deg.",
+      "Tryck ut degen i en pajform, nagga botten och förgrädda i 10 minuter.",
+      "Vispa ihop ägg, vispgrädde, mjölk, salt och svartpeppar i en bunke.",
+      "Lägg den rivna västerbottensosten i pajskalet och häll över äggstanningen.",
+      "Grädda i mitten av ugnen i 30–35 minuter tills pajen har stannat och fått fin gyllenbrun yta. Låt svalna något före servering."
+    ]
+  }
+  ,{
+    "slug": "spenat-och-fetaostpaj",
+    "title": "Spenat- och fetaostpaj",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 55,
+    "health": "balanced",
+    "tags": ["paj", "vegetarisk", "ugn", "vardag"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "bladspenat", "amount": 250, "unit": "g", "raw": "250 g färsk bladspenat" },
+      { "name": "fetaost", "amount": 150, "unit": "g", "raw": "150 g fetaost" },
+      { "name": "rödlök", "amount": 1, "unit": "st", "raw": "1 skivad rödlök" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "mjölk", "amount": 2.5, "unit": "dl", "raw": "2,5 dl mjölk" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Nyp ihop vetemjöl och smör och arbeta snabbt samman med kallt vatten.",
+      "Tryck ut degen i en pajform, nagga botten och förgrädda i 10 minuter.",
+      "Fräs rödlök och spenat hastigt i en klick smör tills spenaten sjunkit ihop och vätskan kokat bort.",
+      "Lägg spenatblandningen i pajskalet och smula över fetaosten.",
+      "Vispa ihop ägg, mjölk, salt och svartpeppar och häll över fyllningen.",
+      "Grädda i mitten av ugnen i 30–35 minuter tills äggstanningen stannat och pajen fått fin färg."
+    ]
+  },
+  {
+    "slug": "broccolipaj-med-adelost",
+    "title": "Broccolipaj med ädelost",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 55,
+    "health": "balanced",
+    "tags": ["paj", "vegetarisk", "ugn"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 125, "unit": "g", "raw": "125 g kallt smör" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "broccoli", "amount": 350, "unit": "g", "raw": "350 g broccoli i små buketter" },
+      { "name": "ädelost", "amount": 140, "unit": "g", "raw": "140 g ädelost" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "matlagningsgrädde", "amount": 2.5, "unit": "dl", "raw": "2,5 dl matlagningsgrädde" },
+      { "name": "valnötter", "amount": 0.5, "unit": "dl", "raw": "0,5 dl grovhackade valnötter" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Nyp ihop vetemjöl, smör och kallt vatten till en pajdeg, tryck ut i en form och förgrädda i 10 minuter.",
+      "Förväll broccolibuketterna i lättsaltat vatten i 2 minuter och låt dem rinna av väl.",
+      "Lägg broccolin i pajskalet och smula över ädelosten.",
+      "Vispa ihop ägg, matlagningsgrädde och svartpeppar och häll över pajen.",
+      "Strö över valnötterna och grädda i mitten av ugnen i 30–35 minuter tills pajen stannat och är gyllenbrun."
+    ]
+  },
+  {
+    "slug": "purjolokspaj-med-ost",
+    "title": "Purjolökspaj med ost",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 55,
+    "health": "balanced",
+    "tags": ["paj", "vegetarisk", "ugn", "vardag"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 140, "unit": "g", "raw": "140 g smör (till deg och stekning)" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "purjolök", "amount": 2, "unit": "st", "raw": "2 sköljda och strimlade purjolökar" },
+      { "name": "riven ost", "amount": 2.5, "unit": "dl", "raw": "2,5 dl riven lagrad ost" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "mjölk", "amount": 2.5, "unit": "dl", "raw": "2,5 dl mjölk" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Arbeta ihop vetemjöl, 125 g kallt smör och vatten till en deg, tryck ut i en pajform och förgrädda i 10 minuter.",
+      "Fräs purjolöken mjuk på medelvärme i resten av smöret i 5–6 minuter utan att den tar färg.",
+      "Lägg den mjuka purjolöken och riven ost i pajskalet.",
+      "Vispa ihop ägg, mjölk, salt och svartpeppar och häll över fyllningen.",
+      "Grädda i 30–35 minuter tills pajen fått gyllene färg och äggstanningen stannat."
+    ]
+  },
+  {
+    "slug": "svamppaj-med-timjan",
+    "title": "Svamppaj med timjan",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 60,
+    "health": "balanced",
+    "tags": ["paj", "vegetarisk", "ugn", "höst"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "smör", "amount": 150, "unit": "g", "raw": "150 g smör (till deg och stekning)" },
+      { "name": "vatten", "amount": 2, "unit": "msk", "raw": "2 msk kallt vatten" },
+      { "name": "champinjoner", "amount": 400, "unit": "g", "raw": "400 g skivade champinjoner eller skogssvamp" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" },
+      { "name": "riven ost", "amount": 2, "unit": "dl", "raw": "2 dl riven lagrad ost" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "mjölk", "amount": 1, "unit": "dl", "raw": "1 dl mjölk" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 200 grader. Nyp ihop vetemjöl, 125 g kallt smör och vatten, tryck ut degen i en pajform och förgrädda i 10 minuter.",
+      "Stek svampen i en torr panna tills vätskan försvunnit, lägg i resten av smöret, lök och timjan och fräs i 5 minuter.",
+      "Fördela svampfräset och den rivna osten i pajskalet.",
+      "Vispa ihop ägg, grädde, mjölk, salt och svartpeppar och häll över fyllningen.",
+      "Grädda i mitten av ugnen i 30–35 minuter tills pajen stannat och har en gyllenbrun yta."
+    ]
+  },
+  {
+    "slug": "pannkakor-med-sylt-och-gradde",
+    "title": "Pannkakor med sylt och grädde",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "indulgent",
+    "tags": ["husman", "vegetarisk", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "mjölk", "amount": 6, "unit": "dl", "raw": "6 dl mjölk" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 ägg" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "smör", "amount": 3, "unit": "msk", "raw": "3 msk smör till stekning" },
+      { "name": "vispgrädde", "amount": 2, "unit": "dl", "raw": "2 dl vispgrädde" },
+      { "name": "jordgubbssylt", "amount": 2, "unit": "dl", "raw": "2 dl jordgubbs- eller hallonsylt" }
+    ],
+    "steps": [
+      "Vispa ihop vetemjöl, salt och hälften av mjölken i en bunke till en slät och klumpfri smet.",
+      "Vispa ner resten av mjölken och äggen och låt smeten vila i 5 minuter.",
+      "Vispa grädden lagom fast och ställ fram sylten.",
+      "Smält lite smör i en stekpanna på medelhög värme och grädda tunna pannkakor, cirka 1–2 minuter per sida tills de är gyllene.",
+      "Servera pannkakorna varma med sylt och vispad grädde."
+    ]
+  },
+  {
+    "slug": "ugnspannkaka-med-rivna-morotter",
+    "title": "Ugnspannkaka med rivna morötter",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["husman", "vegetarisk", "ugn", "barnvänlig"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "vetemjöl", "amount": 3, "unit": "dl", "raw": "3 dl vetemjöl" },
+      { "name": "mjölk", "amount": 6, "unit": "dl", "raw": "6 dl mjölk" },
+      { "name": "ägg", "amount": 4, "unit": "st", "raw": "4 ägg" },
+      { "name": "morot", "amount": 3, "unit": "st", "raw": "3 grovrivna morötter" },
+      { "name": "smör", "amount": 2, "unit": "msk", "raw": "2 msk smör" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "lingonsylt", "amount": 1.5, "unit": "dl", "raw": "1,5 dl lingonsylt till servering" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader och smörj en långpanna eller stor ugnsform med smöret.",
+      "Vispa ihop vetemjöl, salt och hälften av mjölken till en slät smet.",
+      "Vispa ner resten av mjölken och äggen och blanda sedan ner de rivna morötterna.",
+      "Häll smeten i formen och grädda i mitten av ugnen i 25–30 minuter tills ugnspannkakan har rest sig och fått fin gyllenbrun färg.",
+      "Skär i rutor och servera med lingonsylt."
+    ]
+  },
+  {
+    "slug": "potatisbullar-med-lingonsylt-och-keso",
+    "title": "Potatisbullar med lingonsylt och keso",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["husman", "vegetarisk", "barnvänlig", "vardag"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "mjölig potatis", "amount": 900, "unit": "g", "raw": "900 g mjölig potatis" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "smör", "amount": 50, "unit": "g", "raw": "50 g smör (till smet och stekning)" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "vitpeppar", "amount": 1, "unit": "krm", "raw": "1 krm vitpeppar" },
+      { "name": "keso", "amount": 250, "unit": "g", "raw": "250 g keso" },
+      { "name": "lingonsylt", "amount": 1.5, "unit": "dl", "raw": "1,5 dl lingonsylt" }
+    ],
+    "steps": [
+      "Skala och koka potatisen helt mjuk i lättsaltat vatten i cirka 20 minuter. Häll av vattnet och låt potatisen ånga av.",
+      "Pressa eller mosa potatisen och blanda ner ägg, 25 g smör, salt och vitpeppar till en formbar smet.",
+      "Forma runda, platta potatisbullar med fuktade händer.",
+      "Stek potatisbullarna i resten av smöret på medelvärme i 3–4 minuter per sida tills de fått fin gyllenbrun stekyta.",
+      "Servera varma med lingonsylt och keso."
+    ]
+  },
+  {
+    "slug": "risotto-med-champinjoner-och-parmesan",
+    "title": "Risotto med champinjoner och parmesan",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 40,
+    "health": "balanced",
+    "tags": ["ris", "vegetarisk", "krämig"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "arborioris", "amount": 3.5, "unit": "dl", "raw": "3,5 dl arborioris eller carnaroliris" },
+      { "name": "champinjoner", "amount": 350, "unit": "g", "raw": "350 g skivade champinjoner" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 finhackade vitlöksklyftor" },
+      { "name": "grönsaksbuljong", "amount": 1, "unit": "l", "raw": "1 l varm grönsaksbuljong" },
+      { "name": "parmesanost", "amount": 2, "unit": "dl", "raw": "2 dl finriven parmesanost" },
+      { "name": "smör", "amount": 40, "unit": "g", "raw": "40 g smör" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Håll grönsaksbuljongen varm i en kastrull bredvid spisen.",
+      "Stek champinjonerna i hälften av smöret med timjan tills de fått fin färg och lägg dem åt sidan.",
+      "Fräs lök och vitlök mjuka i olivolja i en vid kastrull i 3 minuter. Tillsätt riset och låt det fräsa glansigt i 2 minuter.",
+      "Späd med varm buljong, en slev i taget, och rör ofta tills vätskan kokat in innan du häller på nästa. Fortsätt i 18–20 minuter tills riset är krämigt med lätt tuggmotstånd.",
+      "Ta kastrullen från värmen, rör ner resten av smöret, parmesanosten och nästan all svamp. Krydda med svartpeppar och toppa med resten av svampen vid servering."
+    ]
+  },
+  {
+    "slug": "citronrisotto-med-grona-artor",
+    "title": "Citronrisotto med gröna ärtor",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 35,
+    "health": "balanced",
+    "tags": ["ris", "vegetarisk", "krämig"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "arborioris", "amount": 3.5, "unit": "dl", "raw": "3,5 dl arborioris" },
+      { "name": "gröna ärtor", "amount": 250, "unit": "g", "raw": "250 g frysta gröna ärtor" },
+      { "name": "citron", "amount": 1, "unit": "st", "raw": "1 ekologisk citron, skal och saft" },
+      { "name": "schalottenlök", "amount": 2, "unit": "st", "raw": "2 finhackade schalottenlökar" },
+      { "name": "grönsaksbuljong", "amount": 1, "unit": "l", "raw": "1 l varm grönsaksbuljong" },
+      { "name": "parmesanost", "amount": 2, "unit": "dl", "raw": "2 dl riven parmesanost" },
+      { "name": "smör", "amount": 30, "unit": "g", "raw": "30 g smör" },
+      { "name": "olivolja", "amount": 1, "unit": "msk", "raw": "1 msk olivolja" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Värm grönsaksbuljongen i en kastrull.",
+      "Fräs schalottenlöken mjuk i olivolja i en stor kastrull i 3 minuter och rör sedan ner riset så att det blir blankt.",
+      "Tillsätt buljongen slevvis under omrörning i cirka 18 minuter tills riset är mjukt med en liten kärna kvar.",
+      "Rör ner de gröna ärtorna de sista 3 minuterna så att de blir varma och behåller sin gröna färg.",
+      "Ta kastrullen från värmen, blanda i smör, parmesanost, finrivet citronskal och 2 msk citronsaft. Smaka av med svartpeppar och servera direkt."
+    ]
+  },
+  {
+    "slug": "stekt-ris-med-agg-och-gronsaker",
+    "title": "Stekt ris med ägg och grönsaker",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["ris", "asiatiskt", "vegetarisk", "snabb"],
+    "diets": ["vegetarian", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "kokt ris", "amount": 6, "unit": "dl", "raw": "6 dl kallt kokt ris" },
+      { "name": "ägg", "amount": 3, "unit": "st", "raw": "3 lätt uppvispade ägg" },
+      { "name": "morot", "amount": 2, "unit": "st", "raw": "2 fint tärnade morötter" },
+      { "name": "gröna ärtor", "amount": 150, "unit": "g", "raw": "150 g frysta gröna ärtor" },
+      { "name": "salladslök", "amount": 3, "unit": "st", "raw": "3 skivade salladslökar" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 rivna vitlöksklyftor" },
+      { "name": "sojasås", "amount": 3, "unit": "msk", "raw": "3 msk japansk sojasås" },
+      { "name": "sesamolja", "amount": 1, "unit": "tsk", "raw": "1 tsk sesamolja" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" }
+    ],
+    "steps": [
+      "Hetta upp rapsoljan i en stor stekpanna eller wok på hög värme och fräs morötter och vitlök i 3 minuter.",
+      "Tillsätt det kalla riset och stek under omrörning i 3–4 minuter tills riskornen är heta och separerade.",
+      "Fös riset åt sidan i pannan, häll i de uppvispade äggen och rör snabbt till en lös äggröra innan du blandar ihop med riset.",
+      "Vänd ner gröna ärtor, salladslök, sojasås och sesamolja och stek ytterligare 2 minuter.",
+      "Servera direkt ur pannan."
+    ]
+  },
+  {
+    "slug": "pad-thai-med-tofu-och-jordnotter",
+    "title": "Pad thai med tofu och jordnötter",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "balanced",
+    "tags": ["asiatiskt", "vegetarisk", "nudlar"],
+    "diets": ["vegetarian", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "risnudlar", "amount": 250, "unit": "g", "raw": "250 g breda risnudlar" },
+      { "name": "fast tofu", "amount": 300, "unit": "g", "raw": "300 g fast naturell tofu i kuber" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "morot", "amount": 1, "unit": "st", "raw": "1 finstrimlad morot" },
+      { "name": "salladslök", "amount": 3, "unit": "st", "raw": "3 skurna salladslökar" },
+      { "name": "böngroddar", "amount": 150, "unit": "g", "raw": "150 g färska böngroddar" },
+      { "name": "salta jordnötter", "amount": 1, "unit": "dl", "raw": "1 dl hackade salta jordnötter" },
+      { "name": "sojasås", "amount": 3, "unit": "msk", "raw": "3 msk sojasås" },
+      { "name": "lime", "amount": 2, "unit": "st", "raw": "2 lime" },
+      { "name": "farinsocker", "amount": 2, "unit": "msk", "raw": "2 msk farinsocker" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 finhackade vitlöksklyftor" },
+      { "name": "rapsolja", "amount": 2, "unit": "msk", "raw": "2 msk rapsolja" }
+    ],
+    "steps": [
+      "Blötlägg eller koka risnudlarna enligt förpackningen så att de är precis mjuka och skölj dem i kallt vatten.",
+      "Rör ihop sojasås, saften av 1 lime och farinsocker tills sockret löst sig.",
+      "Stek tofukuberna gyllene i rapsolja i en stor wok i 5 minuter och lägg dem åt sidan.",
+      "Fräs vitlök och morot i 1 minut, knäck i äggen och rör snabbt sönder dem i pannan.",
+      "Lägg i nudlar, tofu, salladslök, böngroddar och såsen och vänd runt på hög värme i 2 minuter.",
+      "Servera genast toppad med hackade jordnötter och extra limeklyftor."
+    ]
+  },
+  {
+    "slug": "nudlar-med-jordnotssas-och-gronsaker",
+    "title": "Nudlar med jordnötssås och grönsaker",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["asiatiskt", "vegetarisk", "nudlar", "snabb"],
+    "diets": ["vegetarian", "vegan", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "vetenudlar", "amount": 300, "unit": "g", "raw": "300 g vetenudlar eller sobanudlar" },
+      { "name": "jordnötssmör", "amount": 1, "unit": "dl", "raw": "1 dl krämigt jordnötssmör" },
+      { "name": "sojasås", "amount": 3, "unit": "msk", "raw": "3 msk japansk sojasås" },
+      { "name": "lime", "amount": 1, "unit": "st", "raw": "1 lime, saften" },
+      { "name": "vatten", "amount": 1, "unit": "dl", "raw": "1 dl varmt vatten" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 riven vitlöksklyfta" },
+      { "name": "ingefära", "amount": 1, "unit": "tsk", "raw": "1 tsk riven färsk ingefära" },
+      { "name": "broccoli", "amount": 250, "unit": "g", "raw": "250 g broccoli i buketter" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 strimlad röd paprika" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" }
+    ],
+    "steps": [
+      "Koka nudlarna enligt förpackningens anvisning och häll av vattnet.",
+      "Vispa ihop jordnötssmör, sojasås, limesaft, vitlök, ingefära och varmt vatten i en skål till en len sås.",
+      "Stek broccoli och paprika i rapsolja på medelhög värme i 4 minuter så att de behåller lite spänst.",
+      "Vänd ner de nykokta nudlarna och jordnötssåsen i pannan och blanda väl tills allt är täckt.",
+      "Servera direkt, gärna med lite hackade jordnötter eller salladslök på toppen."
+    ]
+  },
+  {
+    "slug": "ramen-med-kokt-agg-och-spenat",
+    "title": "Ramen med kokt ägg och spenat",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "healthy",
+    "tags": ["asiatiskt", "soppa", "vegetarisk", "nudlar"],
+    "diets": ["vegetarian", "lactosefree"],
+    "ingredients_parsed": [
+      { "name": "ramennudlar", "amount": 300, "unit": "g", "raw": "300 g ramennudlar" },
+      { "name": "ägg", "amount": 4, "unit": "st", "raw": "4 ägg" },
+      { "name": "bladspenat", "amount": 150, "unit": "g", "raw": "150 g färsk bladspenat" },
+      { "name": "salladslök", "amount": 3, "unit": "st", "raw": "3 skivade salladslökar" },
+      { "name": "grönsaksbuljong", "amount": 1.2, "unit": "l", "raw": "1,2 l grönsaksbuljong" },
+      { "name": "sojasås", "amount": 3, "unit": "msk", "raw": "3 msk japansk sojasås" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 skivade vitlöksklyftor" },
+      { "name": "ingefära", "amount": 2, "unit": "msk", "raw": "2 msk skivad färsk ingefära" },
+      { "name": "sesamolja", "amount": 1, "unit": "msk", "raw": "1 msk sesamolja" }
+    ],
+    "steps": [
+      "Koka äggen i 6,5 minuter så att gulan blir krämig, spola dem sedan i kallt vatten och skala dem.",
+      "Koka upp grönsaksbuljong med sojasås, vitlök och ingefära och låt sjuda under lock i 10 minuter. Sila bort vitlök och ingefära och rör ner sesamolja.",
+      "Koka ramennudlarna enligt förpackningen och fördela dem i fyra djupa skålar.",
+      "Lägg färsk spenat och salladslök på nudlarna och häll den rykande heta buljongen över.",
+      "Dela äggen på mitten, lägg dem på toppen och servera direkt."
+    ]
+  },
+  {
+    "slug": "quesadillas-med-kyckling-och-majs",
+    "title": "Quesadillas med kyckling och majs",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["texmex", "kyckling", "snabb", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 400, "unit": "g", "raw": "400 g kycklingfilé i små tärningar" },
+      { "name": "tortillabröd", "amount": 8, "unit": "st", "raw": "8 medelstora tortillabröd" },
+      { "name": "majs", "amount": 1, "unit": "burk", "raw": "1 liten burk majs (150 g)" },
+      { "name": "riven ost", "amount": 3, "unit": "dl", "raw": "3 dl riven cheddar eller mozzarella" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 finhackad rödlök" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk spiskummin" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Stek kycklingtärningarna i rapsolja på medelhög värme i 5–6 minuter tills de är genomstekta. Krydda med spiskummin, paprikapulver och salt.",
+      "Blanda ner avrunnen majs och finhackad rödlök i kycklingen.",
+      "Lägg hälften av tortillabröden på en arbetsbänk och fördela ost och kycklingfyllning jämnt över dem. Lägg resterande tortillabröd ovanpå.",
+      "Stek en quesadilla i taget i en torr stekpanna på medelvärme i cirka 2 minuter per sida tills brödet är frasigt och osten smält.",
+      "Skär i trekanter och servera gärna med salsa eller gräddfil."
+    ]
+  },
+  {
+    "slug": "quesadillas-med-svarta-bonor-och-ost",
+    "title": "Quesadillas med svarta bönor och ost",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 20,
+    "health": "healthy",
+    "tags": ["texmex", "vegetarisk", "snabb", "budget"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "tortillabröd", "amount": 8, "unit": "st", "raw": "8 medelstora tortillabröd" },
+      { "name": "svarta bönor", "amount": 1, "unit": "paket", "raw": "1 paket kokta svarta bönor (380 g)" },
+      { "name": "riven ost", "amount": 3, "unit": "dl", "raw": "3 dl riven cheddarost" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 fint tärnad röd paprika" },
+      { "name": "salladslök", "amount": 2, "unit": "st", "raw": "2 skivade salladslökar" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk spiskummin" },
+      { "name": "chilipulver", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk chilipulver" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" }
+    ],
+    "steps": [
+      "Skölj och låt de svarta bönorna rinna av och mosa dem lätt med en gaffel i en bunke.",
+      "Blanda bönorna med paprika, salladslök, spiskummin, chilipulver och salt.",
+      "Fördela hälften av osten, bönröran och resten av osten på fyra tortillabröd och lägg på lock av de fyra andra bröden.",
+      "Stek i en torr stekpanna på medelvärme i 2 minuter per sida tills de är gyllene och osten smält ihop.",
+      "Skär i tårtbitar och servera direkt."
+    ]
+  },
+  {
+    "slug": "enchiladas-med-kyckling-och-tomatsas",
+    "title": "Enchiladas med kyckling och tomatsås",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 45,
+    "health": "balanced",
+    "tags": ["texmex", "kyckling", "ugn", "barnvänlig"],
+    "diets": [],
+    "ingredients_parsed": [
+      { "name": "kycklingfilé", "amount": 500, "unit": "g", "raw": "500 g kycklingfilé i små bitar" },
+      { "name": "tortillabröd", "amount": 8, "unit": "st", "raw": "8 medelstora tortillabröd" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finhackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 hackade vitlöksklyftor" },
+      { "name": "majs", "amount": 1, "unit": "burk", "raw": "1 liten burk majs (150 g)" },
+      { "name": "riven ost", "amount": 2.5, "unit": "dl", "raw": "2,5 dl riven ost" },
+      { "name": "spiskummin", "amount": 1.5, "unit": "tsk", "raw": "1,5 tsk spiskummin" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader.",
+      "Stek kyckling, lök och vitlök i rapsolja i 6 minuter tills kycklingen är genomstekt. Krydda med spiskummin, paprikapulver och salt.",
+      "Blanda hälften av de krossade tomaterna och majsen med kycklingen.",
+      "Fördela fyllningen på tortillabröden, rulla ihop dem och lägg dem tätt med skarven nedåt i en ugnsform.",
+      "Bred resten av de krossade tomaterna över rullarna och strö över den rivna osten.",
+      "Gratinera i mitten av ugnen i 15–18 minuter tills osten är gyllenbrun och bubblande."
+    ]
+  },
+  {
+    "slug": "shakshuka-med-fetaost",
+    "title": "Shakshuka med fetaost",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 30,
+    "health": "healthy",
+    "tags": ["vegetarisk", "snabb", "panna", "vardag"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "krossade tomater", "amount": 2, "unit": "burk", "raw": "2 burkar krossade tomater (à 400 g)" },
+      { "name": "ägg", "amount": 4, "unit": "st", "raw": "4 ägg" },
+      { "name": "fetaost", "amount": 150, "unit": "g", "raw": "150 g fetaost" },
+      { "name": "röd paprika", "amount": 1, "unit": "st", "raw": "1 tärnad röd paprika" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 hackad gul lök" },
+      { "name": "vitlök", "amount": 2, "unit": "klyfta", "raw": "2 rivna vitlöksklyftor" },
+      { "name": "spiskummin", "amount": 1, "unit": "tsk", "raw": "1 tsk spiskummin" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "olivolja", "amount": 2, "unit": "msk", "raw": "2 msk olivolja" },
+      { "name": "persilja", "amount": 0.5, "unit": "dl", "raw": "0,5 dl hackad persilja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" }
+    ],
+    "steps": [
+      "Fräs lök och paprika mjuka i olivolja i en stor stekpanna på medelvärme i 5 minuter.",
+      "Tillsätt vitlök, spiskummin och paprikapulver och låt fräsa med i 1 minut.",
+      "Häll i krossade tomater och salt och låt såsen koka ihop i 10 minuter tills den tjocknat något.",
+      "Gör fyra små gropar i tomatsåsen och knäck ett ägg i varje grop.",
+      "Lägg på ett lock och låt sjuda på låg värme i 6–8 minuter tills äggvitan stelnat men gulan fortfarande är mjuk.",
+      "Smula över fetaost och strö på hackad persilja före servering."
+    ]
+  },
+  {
+    "slug": "bakad-potatis-med-skagenrora",
+    "title": "Bakad potatis med skagenröra",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 70,
+    "health": "balanced",
+    "tags": ["skaldjur", "ugn", "husman"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "bakpotatis", "amount": 4, "unit": "st", "raw": "4 stora bakpotatisar" },
+      { "name": "skalade räkor", "amount": 350, "unit": "g", "raw": "350 g grovhackade skalade räkor" },
+      { "name": "majonnäs", "amount": 1, "unit": "dl", "raw": "1 dl majonnäs" },
+      { "name": "crème fraiche", "amount": 1, "unit": "dl", "raw": "1 dl crème fraiche" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 finhackad rödlök" },
+      { "name": "dill", "amount": 0.5, "unit": "dl", "raw": "0,5 dl finhackad dill" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader. Skrubba bakpotatisarna och picka skalet runt om med en gaffel.",
+      "Baka potatisarna direkt på ugnsgallret i 55–65 minuter tills de är helt mjuka rakt igenom.",
+      "Rör ihop majonnäs, crème fraiche, hackad rödlök, dill och citronsaft i en skål.",
+      "Vänd ner de grovhackade räkorna och smaka av med salt och svartpeppar.",
+      "Skär ett kryss i varje varm bakpotatis, tryck upp inkråmet lätt och fyll med rikligt med skagenröra."
+    ]
+  },
+  {
+    "slug": "bakad-potatis-med-tonfiskrora",
+    "title": "Bakad potatis med tonfiskröra",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 70,
+    "health": "healthy",
+    "tags": ["fisk", "ugn", "vardag", "budget"],
+    "diets": ["glutenfree"],
+    "ingredients_parsed": [
+      { "name": "bakpotatis", "amount": 4, "unit": "st", "raw": "4 stora bakpotatisar" },
+      { "name": "tonfisk i vatten", "amount": 2, "unit": "burk", "raw": "2 burkar tonfisk i vatten (à 150 g)" },
+      { "name": "crème fraiche", "amount": 1.5, "unit": "dl", "raw": "1,5 dl crème fraiche" },
+      { "name": "majonnäs", "amount": 0.5, "unit": "dl", "raw": "0,5 dl majonnäs" },
+      { "name": "majs", "amount": 1, "unit": "burk", "raw": "1 liten burk majs (150 g)" },
+      { "name": "rödlök", "amount": 0.5, "unit": "st", "raw": "0,5 finhackad rödlök" },
+      { "name": "dill", "amount": 2, "unit": "msk", "raw": "2 msk hackad dill" },
+      { "name": "citronsaft", "amount": 1, "unit": "msk", "raw": "1 msk citronsaft" },
+      { "name": "salt", "amount": 0.5, "unit": "tsk", "raw": "0,5 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader. Tvätta bakpotatisarna och stick några hål i skalet med en gaffel.",
+      "Baka potatisarna i mitten av ugnen i 55–65 minuter tills en provsticka går lätt rakt igenom.",
+      "Häll av vätskan från tonfisken och majsen och blanda i en skål med crème fraiche, majonnäs, rödlök, dill och citronsaft.",
+      "Smaka av röran med salt och svartpeppar.",
+      "Skär ett djupt kryss i de varma potatisarna, kläm försiktigt ihop botten och klicka i tonfiskröran."
+    ]
+  },
+  {
+    "slug": "rodbetsbiffar-med-chevre-och-potatis",
+    "title": "Rödbetsbiffar med chèvre och potatis",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 45,
+    "health": "healthy",
+    "tags": ["vegetarisk", "biffar", "ugn"],
+    "diets": ["vegetarian"],
+    "ingredients_parsed": [
+      { "name": "rödbetor", "amount": 500, "unit": "g", "raw": "500 g färska rödbetor" },
+      { "name": "potatis", "amount": 800, "unit": "g", "raw": "800 g fast potatis i klyftor" },
+      { "name": "chèvre", "amount": 150, "unit": "g", "raw": "150 g chèvre (getost)" },
+      { "name": "ägg", "amount": 2, "unit": "st", "raw": "2 ägg" },
+      { "name": "ströbröd", "amount": 1, "unit": "dl", "raw": "1 dl ströbröd" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 finriven gul lök" },
+      { "name": "timjan", "amount": 1, "unit": "tsk", "raw": "1 tsk torkad timjan" },
+      { "name": "rapsolja", "amount": 3, "unit": "msk", "raw": "3 msk rapsolja" },
+      { "name": "salt", "amount": 1, "unit": "tsk", "raw": "1 tsk salt" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Sätt ugnen på 225 grader. Vänd potatisklyftorna i 1 msk rapsolja och lite salt och rosta på plåt i 30 minuter.",
+      "Skala och grovriv rödbetorna och krama ur överflödig vätska.",
+      "Blanda rivna rödbetor, riven lök, ägg, ströbröd, timjan, salt och svartpeppar. Låt smeten svälla i 5 minuter.",
+      "Forma 8 biffar och stek dem i resten av rapsoljan på medelvärme i 4 minuter per sida tills de har fin stekyta.",
+      "Smula chèvren över de varma biffarna och servera med den ugnsrostade potatisen."
+    ]
+  },
+  {
+    "slug": "halloumi-stroganoff-med-ris",
+    "title": "Halloumi stroganoff med ris",
+    "category": "dinner",
+    "portions": 4,
+    "minutes": 25,
+    "health": "balanced",
+    "tags": ["vegetarisk", "gryta", "snabb", "barnvänlig"],
+    "diets": ["vegetarian", "glutenfree"],
+    "ingredients_parsed": [
+      { "name": "halloumi", "amount": 400, "unit": "g", "raw": "400 g halloumi i stavar" },
+      { "name": "ris", "amount": 3, "unit": "dl", "raw": "3 dl basmatiris eller jasminris" },
+      { "name": "gul lök", "amount": 1, "unit": "st", "raw": "1 hackad gul lök" },
+      { "name": "vitlök", "amount": 1, "unit": "klyfta", "raw": "1 riven vitlöksklyfta" },
+      { "name": "tomatpuré", "amount": 3, "unit": "msk", "raw": "3 msk tomatpuré" },
+      { "name": "krossade tomater", "amount": 1, "unit": "burk", "raw": "1 burk krossade tomater (400 g)" },
+      { "name": "matlagningsgrädde", "amount": 2, "unit": "dl", "raw": "2 dl matlagningsgrädde" },
+      { "name": "dijonsenap", "amount": 1, "unit": "tsk", "raw": "1 tsk dijonsenap" },
+      { "name": "paprikapulver", "amount": 1, "unit": "tsk", "raw": "1 tsk paprikapulver" },
+      { "name": "rapsolja", "amount": 1, "unit": "msk", "raw": "1 msk rapsolja" },
+      { "name": "svartpeppar", "amount": 1, "unit": "krm", "raw": "1 krm svartpeppar" }
+    ],
+    "steps": [
+      "Koka riset enligt anvisningen på förpackningen.",
+      "Stek halloumistavarna i rapsolja på medelhög värme i 4 minuter tills de fått gyllene yta och lägg dem åt sidan.",
+      "Fräs lök och vitlök mjuka i samma panna i 3 minuter, rör ner tomatpuré och paprikapulver och låt fräsa 1 minut.",
+      "Häll i krossade tomater, matlagningsgrädde och dijonsenap och låt såsen småkoka i 6–8 minuter.",
+      "Lägg tillbaka halloumin i såsen, krydda med svartpeppar och servera direkt med det nykokta riset."
+    ]
+  }
+]

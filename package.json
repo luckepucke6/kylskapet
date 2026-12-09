@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "npm run tokens",
     "build": "tsc -b && vite build",
+    "import:basrecept": "node --experimental-strip-types scripts/basrecept/import.ts",
     "preview": "vite preview",
     "test": "vitest run"
   },
