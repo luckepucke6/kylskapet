@@ -26,7 +26,7 @@ const LUCIDE = {
   settings: 'settings', edit: 'pencil', filter: 'funnel', info: 'info', help: 'circle-question-mark',
   heart: 'heart', bell: 'bell', camera: 'camera', user: 'user', sort: 'arrow-up-down', undo: 'undo-2',
   list: 'list', sun: 'sun', moon: 'moon',
-  fridge: 'refrigerator', freezer: 'thermometer-snowflake', pantry: 'container', spice: 'sprout',
+  fridge: 'refrigerator', freezer: 'thermometer-snowflake', pantry: 'wheat', spice: 'sprout',
   fruitbowl: 'salad', cabinet: 'archive', snowflake: 'snowflake',
   dairy: 'cheese', meat: 'beef', chicken: 'drumstick', fish: 'fish', produce: 'leafy-green', grains: 'wheat',
   bread: 'croissant', bottle: 'wine', other: 'package',

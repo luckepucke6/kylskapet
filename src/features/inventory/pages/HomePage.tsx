@@ -141,12 +141,12 @@ export function HomePage() {
       <section className="flex flex-col gap-3" aria-labelledby="home-places" data-tour="places">
         <h2 className="sk-title-2" id="home-places">Dina platser</h2>
         {placesPending ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3" aria-busy="true">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-busy="true">
             <SkeletonPlaceCard visible={showPlaceSkeletons} />
             <SkeletonPlaceCard visible={showPlaceSkeletons} />
           </div>
         ) : places.length ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {places.map((place, index) => {
               const placeItems = availableItems.filter((item) => item.place_id === place.id);
               const expiring = placeItems.filter(
