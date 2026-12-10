@@ -7,3 +7,4 @@ dist
 !.env.example
 deno.lock
 .DS_Store
+.claude/
