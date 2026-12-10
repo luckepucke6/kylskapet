@@ -37,7 +37,7 @@ export interface Option<T extends string> {
   value: T;
   label: string;
   icon?: ReactNode;
-  /** Färg på ikonbubblan (chips) eller bakgrund när vald (rutor). */
+  /** Färg på ikonbubblan i chips. */
   color?: string;
 }
 
@@ -60,7 +60,6 @@ export function ChoiceTiles<T extends string>({ options, value, onChange, label,
           aria-checked={option.value === value}
           tabIndex={radioTabIndex(index, selectedIndex)}
           className={`sk-tile${stack ? ' sk-tile--stack' : ''}${option.value === value ? ' on' : ''}`}
-          style={{ '--tile-soft': option.color } as CSSProperties}
           onClick={() => onChange(option.value)}
           onKeyDown={(event) => handleRadioGroupKeyDown(event, index, options.length, (next) => onChange(options[next].value))}
         >

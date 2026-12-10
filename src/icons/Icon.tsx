@@ -11,7 +11,7 @@ export interface IconProps {
   style?: CSSProperties;
 }
 
-/** Egna ikoner (24×24, fyllda, tvåtonade). Okänt namn ger ikonen "other". */
+/** Egna ikoner (24×24 linjeikoner, stroke 1.5). Okänt namn ger ikonen "other". */
 export function Icon({ name, size = 22, className = '', style }: IconProps) {
   const body = iconBodies[name] ?? iconBodies.other;
   return (
@@ -24,7 +24,11 @@ export function Icon({ name, size = 22, className = '', style }: IconProps) {
         viewBox="0 0 24 24"
         width="1em"
         height="1em"
-        fill="currentColor"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
         dangerouslySetInnerHTML={{ __html: body }}
       />
     </i>

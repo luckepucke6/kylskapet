@@ -24,14 +24,14 @@ export interface PlaceCardProps {
   onMouseEnter?: MouseEventHandler<HTMLButtonElement>;
 }
 
-const placeStyles: Record<string, { color: string; icon: IconName; ill: IllustrationName }> = {
-  kyl: { color: 'var(--color-place-fridge)', icon: 'fridge', ill: 'fridge' },
-  frys: { color: 'var(--color-place-freezer)', icon: 'freezer', ill: 'freezer' },
-  skafferi: { color: 'var(--color-place-pantry)', icon: 'pantry', ill: 'pantry' },
-  kryddor: { color: 'var(--color-place-spice)', icon: 'spice', ill: 'spice' },
-  kryddhylla: { color: 'var(--color-place-spice)', icon: 'spice', ill: 'spice' },
-  fruktskål: { color: 'var(--color-place-fruit)', icon: 'fruitbowl', ill: 'fruit' },
-  'egen plats': { color: 'var(--color-place-custom-1)', icon: 'cabinet', ill: 'empty-pantry' },
+const placeStyles: Record<string, { color: string; onColor: string; icon: IconName; ill: IllustrationName }> = {
+  kyl: { color: 'var(--color-place-fridge)', onColor: 'var(--color-place-fridge-on)', icon: 'fridge', ill: 'fridge' },
+  frys: { color: 'var(--color-place-freezer)', onColor: 'var(--color-place-freezer-on)', icon: 'freezer', ill: 'freezer' },
+  skafferi: { color: 'var(--color-place-pantry)', onColor: 'var(--color-place-pantry-on)', icon: 'pantry', ill: 'pantry' },
+  kryddor: { color: 'var(--color-place-spice)', onColor: 'var(--color-place-spice-on)', icon: 'spice', ill: 'spice' },
+  kryddhylla: { color: 'var(--color-place-spice)', onColor: 'var(--color-place-spice-on)', icon: 'spice', ill: 'spice' },
+  fruktskål: { color: 'var(--color-place-fruit)', onColor: 'var(--color-place-fruit-on)', icon: 'fruitbowl', ill: 'fruit' },
+  'egen plats': { color: 'var(--color-place-custom-1)', onColor: 'var(--color-place-custom-1-on)', icon: 'cabinet', ill: 'empty-pantry' },
 };
 
 export function PlaceCard({
@@ -60,7 +60,7 @@ export function PlaceCard({
     <motion.button
       type="button"
       className="sk-place"
-      style={{ '--place': place.color, background: 'transparent' } as CSSProperties}
+      style={{ '--place': place.color, '--place-on': place.onColor, background: 'transparent' } as CSSProperties}
       onClick={onClick}
       onPointerDown={onPointerDown}
       onTouchStart={onTouchStart}
@@ -88,7 +88,10 @@ export function PlaceCard({
         >
           {plats}
         </motion.span>
-        <span className="sk-place__sub">{status}</span>
+        <span className={`sk-pill sk-pill--${antalSnart > 0 ? 'soon' : 'ok'}`}>
+          <Icon name={antalSnart > 0 ? 'clock' : 'check'} />
+          {status}
+        </span>
       </span>
     </motion.button>
   );

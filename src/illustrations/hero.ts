@@ -51,21 +51,21 @@ export function hero(input: Pick<HeroInfo, 'time' | 'season'>): string {
     [[40, 30, 2], [90, 52, 1.5], [150, 24, 2.2], [210, 48, 1.5], [250, 22, 1.8], [372, 30, 2], [360, 96, 1.5], [120, 90, 1.4], [20, 80, 1.6], [280, 104, 1.4]]
       .forEach(([x, y, radius]) => parts.push(`<circle class="il-moon" cx="${x}" cy="${y}" r="${radius}"/>`));
   } else if (time === 'evening') {
-    parts.push('<circle class="il-y-soft" cx="300" cy="128" r="86"/><circle class="il-o" cx="300" cy="128" r="58"/>');
+    parts.push('<circle class="il-halo" cx="300" cy="128" r="86"/><circle class="il-o" cx="300" cy="128" r="58"/>');
   } else if (time === 'morning') {
-    parts.push('<circle class="il-y-soft" cx="304" cy="112" r="74"/><circle class="il-y" cx="304" cy="112" r="46"/>');
+    parts.push('<circle class="il-halo" cx="304" cy="112" r="74"/><circle class="il-y" cx="304" cy="112" r="46"/>');
   } else {
-    parts.push('<circle class="il-y-soft" cx="324" cy="62" r="84"/><circle class="il-y" cx="324" cy="62" r="54"/>');
+    parts.push('<circle class="il-halo" cx="324" cy="62" r="84"/><circle class="il-y" cx="324" cy="62" r="54"/>');
   }
 
   if (time === 'day' || time === 'morning') {
-    parts.push('<g class="il-w"><rect x="168" y="38" width="64" height="20" rx="10"/><circle cx="190" cy="38" r="13"/><circle cx="208" cy="34" r="10"/></g>');
-    if (time === 'day') parts.push('<g class="il-w"><rect x="40" y="70" width="52" height="16" rx="8"/><circle cx="58" cy="70" r="11"/><circle cx="74" cy="68" r="8"/></g>');
+    parts.push('<g class="il-w"><rect x="262" y="30" width="64" height="20" rx="10"/><circle cx="284" cy="30" r="13"/><circle cx="302" cy="26" r="10"/></g>');
+    if (time === 'day') parts.push('<g class="il-w"><rect x="120" y="22" width="52" height="16" rx="8"/><circle cx="138" cy="22" r="11"/><circle cx="154" cy="20" r="8"/></g>');
   }
 
   parts.push(`<path class="il-hill-${season}-2" d="M0 158c90-26 180-30 260-18 50 8 100 4 140-8v68H0z"/><path class="il-hill-${season}-1" d="M0 182c110-18 230-16 400-6v24H0z"/>`);
   if (season === 'spring') {
-    [[40, 176, 'il-p'], [78, 184, 'il-y'], [130, 178, 'il-p'], [180, 186, 'il-w'], [228, 180, 'il-y'], [270, 186, 'il-p'], [330, 182, 'il-w'], [372, 186, 'il-y']]
+    [[40, 176, 'il-flower-p'], [78, 184, 'il-y'], [130, 178, 'il-p'], [180, 186, 'il-snow'], [228, 180, 'il-y'], [270, 186, 'il-p'], [330, 182, 'il-snow'], [372, 186, 'il-y']]
       .forEach(([x, y, color]) => parts.push(`<circle class="${color}" cx="${x}" cy="${y}" r="4"/>`));
   }
   if (time === 'night') parts.push('<path class="il-night-dim" d="M0 158c90-26 180-30 260-18 50 8 100 4 140-8v68H0z"/>');
@@ -82,8 +82,8 @@ export function hero(input: Pick<HeroInfo, 'time' | 'season'>): string {
   }
 
   if (season === 'winter') {
-    [[30, 40], [70, 100], [110, 30], [150, 70], [190, 110], [236, 56], [170, 20], [50, 130], [120, 120], [380, 140], [390, 40], [16, 100]]
-      .forEach(([x, y]) => parts.push(`<circle class="il-w" cx="${x}" cy="${y}" r="3"/>`));
+    [[30, 24], [110, 16], [170, 22], [236, 56], [380, 140], [390, 40], [200, 30]]
+      .forEach(([x, y]) => parts.push(`<circle class="il-snow" cx="${x}" cy="${y}" r="3"/>`));
   }
   if (season === 'autumn') {
     [[40, 60, 'il-o', 30], [110, 96, 'il-r', -20], [170, 40, 'il-y', 60], [60, 120, 'il-r', 10], [150, 130, 'il-o', -40], [200, 86, 'il-o', 20]]

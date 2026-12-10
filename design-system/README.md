@@ -2,14 +2,14 @@
 
 Designsystemet för Skafferiappen – en app för att hålla koll på vad som finns hemma i kyl, frys och skafferi, och se det när man handlar.
 
-**Version 4.** Ljust och krämigt, med egna ikoner, platta illustrationer och val med brickor och chips i stället för formulärfält. Inspirerat av känslan i Headspace (illustrerade kort, mjuka fyllda ikoner, stora tryckbara val), men med helt egna former och utan figurer med ansikten.
+**Version 5.** Ljust och krämigt, med egna ikoner, platta illustrationer och val med brickor och chips i stället för formulärfält. Inspirerat av känslan i Headspace (illustrerade kort, mjuka fyllda ikoner, stora tryckbara val), men med helt egna former och utan figurer med ansikten.
 
 ## Känsla
 
 - **Som en produkt, inte ett formulär.** Varje skärm har något att titta på: en illustration, en färgad bricka, en stor siffra. Inga rullgardinsmenyer och få textfält.
-- **Lugn grund, färgglada detaljer.** Krämig bakgrund (`bg`) och vita kort. Pastell (`place-*`) på platser och valda brickor. Mättade färger (`il-*`) bara i illustrationer.
+- **Lugn grund, färgglada detaljer.** Krämig bakgrund (`bg`) och vita kort. Mättade jordtoner (`place-*`) på platser, med vit eller mörk text (`place-*-on`). Skärmtoner (`tint-sage`, `tint-sand`, `tint-blush`) som bakgrund på skärmar och sektioner. Mättade färger (`il-*`) bara i illustrationer.
 - **Rena former.** Platta illustrationer utan konturer, gradienter eller ansikten. Ikonerna är fyllda och tvåtonade.
-- **Svart som ankare.** Menyn, primärknappar, valda chips och stora siffror i `ink`.
+- **Grönt som ankare.** Menyn, primärknappar, valda chips och stora siffror i `ink` (skogsgrönt). Brödtext i `text` (mörk grönsvart).
 
 ## Färg
 
@@ -22,21 +22,21 @@ Färgerna har fyra jobb, och de blandas aldrig ihop:
 | `level-*` (opacitet) | **Mängd** | Ikoncirkeln bleknar när varan tar slut. |
 | `il-*` | **Illustration** | Bara inuti illustrationer. Aldrig text, knappar eller bakgrunder. |
 
-Platser: Kyl `place-fridge` (mint), Frys `place-freezer` (lavendel), Skafferi `place-pantry` (gul), Kryddhylla `place-spice` (orange), Fruktskål `place-fruit` (korall), egna platser `place-custom-1` (blå) och `place-custom-2` (rosa).
+Platser: Kyl `place-fridge` (salvia), Frys `place-freezer` (grågrön), Skafferi `place-pantry` (ockra), Kryddhylla `place-spice` (terrakotta), Fruktskål `place-fruit` (korall), egna platser `place-custom-1` (blå) och `place-custom-2` (rosa).
 
 Status: `status-soon` (går ut inom 3 dagar), `status-expired` (idag eller passerat), `status-ok` (bekräftelser). Alltid i ord – "Imorgon", "Idag" – aldrig bara färg. AI-förslag markeras med lavendelpillret `sk-pill--ai` och en gnistikon.
 
 Regler:
-- Text och ikoner på pastell är alltid `ink` (minst 9:1).
-- Inga pastellfärgade knappar. Knappar är svarta, vita eller `surface-muted`. Undantag: plusknappen i menyn (`il-yellow`).
+- Text och ikoner på ett platskort är alltid `place-*-on` (minst 4.5:1). Använd aldrig `ink` direkt på `place-*`.
+- Inga pastellfärgade knappar. Knappar är gröna, vita eller `surface-muted`. Undantag: plusknappen i menyn (`il-yellow`).
 - Skugga bara på vita kort och menyn. Pastellkort har ingen skugga.
 
 ## Typografi
 
-Ett typsnitt: **Nunito Sans** (Google Fonts) – runt och vänligt men professionellt. Rubriker i extrafet (800–900).
+Ett typsnitt: **Nunito Sans** (Google Fonts) – runt och vänligt men professionellt. Rubriker i fet (700).
 
 - `display` 44 – stora siffror. `title-1` 30 – sidrubrik. `title-2` 20 – kortrubrik. `title-3` 17 – varunamn.
-- `body` 16. `small` 14 halvfet i `ink-muted` – metadata. `label` 12 versaler – piller.
+- `body` 16. `small` 14 halvfet i `ink-muted` – metadata. `label` 12 – piller: etiketter är gemener, i brödtextfamiljen, ett steg mindre än `small` och utan spärrning.
 - Fältrubriker (`sk-field-label`) är frågor: "Var ska den ligga?", "Hur mycket finns?", "Vilken måltid?".
 
 ## Ikoner

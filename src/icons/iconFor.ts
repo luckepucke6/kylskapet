@@ -7,7 +7,7 @@ const WORDS: Array<[RegExp, IconName]> = [
   [/\bris\b|risgryn/i, 'rice'], [/mjöl/i, 'flour'], [/olja/i, 'oil'], [/juice/i, 'juice'], [/kaffe/i, 'coffee'], [/choklad/i, 'chocolate'],
   [/flingor|müsli|granola/i, 'cereal'], [/honung/i, 'honey'], [/glass/i, 'icecream'], [/pizza/i, 'pizza'], [/ärtor|wokgrönsaker/i, 'peas'],
   [/färs/i, 'mince'], [/skinka|pålägg|salami/i, 'coldcuts'],
-  [/ägg/i, 'egg'], [/mjölk|grädde|fil\b/i, 'milk'], [/ost/i, 'cheese'], [/smör|bregott/i, 'butter'],
+  [/kyckling/i, 'chicken'], [/ägg/i, 'egg'], [/mjölk|grädde|\bfil\b/i, 'milk'], [/ost/i, 'cheese'], [/smör|bregott/i, 'butter'],
   [/yoghurt|kvarg|kesella/i, 'yogurt'], [/äpple|päron/i, 'apple'], [/banan/i, 'banana'],
   [/morot|morötter/i, 'carrot'], [/lök/i, 'onion'], [/tomat|krossade/i, 'can'],
   [/kyckling|kött|färs|fläsk/i, 'meat'], [/korv/i, 'sausage'],

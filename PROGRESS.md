@@ -23,6 +23,10 @@
 5. Inköpslistan: växeln direkt/efteråt, bäst före vid inläggning, skanna en vara för att bocka av (osäker träff ska ge ett val).
 6. Receptförslag med 6 idéer ska inte kapas (max_tokens följer antalet).
 
+## 🎨 Designomgörning (2026-12-10, ocommittad)
+Ny look efter inspirationsbilden: tokens v5 (`design-system/tokens.json`, `node scripts/build-tokens.mjs` genererar `tokens.css`), tintade skärmar, linjeikoner (`npm run icons` genererar `iconBodies.ts`), nya illustrationer och hero (utan "Hej", bara datum + iSkafferi). Kontrollerat på 390 och 820 bredd. tsc och build grönt.
+Kvar: tourens spotlight hoppar i stället för att glida, `min-h-screen` på LoginPage/RequireAuth/InventoryFrame, svaga ikoner (korv, färs, mejeri/ost), 768/1024 ej kollade. Inget committat.
+
 ## 📍 Var vi är nu
 Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, ingredienser som data, recipe-import) är mergat och live. Det som är kvar är manuell test på mobil (se testlistan överst) och uppföljning av öppna punkter.
 

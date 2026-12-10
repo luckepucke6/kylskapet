@@ -107,9 +107,9 @@
   transform: translateX(-100%);
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.6) 50%,
-    rgba(255, 255, 255, 0) 100%
+    var(--color-shine-clear) 0%,
+    var(--color-shine) 50%,
+    var(--color-shine-clear) 100%
   );
   animation: sk-shimmer 1.4s ease-in-out infinite;
   content: "";
@@ -189,7 +189,7 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  background: rgba(28, 27, 25, 0.35);
+  background: var(--color-scrim-soft);
   transition: opacity var(--duration-slow) var(--ease-out);
 }
 
@@ -202,14 +202,14 @@
   padding: 12px var(--space-5) var(--space-6);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--color-bg);
-  box-shadow: 0 -10px 30px rgba(28, 27, 25, 0.15);
+  box-shadow: var(--shadow-sheet);
   transition: transform var(--duration-slow) var(--ease-out);
 }
 
 .sk-sheet__grip {
   width: 40px;
   height: 5px;
-  margin: 0 auto 14px;
+  margin: 0 auto 16px;
   border-radius: 3px;
   background: var(--color-border);
 }

@@ -46,11 +46,7 @@ export function HeroScene({ dateLabel, title, onHelp }: HeroSceneProps) {
         />
       </span>
       <div className="sk-hero__text">
-        <p className="sk-small">
-          <span>{scene.greeting}</span>
-          <span aria-hidden="true"> · </span>
-          <span>{dateLabel}</span>
-        </p>
+        <p className="sk-hero__date">{dateLabel}</p>
         <h1 className="sk-title-1">{title}</h1>
       </div>
       {onHelp && (
