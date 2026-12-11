@@ -1,9 +1,11 @@
 import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, type Variants } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
+import { BarcodeInputProvider } from './components/BarcodeInput/BarcodeInputProvider';
+import { ScanSimulator } from './components/BarcodeInput/ScanSimulator';
 import { BottomSheet } from './components/Motion/BottomSheet';
 import { KeyboardShortcutsController } from './components/KeyboardShortcuts/KeyboardShortcutsOverlay';
-import { AuthProvider } from './features/auth/AuthProvider';
+import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { PrintPage } from './features/inventory/PrintPage';
 import { HouseholdPage } from './features/inventory/pages/HouseholdPage';
@@ -168,11 +170,22 @@ function RoutedApp() {
   );
 }
 
+function BarcodeInputApp() {
+  const { session } = useAuth();
+
+  return (
+    <BarcodeInputProvider enabled={Boolean(session)}>
+      <RoutedApp />
+      {session && <ScanSimulator />}
+    </BarcodeInputProvider>
+  );
+}
+
 export function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
-        <RoutedApp />
+        <BarcodeInputApp />
       </AuthProvider>
     </BrowserRouter>
   );

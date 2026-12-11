@@ -1,0 +1,101 @@
+import { useEffect, useRef } from 'react';
+import { dispatchShortcut } from '../components/KeyboardShortcuts/KeyboardShortcutsOverlay';
+import {
+  BARCODE_FLUSH_DELAY_MS,
+  EMPTY_BARCODE_BUFFER,
+  flushBarcodeBuffer,
+  pushBarcodeKey,
+  type BarcodeBufferOptions,
+} from './barcodeBuffer';
+import { getTopModal } from './focus';
+import { isEditableTarget } from './keyboardShortcuts';
+
+export interface UseBarcodeInputOptions extends BarcodeBufferOptions {
+  onScan: (barcode: string) => void;
+  enabled: boolean;
+}
+
+function isBlocked(target: EventTarget | null = null): boolean {
+  return (
+    isEditableTarget(target) ||
+    isEditableTarget(document.activeElement) ||
+    Boolean(getTopModal()) ||
+    Boolean(document.querySelector('[data-shortcut-recording="true"]'))
+  );
+}
+
+export function useBarcodeInput({
+  onScan,
+  enabled,
+  minLength = 8,
+  maxLength = 14,
+  maxGapMs = 50,
+}: UseBarcodeInputOptions): void {
+  const onScanRef = useRef(onScan);
+  useEffect(() => {
+    onScanRef.current = onScan;
+  }, [onScan]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    let buffer = EMPTY_BARCODE_BUFFER;
+    let timer: number | undefined;
+    const flushDelay = Math.max(BARCODE_FLUSH_DELAY_MS, maxGapMs);
+
+    function reset() {
+      window.clearTimeout(timer);
+      buffer = EMPTY_BARCODE_BUFFER;
+    }
+
+    function flush() {
+      if (isBlocked()) {
+        reset();
+        return;
+      }
+
+      const now = performance.now();
+      const result = flushBarcodeBuffer(buffer, now, flushDelay);
+      buffer = result.buffer;
+      if (buffer.digits) {
+        timer = window.setTimeout(flush, Math.ceil(flushDelay - (now - buffer.lastAt)));
+      }
+      if (result.shortcut) dispatchShortcut(result.shortcut);
+    }
+
+    function onFocusIn(event: FocusEvent) {
+      if (isEditableTarget(event.target)) reset();
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (isBlocked(event.target)) {
+        reset();
+        return;
+      }
+      // Låt kortkommandon med modifierare och pågående textkomposition passera.
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
+
+      window.clearTimeout(timer);
+      const result = pushBarcodeKey(buffer, event.key, performance.now(), { minLength, maxLength, maxGapMs });
+      buffer = result.buffer;
+
+      if (result.consumed) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      if (buffer.digits) timer = window.setTimeout(flush, flushDelay);
+      if (result.shortcut) dispatchShortcut(result.shortcut);
+      if (result.scan) onScanRef.current(result.scan);
+    }
+
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('focusin', onFocusIn);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('focusin', onFocusIn);
+      window.removeEventListener('blur', reset);
+      reset();
+    };
+  }, [enabled, minLength, maxLength, maxGapMs]);
+}
