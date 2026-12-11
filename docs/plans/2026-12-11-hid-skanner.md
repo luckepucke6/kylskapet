@@ -4,7 +4,7 @@
 
 ## Beslut (Lucas, 2026-12-11)
 1. `products` ligger **per hushåll**: PK `(household_id, barcode)`, RLS `is_member` som `items`.
-2. Foto-AI:n **delar dygnskvoten** med recepten (`consume_recipe_quota`, 20/dag).
+2. Foto-AI:n har **egen dygnskvot** (`consume_product_vision_quota`, 30/dag, migration 0025 – ändrat efter slutgranskning).
 3. "Lägg till alla": finns en vara med samma streckkod på samma plats som räknas i antal → **räkna upp antalet**, annars skapa ny rad.
 
 ## Principer
@@ -87,7 +87,7 @@ OFF-träffar skrivs med `on conflict do nothing` (egna/rättade rader skrivs ald
 POST { barcode, images: [{ media_type: "image/jpeg", image_base64 }] }   // 1–2 bilder
 200  { name, brand, per100: { kcal, protein, carbs, fat, sugar, salt, fiber },  // number | null
        basis: "100g"|"100ml"|"unknown", package_weight_g, confidence: "high"|"medium"|"low" }
-400 indata · 401 · 429 kvot (consume_recipe_quota) · 502 otolkbart AI-svar
+400 indata · 401 · 429 kvot (consume_product_vision_quota) · 502 otolkbart AI-svar
 ```
 Haiku 5.5 vision, låg max_tokens, natrium × 2,5 → salt. Servervalidering: kcal 0–900, gram 0–100, annars `null`. Skriver aldrig till databasen. Klienten skalar till 1600 px JPEG, visar redigerbart formulär, sparar efter bekräftelse (`source: 'ai'`, eller `'manual'` vid egen inmatning). Foto via `<input type="file" accept="image/*" capture="environment">`. Läs skillen `claude-api` innan funktionen skrivs.
 

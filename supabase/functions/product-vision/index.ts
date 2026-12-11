@@ -32,8 +32,8 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return json({ error: "Tjänsten är inte konfigurerad." }, 500);
 
-  // Delad dygnskvot med receptimporten. Dras först efter att indata validerats.
-  const { data: okQuota, error: quotaErr } = await supabase.rpc("consume_recipe_quota", { max_per_day: 20 });
+  // Egen dygnskvot (migration 0025), skild från receptimporten. Dras först efter att indata validerats.
+  const { data: okQuota, error: quotaErr } = await supabase.rpc("consume_product_vision_quota", { max_per_day: 30 });
   if (quotaErr) return json({ error: "Kunde inte kontrollera kvoten." }, 500);
   if (!okQuota) return json({ error: "Dagens gräns är nådd. Försök igen i morgon." }, 429);
 
