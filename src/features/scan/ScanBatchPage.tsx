@@ -2,15 +2,18 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
+import { BottomSheet } from '../../components/Motion/BottomSheet';
 import { useBarcodeReceiver } from '../../components/BarcodeInput/BarcodeInputProvider';
 import { useHousehold } from '../auth/useHousehold';
 import { usePlaces } from '../inventory/hooks';
 import { keys } from '../../lib/queryKeys';
 import { lookupProduct } from '../products/lookup';
+import type { Product } from '../products/types';
 import { checkProduct } from '../shopping/preferences';
 import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { useSettings } from '../settings/hooks';
 import { addScannedItems, isScannedItemsNetworkError } from './api';
+import { ProductRescueForm } from './ProductRescueForm';
 import {
   EMPTY_BATCH_QUEUE,
   loadBatchQueue,
@@ -34,6 +37,7 @@ export function ScanBatchPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [hydratedHousehold, setHydratedHousehold] = useState<string | null>(null);
   const [scanPausedMessage, setScanPausedMessage] = useState(false);
+  const [rescueBarcode, setRescueBarcode] = useState<string | null>(null);
   const controllers = useRef(new Map<string, AbortController>());
   const scanMessageTimer = useRef<number | null>(null);
   const [slotTick, setSlotTick] = useState(0);
@@ -173,6 +177,11 @@ export function ScanBatchPage() {
     }
   }
 
+  function completeRescue(product: Product) {
+    dispatch({ type: 'rescue', barcode: product.barcode, product });
+    setRescueBarcode(null);
+  }
+
   return (
     <main
       id="main-content"
@@ -247,7 +256,10 @@ export function ScanBatchPage() {
                     <p className="m-0 sk-small">{barcode}{count > 1 ? ` × ${count}` : ''}</p>
                     {error && <p className="m-0 sk-small" role="alert">{error}</p>}
                   </div>
-                  <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', barcode })}>Ta bort</Button>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button variant="secondary" disabled={Boolean(queue.requestId) || !householdId} onClick={() => setRescueBarcode(barcode)}>Rädda</Button>
+                    <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', barcode })}>Ta bort</Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -259,6 +271,19 @@ export function ScanBatchPage() {
           ))}
         </section>
       </div>
+
+      {rescueBarcode && householdId && (
+        <BottomSheet label="Rädda okänd vara" onClose={() => setRescueBarcode(null)}>
+          {(close) => (
+            <ProductRescueForm
+              barcode={rescueBarcode}
+              householdId={householdId}
+              onSaved={completeRescue}
+              onCancel={close}
+            />
+          )}
+        </BottomSheet>
+      )}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg px-5 py-3">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 md:px-3">

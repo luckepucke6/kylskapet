@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { invoke, saveProduct } = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  saveProduct: vi.fn(),
+}));
+
+vi.mock('../../lib/supabase', () => ({ supabase: { functions: { invoke } } }));
+vi.mock('../products/api', () => ({ saveProduct }));
+
+import { ProductRescueForm } from './ProductRescueForm';
+
+const barcode = '7312345678901';
+const householdId = 'hh-1';
+const visionProduct = {
+  name: 'Knäckebröd',
+  brand: 'Testbageriet',
+  per100: { kcal: 350, protein: 10, carbs: 70, fat: 3, sugar: 2, salt: 1, fiber: 5 },
+  basis: '100g',
+  package_weight_g: 500,
+};
+
+describe('ProductRescueForm', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const onSaved = vi.fn();
+  const onCancel = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.resetAllMocks();
+    invoke.mockResolvedValue({ data: visionProduct, error: null });
+    saveProduct.mockResolvedValue(undefined);
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    act(() => root.render(
+      <ProductRescueForm barcode={barcode} householdId={householdId} onSaved={onSaved} onCancel={onCancel} />,
+    ));
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function button(label: string) {
+    return [...container.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === label);
+  }
+
+  function nameInput() {
+    return container.querySelector<HTMLInputElement>('input[required]')!;
+  }
+
+  async function selectPhoto() {
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = vi.fn(() => 'blob:product-photo');
+      static revokeObjectURL = vi.fn();
+    });
+    vi.stubGlobal('Image', class {
+      naturalWidth = 3200;
+      naturalHeight = 1600;
+      onload?: () => void;
+
+      set src(_url: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    });
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      { drawImage } as unknown as CanvasRenderingContext2D,
+    );
+    const jpeg = Object.assign(new Blob(['ABC'], { type: 'image/jpeg' }), {
+      arrayBuffer: async () => Uint8Array.of(65, 66, 67).buffer,
+    });
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(jpeg));
+
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [new File(['bild'], 'produkt.png', { type: 'image/png' })] });
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+
+    expect(drawImage).toHaveBeenCalledExactlyOnceWith(expect.anything(), 0, 0, 1600, 800);
+    expect(toBlob).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 'image/jpeg', 0.8);
+  }
+
+  it('sparar med source manual när användaren väljer Fyll i själv', async () => {
+    act(() => button('Fyll i själv')?.click());
+    const input = nameInput();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setValue.call(input, 'Havregryn');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => button('Spara vara')?.click());
+
+    expect(invoke).not.toHaveBeenCalled();
+    expect(saveProduct).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      barcode, householdId, name: 'Havregryn', source: 'manual',
+    }));
+  });
+
+  it('sparar fototolkade produktuppgifter med source ai', async () => {
+    await selectPhoto();
+
+    expect(invoke).toHaveBeenCalledExactlyOnceWith('product-vision', {
+      body: { barcode, images: [{ media_type: 'image/jpeg', image_base64: 'QUJD' }] },
+    });
+    expect(nameInput().value).toBe(visionProduct.name);
+    await act(async () => button('Spara vara')?.click());
+
+    expect(saveProduct).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      barcode, householdId, name: visionProduct.name, source: 'ai',
+    }));
+  });
+
+  it('väntar med att spara fototolkade uppgifter tills användaren bekräftar', async () => {
+    await selectPhoto();
+
+    expect(container.querySelector('h2')?.textContent).toBe('Kontrollera produktuppgifterna');
+    expect(saveProduct).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+
+    await act(async () => button('Spara vara')?.click());
+
+    expect(saveProduct).toHaveBeenCalledOnce();
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith(saveProduct.mock.calls[0][0]);
+  });
+
+  it.each([
+    [429, 'Dagens kvot är slut. Försök igen i morgon.'],
+    [502, 'Bilden kunde inte tolkas. Prova med en tydligare bild eller fyll i själv.'],
+  ])('visar ett felmeddelande för HTTP %i', async (status, message) => {
+    invoke.mockResolvedValue({ data: null, error: { context: new Response(null, { status }) } });
+
+    await selectPhoto();
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(message);
+    expect(saveProduct).not.toHaveBeenCalled();
+  });
+
+  it('visar Näringsvärden osäkra när fototolkningen saknar energivärde', async () => {
+    invoke.mockResolvedValue({
+      data: { ...visionProduct, per100: { ...visionProduct.per100, kcal: null } },
+      error: null,
+    });
+
+    await selectPhoto();
+
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Näringsvärden osäkra');
+  });
+});

@@ -120,6 +120,26 @@ describe('reduceBatchQueue', () => {
     ]);
   });
 
+  it('räddar en okänd kod som träff och bevarar antalet och produktens allergidata', () => {
+    const unknown = reduceBatchQueue(scan([barcode, otherBarcode, barcode]), {
+      type: 'resolve', barcode, result: { status: 'unknown', barcode },
+    });
+    const rescuedProduct: Product = { ...product, source: 'manual', traces: ['sesam'] };
+
+    const rescued = reduceBatchQueue(unknown, { type: 'rescue', barcode, product: rescuedProduct });
+
+    expect(rescued.entries).toEqual([
+      { barcode, count: 2, status: 'hit', product: rescuedProduct, error: undefined },
+      { barcode: otherBarcode, count: 1, status: 'queued' },
+    ]);
+    expect(rescued.entries[0].product).toMatchObject({
+      allergens: ['gluten'],
+      traces: ['sesam'],
+      ingredientsKnown: true,
+    });
+    expect(unknown.entries[0].status).toBe('unknown');
+  });
+
   it('låser ändringar under sparförsöket och behåller övriga rader vid bekräftelse', () => {
     const initial = scan([barcode, otherBarcode, '12345678']);
     const pending = reduceBatchQueue(initial, { type: 'setRequestId', requestId });

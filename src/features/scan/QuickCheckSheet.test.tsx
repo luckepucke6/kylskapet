@@ -162,9 +162,21 @@ describe('QuickCheckSheet', () => {
     expect(container.textContent).toContain('Okänd streckkod');
     expect(container.textContent).toContain(barcode);
     expect(container.textContent).toContain('Produkten kunde inte hittas.');
-    expect([...container.querySelectorAll('button')].map((node) => node.textContent)).toEqual(['Stäng']);
+    expect([...container.querySelectorAll('button')].map((node) => node.textContent)).toEqual(['Rädda', 'Stäng']);
     act(() => button('Stäng')?.click());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('öppnar räddningsformuläret för en okänd kod när användaren klickar på Rädda', async () => {
+    lookupProduct.mockResolvedValue({ status: 'unknown', barcode });
+    await render();
+
+    act(() => button('Rädda')?.click());
+
+    expect([...container.querySelectorAll('h2')].map((node) => node.textContent)).toContain('Rädda okänd vara');
+    expect(container.textContent).toContain(barcode);
+    expect(button('Fota förpackningen')?.disabled).toBe(false);
+    expect(button('Fyll i själv')?.disabled).toBe(false);
   });
 
   it('lägger till en vara i skafferiet och uppdaterar lagerfrågan', async () => {

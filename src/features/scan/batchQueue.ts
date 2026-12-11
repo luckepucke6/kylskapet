@@ -19,6 +19,7 @@ export type BatchQueueAction =
   | { type: 'scan'; barcode: string }
   | { type: 'start'; barcode: string }
   | { type: 'resolve'; barcode: string; result: LookupResult }
+  | { type: 'rescue'; barcode: string; product: Product }
   | { type: 'fail'; barcode: string; error: string }
   | { type: 'remove'; barcode: string }
   | { type: 'removeMany'; barcodes: string[] }
@@ -66,6 +67,14 @@ export function reduceBatchQueue(state: BatchQueueState, action: BatchQueueActio
       if (entry.barcode !== action.barcode) return entry;
       if (action.type === 'start') {
         return entry.status === 'queued' ? { ...entry, status: 'looking', error: undefined } : entry;
+      }
+      if (action.type === 'rescue') {
+        return {
+          ...entry,
+          status: 'hit',
+          product: action.product,
+          error: undefined,
+        };
       }
       if (action.type === 'fail') {
         return { ...entry, status: 'error', error: action.error };

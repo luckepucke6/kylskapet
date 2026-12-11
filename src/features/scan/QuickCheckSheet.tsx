@@ -15,6 +15,7 @@ import { lookupProduct, productToScanned } from '../products/lookup';
 import type { LookupResult, Product } from '../products/types';
 import { addScannedItems } from './api';
 import { choosePlace } from './choosePlace';
+import { ProductRescueForm } from './ProductRescueForm';
 
 export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -27,6 +28,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const [busy, setBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [addRequestId, setAddRequestId] = useState<string | null>(null);
+  const [rescuing, setRescuing] = useState(false);
   const existingItem = items.find((item) => item.barcode === barcode) ?? null;
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     setLookupError(null);
     setActionMessage(null);
     setAddRequestId(null);
+    setRescuing(false);
     void lookupProduct(barcode, { householdId, signal: controller.signal })
       .then((next) => {
         if (!controller.signal.aborted) setResult(next);
@@ -119,11 +122,24 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           ) : result === null && !lookupError ? (
             <p className="sk-small">Slår upp streckkoden…</p>
           ) : result?.status === 'unknown' ? (
-            <div className="rounded-lg bg-surface p-4">
-              <p className="m-0 font-bold">Okänd streckkod</p>
-              <p className="m-0 sk-small">{result.barcode}</p>
-              <p className="m-0 sk-small">Produkten kunde inte hittas.</p>
-            </div>
+            rescuing ? (
+              <ProductRescueForm
+                barcode={result.barcode}
+                householdId={householdId}
+                onSaved={(savedProduct) => {
+                  setResult({ status: 'hit', product: savedProduct, from: 'cache' });
+                  setRescuing(false);
+                }}
+                onCancel={() => setRescuing(false)}
+              />
+            ) : (
+              <div className="rounded-lg bg-surface p-4">
+                <p className="m-0 font-bold">Okänd streckkod</p>
+                <p className="m-0 sk-small">{result.barcode}</p>
+                <p className="m-0 sk-small">Produkten kunde inte hittas.</p>
+                <Button className="mt-3" onClick={() => setRescuing(true)}>Rädda</Button>
+              </div>
+            )
           ) : result?.status === 'error' ? (
             <p className="sk-small text-status-expired" role="alert">{result.message}</p>
           ) : product ? (
