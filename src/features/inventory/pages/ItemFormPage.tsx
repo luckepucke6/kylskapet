@@ -8,7 +8,8 @@ import { FadeImg } from '../../../components/Skeleton/FadeImg';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { SkeletonCard } from '../../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
-import { lookupBarcode, normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
+import { normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
+import { lookupProduct, productToScanned } from '../../products/lookup';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { keys } from '../../../lib/queryKeys';
@@ -214,12 +215,15 @@ export function ItemFormPage({
     }
     setLookupBusy(true);
     try {
-      const product = await lookupBarcode(raw, controller.signal);
+      if (!householdId) throw new Error('Hushållet är inte tillgängligt.');
+      const result = await lookupProduct(raw, { householdId, signal: controller.signal });
       if (version !== lookupVersion.current || !mounted.current) return;
-      if (!product) {
+      if (result.status === 'unknown') {
         setLookupMessage('Produkten hittades inte. Fyll i uppgifterna själv.');
         return;
       }
+      if (result.status === 'error') throw new Error(result.message);
+      const product = productToScanned(result.product);
       setScannedProduct(product);
       setBarcode(product.barcode);
       setName(product.name);

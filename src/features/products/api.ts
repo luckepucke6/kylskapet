@@ -1,0 +1,144 @@
+import { supabase } from '../../lib/supabase';
+import type { ItemCategory, PlaceKind } from '../inventory/types';
+import type { BaseNutrition, NutritionStatus, Product, ProductSource } from './types';
+
+type ProductRow = {
+  household_id: string;
+  barcode: string;
+  name: string;
+  brand: string | null;
+  base_nutrition: BaseNutrition;
+  nutriscore: Product['nutriscore'];
+  nova: Product['nova'];
+  package_weight_g: number | null;
+  default_location: PlaceKind | null;
+  category: ItemCategory | null;
+  image_url: string | null;
+  allergens: string[];
+  traces: string[];
+  search_terms: string[];
+  ingredients_text: string | null;
+  ingredients_known: boolean;
+  source: ProductSource;
+  nutrition_status: NutritionStatus;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function finiteNumberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function enumValue<const T extends readonly string[]>(value: unknown, values: T): T[number] | null {
+  return typeof value === 'string' && values.includes(value) ? value : null;
+}
+
+function baseNutritionFrom(value: unknown): BaseNutrition {
+  const row = isRecord(value) ? value : {};
+  return {
+    kcal: finiteNumberOrNull(row.kcal),
+    protein: finiteNumberOrNull(row.protein),
+    carbs: finiteNumberOrNull(row.carbs),
+    fat: finiteNumberOrNull(row.fat),
+    sugar: finiteNumberOrNull(row.sugar),
+    salt: finiteNumberOrNull(row.salt),
+    fiber: finiteNumberOrNull(row.fiber),
+  };
+}
+
+const categories = ['dairy', 'meat', 'produce', 'dry', 'spice', 'frozen', 'bread', 'drink', 'other'] as const;
+const places = ['fridge', 'freezer', 'pantry', 'spice', 'fruit', 'custom'] as const;
+const sources = ['off', 'ai', 'manual'] as const;
+const nutritionStatuses = ['ok', 'incomplete', 'suspect'] as const;
+const nutriscores = ['a', 'b', 'c', 'd', 'e'] as const;
+
+export function toRow(product: Product): ProductRow {
+  return {
+    household_id: product.householdId,
+    barcode: product.barcode,
+    name: product.name,
+    brand: product.brand,
+    base_nutrition: product.baseNutrition,
+    nutriscore: product.nutriscore,
+    nova: product.nova,
+    package_weight_g: product.packageWeightG,
+    default_location: product.defaultLocation,
+    category: product.category,
+    image_url: product.imageUrl,
+    allergens: product.allergens,
+    traces: product.traces,
+    search_terms: product.searchTerms,
+    ingredients_text: product.ingredientsText,
+    ingredients_known: product.source === 'off' && product.ingredientsKnown,
+    source: product.source,
+    nutrition_status: product.nutritionStatus,
+  };
+}
+
+export function fromRow(value: unknown): Product {
+  const row = isRecord(value) ? value : {};
+  const source = enumValue(row.source, sources) ?? 'manual';
+  const nova = finiteNumberOrNull(row.nova);
+  return {
+    householdId: typeof row.household_id === 'string' ? row.household_id : '',
+    barcode: typeof row.barcode === 'string' ? row.barcode : '',
+    name: typeof row.name === 'string' ? row.name : '',
+    brand: stringOrNull(row.brand),
+    baseNutrition: baseNutritionFrom(row.base_nutrition),
+    nutriscore: enumValue(row.nutriscore, nutriscores),
+    nova: nova !== null && Number.isInteger(nova) && nova >= 1 && nova <= 4
+      ? nova as NonNullable<Product['nova']>
+      : null,
+    packageWeightG: finiteNumberOrNull(row.package_weight_g),
+    defaultLocation: enumValue(row.default_location, places),
+    category: enumValue(row.category, categories),
+    imageUrl: stringOrNull(row.image_url),
+    allergens: stringArray(row.allergens),
+    traces: stringArray(row.traces),
+    searchTerms: stringArray(row.search_terms),
+    ingredientsText: stringOrNull(row.ingredients_text),
+    ingredientsKnown: source === 'off' && row.ingredients_known === true,
+    source,
+    nutritionStatus: enumValue(row.nutrition_status, nutritionStatuses) ?? 'incomplete',
+  };
+}
+
+export async function fetchProduct(
+  householdId: string,
+  barcode: string,
+  signal?: AbortSignal,
+): Promise<Product | null> {
+  const dataRequest = supabase
+    .from('products')
+    .select()
+    .eq('household_id', householdId)
+    .eq('barcode', barcode);
+  const request = signal ? dataRequest.abortSignal(signal) : dataRequest;
+  const { data, error } = await request.maybeSingle();
+  if (error) throw new Error(error.message);
+  return data === null ? null : fromRow(data);
+}
+
+export async function saveOffProduct(product: Product): Promise<void> {
+  const { error } = await supabase
+    .from('products')
+    .upsert(toRow(product), { onConflict: 'household_id,barcode', ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+}
+
+export async function saveProduct(product: Product): Promise<void> {
+  const { error } = await supabase
+    .from('products')
+    .upsert(toRow(product), { onConflict: 'household_id,barcode' });
+  if (error) throw new Error(error.message);
+}
