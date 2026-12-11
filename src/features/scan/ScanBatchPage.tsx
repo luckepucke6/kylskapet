@@ -193,6 +193,9 @@ export function ScanBatchPage() {
           <Link className="sk-text-link" to="/lager">Till lagret</Link>
           <h1 className="sk-title-1 mt-2">Batchskanning</h1>
           <p className="sk-small">Skanna flera varor och lägg till dem samtidigt.</p>
+          <p className="sk-small mt-1">
+            När skannern är ansluten visas inte skärmtangentbordet. Tryck på tangentbordsknappen i nedre hörnet för att få fram det.
+          </p>
         </div>
         <Button onClick={() => void startScanning()} disabled={started || householdLoading || !householdId}>
           {started ? 'Skanning startad' : 'Starta skanning'}
