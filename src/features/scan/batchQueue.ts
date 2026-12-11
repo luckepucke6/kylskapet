@@ -121,6 +121,7 @@ function isProduct(value: unknown): value is Product {
     (value.ingredientsText === null || typeof value.ingredientsText === 'string') &&
     typeof value.ingredientsKnown === 'boolean' &&
     ['off', 'ai', 'manual'].includes(String(value.source)) &&
+    (value.source === 'off' || value.ingredientsKnown === false) &&
     ['ok', 'incomplete', 'suspect'].includes(String(value.nutritionStatus))
   );
 }

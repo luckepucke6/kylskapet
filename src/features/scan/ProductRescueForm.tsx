@@ -176,7 +176,7 @@ export function ProductRescueForm({
       if (invokeError) throw invokeError;
       const result = parseVisionResult(data);
       setName(result.name.slice(0, 100));
-      setBrand(result.brand ?? '');
+      setBrand((result.brand ?? '').slice(0, 80));
       setNutrition(result.per100);
       setPackageWeight(result.package_weight_g === null ? '' : String(result.package_weight_g));
       setBasis(result.basis);
@@ -288,7 +288,7 @@ export function ProductRescueForm({
       </label>
       <label className="flex flex-col gap-2">
         <span className="sk-field-label">Märke</span>
-        <input maxLength={100} value={brand} onChange={(event) => setBrand(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
+        <input maxLength={80} value={brand} onChange={(event) => setBrand(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
       </label>
       <fieldset className="flex flex-col gap-3">
         <legend className="sk-field-label">

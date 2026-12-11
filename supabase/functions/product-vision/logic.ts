@@ -87,7 +87,7 @@ export function validateProduct(raw: unknown): Product | null {
   const salt = numberInRange(per100.salt, 100) ?? numberInRange(sodium === null ? null : sodium * 2.5, 100);
   return {
     name,
-    brand: typeof raw.brand === "string" ? raw.brand.trim().slice(0, 100).trimEnd() || null : null,
+    brand: typeof raw.brand === "string" ? raw.brand.trim().slice(0, 80).trimEnd() || null : null,
     per100: {
       kcal: numberInRange(per100.kcal, 900),
       protein: numberInRange(per100.protein, 100),
