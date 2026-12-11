@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, type Variants } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import { BarcodeInputProvider } from './components/BarcodeInput/BarcodeInputProvider';
@@ -20,6 +20,8 @@ import { SavedRecipesPage } from './features/recipes/SavedRecipesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ShoppingPage } from './features/shopping/ShoppingPage';
 import { MealPlanPage } from './features/mealplan/MealPlanPage';
+import { QuickCheckSheet } from './features/scan/QuickCheckSheet';
+import { ScanBatchPage } from './features/scan/ScanBatchPage';
 import { Gallery } from './routes/Gallery';
 import { duration, ease, useReducedMotion } from './motion';
 import { getTopModal } from './lib/focus';
@@ -52,7 +54,13 @@ const RouteShell = forwardRef<HTMLDivElement, { children: ReactNode; variants: V
   },
 );
 
-function RoutedApp() {
+function RoutedApp({
+  fallbackBarcode,
+  onCloseQuickCheck,
+}: {
+  fallbackBarcode: string | null;
+  onCloseQuickCheck: () => void;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const navigationType = useNavigationType();
@@ -148,6 +156,7 @@ function RoutedApp() {
               <Route path="/hushall" element={<HouseholdPage />} />
               <Route path="/installningar" element={<SettingsPage />} />
               <Route path="/lista" element={<ShoppingPage />} />
+              <Route path="/skanna" element={<ScanBatchPage />} />
               <Route path="/matsedel" element={<MealPlanPage />} />
               <Route path="/recept" element={<RecipesPage />} />
               <Route path="/recept/sparade" element={<SavedRecipesPage />} />
@@ -166,16 +175,23 @@ function RoutedApp() {
         </RequireAuth>
       )}
       <KeyboardShortcutsController />
+      {fallbackBarcode && (
+        <QuickCheckSheet barcode={fallbackBarcode} onClose={onCloseQuickCheck} />
+      )}
     </LayoutGroup>
   );
 }
 
 function BarcodeInputApp() {
   const { session } = useAuth();
+  const [fallbackBarcode, setFallbackBarcode] = useState<string | null>(null);
 
   return (
-    <BarcodeInputProvider enabled={Boolean(session)}>
-      <RoutedApp />
+    <BarcodeInputProvider enabled={Boolean(session)} onFallbackScan={setFallbackBarcode}>
+      <RoutedApp
+        fallbackBarcode={fallbackBarcode}
+        onCloseQuickCheck={() => setFallbackBarcode(null)}
+      />
       {session && <ScanSimulator />}
     </BarcodeInputProvider>
   );
