@@ -33,7 +33,7 @@ function describe(value: string): string {
 }
 
 /** Bäst före med snabbval och separata rullistor för ett eget datum. */
-export function ExpiryPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function ExpiryPicker({ value, onChange, allowNone = true }: { value: string; onChange: (value: string) => void; allowNone?: boolean }) {
   const [custom, setCustom] = useState(false);
   const [draftDate, setDraftDate] = useState(value);
   useEffect(() => setDraftDate(value), [value]);
@@ -87,7 +87,7 @@ export function ExpiryPicker({ value, onChange }: { value: string; onChange: (va
 
   return (
     <div className="flex flex-col gap-3">
-      <Chips scroll label="Bäst före" options={presets} value={selected} onChange={pick} />
+      <Chips scroll label="Bäst före" options={allowNone ? presets : presets.filter((p) => p.value !== 'none')} value={selected} onChange={pick} />
       {selected === 'custom' && (
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="Välj bäst före-datum">
           <label className="flex min-w-0 flex-col gap-1">

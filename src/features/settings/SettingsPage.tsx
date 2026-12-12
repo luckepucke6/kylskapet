@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { Icon } from '../../icons';
@@ -7,10 +8,14 @@ import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { useItems, usePlaces, useStaples } from '../inventory/hooks';
+import { getLastReset, restoreInventoryReset } from '../inventory/resetApi';
+import { ResetInventoryDialog } from './ResetInventoryDialog';
 import { MAX_ITEMS_ERROR } from './api';
 import { useSettings } from './hooks';
 import { ShortcutSettings } from './ShortcutSettings';
 import { EMPTY_SETTINGS, type HouseholdSettings } from './types';
+import { keys } from '../../lib/queryKeys';
 
 const profileLists = [
   {
@@ -140,12 +145,26 @@ function SettingsList({
 
 export function SettingsPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { settings, loading, saving, error, ready, save } = useSettings(householdId);
+  const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
+  const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
+  const lastResetQuery = useQuery({
+    queryKey: ['inventory-reset', householdId ?? ''],
+    queryFn: () => getLastReset(householdId!),
+    enabled: Boolean(householdId),
+    retry: false,
+  });
   const showSkeletons = useDelayedFlag(householdLoading || loading);
   const [draft, setDraft] = useState<HouseholdSettings>(EMPTY_SETTINGS);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [showAllTools, setShowAllTools] = useState(false);
+  const [showResetDialog, setShowResetDialog] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   // Håll utkastet synkroniserat när inställningarna hämtas från hushållet.
   useEffect(() => {
@@ -161,6 +180,27 @@ export function SettingsPage() {
     if (!ready) return;
     const success = await save(draft);
     setSavedMessage(success ? 'Inställningarna har sparats.' : null);
+  }
+
+  async function restoreLastReset() {
+    if (!householdId || restoreBusy) return;
+    setRestoreBusy(true);
+    setResetError(null);
+    setResetMessage(null);
+    try {
+      const result = await restoreInventoryReset(householdId, lastResetQuery.data?.created_at);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.items(householdId) }),
+        queryClient.invalidateQueries({ queryKey: ['inventory-reset', householdId] }),
+      ]);
+      setResetMessage(
+        `${result.restored} varor återställdes${result.skipped ? `, ${result.skipped} kunde inte återställas` : ''}.`,
+      );
+    } catch (reason) {
+      setResetError(reason instanceof Error ? reason.message : 'Återställningen misslyckades. Försök igen.');
+    } finally {
+      setRestoreBusy(false);
+    }
   }
 
   return (
@@ -245,6 +285,71 @@ export function SettingsPage() {
           <Icon name="chevron-right" />
         </Link>
       </div>
+      <section className="sk-card flex flex-col gap-4" aria-labelledby="settings-reset-inventory">
+        <h2 className="sk-title-2 m-0" id="settings-reset-inventory">Börja om med lagret</h2>
+        {itemsLoading ? (
+          <p className="m-0 text-ink-muted">Hämtar antal varor…</p>
+        ) : itemsError ? (
+          <p role="alert" className="m-0 text-sm text-status-expired">{itemsError}</p>
+        ) : (
+          <p className="m-0">
+            Tar bort alla {items.length} varor i lagret. Produkter, platser, recept, matsedel och inköpslista ligger kvar.
+          </p>
+        )}
+        {lastResetQuery.error && (
+          <p role="alert" className="m-0 text-sm text-status-expired">
+            {lastResetQuery.error instanceof Error
+              ? lastResetQuery.error.message
+              : 'Kunde inte hämta senaste nollställningen.'}
+          </p>
+        )}
+        {resetError && <p role="alert" className="m-0 text-sm text-status-expired">{resetError}</p>}
+        {resetMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{resetMessage}</p>}
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-12 self-start"
+          disabled={
+            !householdId ||
+            itemsLoading ||
+            Boolean(itemsError) ||
+            placesLoading ||
+            Boolean(placesError) ||
+            staplesLoading ||
+            Boolean(staplesError)
+          }
+          onClick={() => {
+            setResetError(null);
+            setResetMessage(null);
+            setShowResetDialog(true);
+          }}
+        >
+          Nollställ lagret…
+        </Button>
+        {lastResetQuery.data && (
+          <Button
+            type="button"
+            variant="soft"
+            className="min-h-12 h-auto justify-start whitespace-normal py-3 text-left"
+            disabled={restoreBusy || !householdId}
+            onClick={() => void restoreLastReset()}
+          >
+            {restoreBusy ? 'Återställer…' : `Ångra senaste nollställning (${lastResetQuery.data.item_count} varor, ${new Date(lastResetQuery.data.created_at).toLocaleDateString('sv-SE')})`}
+          </Button>
+        )}
+      </section>
+      {showResetDialog && householdId && (
+        <ResetInventoryDialog
+          householdId={householdId}
+          items={items}
+          places={places}
+          staples={staples}
+          onClose={() => {
+            setShowResetDialog(false);
+            void lastResetQuery.refetch();
+          }}
+        />
+      )}
     </InventoryFrame>
   );
 }

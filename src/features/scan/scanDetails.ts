@@ -2,10 +2,10 @@ import { getLevelLabel, type Level } from '../../lib/levels';
 import type { Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { choosePlace } from './choosePlace';
-import type { BatchEntryDetails, BatchQueueEntry } from './batchQueue';
+import type { BatchEntryDetails, BatchRow } from './batchQueue';
 
 export function defaultDetails(
-  entry: BatchQueueEntry,
+  entry: BatchRow,
   product: Product,
   places: Place[],
 ): BatchEntryDetails {
@@ -22,11 +22,13 @@ export function defaultDetails(
 }
 
 export function effectiveDetails(
-  entry: BatchQueueEntry,
+  entry: BatchRow,
   product: Product,
   places: Place[],
 ): BatchEntryDetails {
-  return entry.details ?? defaultDetails(entry, product, places);
+  if (!entry.details) return defaultDetails(entry, product, places);
+  if (entry.details.placeId) return entry.details;
+  return { ...entry.details, placeId: choosePlace(product, places)?.id ?? null };
 }
 
 export function detailsSummary(details: BatchEntryDetails, places: Place[]): string {

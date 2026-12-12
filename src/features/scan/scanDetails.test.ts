@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { defaultDetails, detailsSummary, effectiveDetails } from './scanDetails';
-import type { BatchEntryDetails, BatchQueueEntry } from './batchQueue';
+import type { BatchEntryDetails, BatchRow } from './batchQueue';
 
 const product: Product = {
   householdId: 'hh-1',
@@ -26,7 +26,7 @@ const product: Product = {
   nutritionStatus: 'ok',
 };
 const pantry: Place = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
-const entry: BatchQueueEntry = { barcode: product.barcode, count: 2, status: 'hit', product };
+const entry: BatchRow = { id: 'row-1', barcode: product.barcode, count: 2, quick: 'level' };
 const defaults: BatchEntryDetails = {
   placeId: pantry.id, category: 'bread', qtyType: 'count', count: 2,
   level: 4, amount: null, unit: null, expiresOn: null,
@@ -49,7 +49,7 @@ describe('skanningsdetaljer', () => {
       unit: 'g', expiresOn: '2026-12-14',
     };
     expect(effectiveDetails(entry, product, [pantry])).toEqual(defaults);
-    expect(effectiveDetails({ ...entry, details: edited }, product, [pantry])).toEqual(edited);
+    expect(effectiveDetails({ ...entry, details: edited }, product, [pantry])).toEqual({ ...edited, placeId: pantry.id });
   });
 
   it.each([
