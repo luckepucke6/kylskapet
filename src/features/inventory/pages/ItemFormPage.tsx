@@ -568,7 +568,7 @@ export function ItemFormPage({
           {expiresOn && <DateKindPicker dateKind={dateKind} onChange={changeDateKind} />}
           {dateTip && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <p className="sk-small">Förslag på datum om {dateTip.days} dagar ({dateTip.note})</p>
+              <p className="sk-small">Förslag på datum om {dateTip.days} {dateTip.days === 1 ? 'dag' : 'dagar'} ({dateTip.note})</p>
               <Button variant="secondary" className="min-h-14! min-w-12 px-3 text-sm" onClick={applyDateTip}>Använd</Button>
             </div>
           )}

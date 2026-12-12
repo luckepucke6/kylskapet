@@ -225,3 +225,5 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 - 0029 körd mot produktion 2026-12-12 (kolumn items.date_kind och trigger items_check_date_kind bekräftade). Testfilen supabase/tests/date_kind.sql är ej körd. Ej committat.
 
 - Steg 11 klart och committat (9a59a5f, ced993d). 0030 körd mot produktion 2026-12-13 (RPC update_item_with_date_kind finns). supabase/tests/date_kind.sql ej körd. Nästa: steg 12 (regeltabell), 12b, 13, 14, D. Instabilt test: useBrandSuggestions (byte av hushåll).
+
+- Steg 2 (iPad v.78-bilder, 2026-12-13): fynd Lager-korten (nivåkontroll 176 px täckte namnet, pill överlappade text) åtgärdade: `.sk-item` bryter nivåkontrollen till egen rad på smal skärm, namn bryts säkert; "1 dagar" i datumförslag rättat. Kontroll 390 och 820 px OK. Kvar: lång chip-lista i inköpslistan, receptvalen, bottennav som täcker innehåll (steg 19). Nästa: steg 12.
