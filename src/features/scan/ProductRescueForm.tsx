@@ -160,8 +160,8 @@ export function ProductRescueForm({
   const [error, setError] = useState<string | null>(null);
   const status = nutritionStatus(nutrition);
 
-  async function readPhotos(files: FileList | null) {
-    const selected = Array.from(files ?? []).slice(0, 2);
+  async function readPhotos(files: File[]) {
+    const selected = files.slice(0, 2);
     if (!selected.length) return;
     setError(null);
     setLoadingPhoto(true);
@@ -264,7 +264,7 @@ export function ProductRescueForm({
           className="hidden"
           disabled={loadingPhoto}
           onChange={(event) => {
-            const files = event.currentTarget.files;
+            const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = '';
             void readPhotos(files);
           }}

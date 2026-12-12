@@ -60,7 +60,7 @@ function SimulatorPanel() {
   }
 
   return (
-    <details className="sk-card fixed right-4 top-4 z-30">
+    <details className="sk-card fixed bottom-24 right-4 z-30">
       <summary ref={summaryRef} className="cursor-pointer text-ink">Skannersimulator</summary>
       <form className="mt-3 flex flex-col gap-2" onSubmit={submitCode}>
         <label className="flex flex-col gap-1">
