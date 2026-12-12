@@ -208,6 +208,17 @@ export function ScanBatchPage() {
         const name = Array.from(product.name.trim()).slice(0, 100).join('');
         if (!name) throw new Error('Produktnamnet saknas.');
         if (!/^\d{8,14}$/.test(product.barcode)) throw new Error('Produktens streckkod är ogiltig.');
+        if (details.expiresOn) {
+          const day = new Date(`${details.expiresOn}T00:00:00`).getTime();
+          const today = new Date().setHours(0, 0, 0, 0);
+          const dayMs = 86_400_000;
+          if (Number.isNaN(day) || day < today - 3650 * dayMs || day > today + 3650 * dayMs) {
+            throw new Error(`Bäst före för ${name} (${details.expiresOn}) är för långt bak eller fram. Ändra datumet på raden.`);
+          }
+        }
+        if (details.qtyType === 'weight' && (!details.amount || !details.unit)) {
+          throw new Error(`Mängd saknas för ${name}. Fyll i mängden på raden.`);
+        }
         return {
           householdId,
           barcode: product.barcode,

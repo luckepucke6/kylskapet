@@ -79,7 +79,7 @@ export function ExpiryPicker({ value, onChange, allowNone = true }: { value: str
 
   const [year = '', month = '', day = ''] = draftDate.split('-');
   const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 12 }, (_, index) => String(currentYear - 1 + index));
+  const years = Array.from({ length: 17 }, (_, index) => String(currentYear - 6 + index));
   if (year && !years.includes(year)) years.push(year);
   // Delvis ifyllt datum: förra giltiga värdet behålls, men användaren ska se att valet inte är klart
   const incomplete = selected === 'custom' && !(year && month && day);
