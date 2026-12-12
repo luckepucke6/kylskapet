@@ -11,13 +11,13 @@ import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { CookingModeModal } from './CookingModeModal';
-import { useItems, useStaples } from '../inventory/hooks';
+import { useItems, usePlaces, useStaples } from '../inventory/hooks';
 import { updateSavedRecipe, deleteSavedRecipe } from './saved';
 import type { SavedRecipe, RecipeCategory } from './saved';
 import { matchIngredients } from './pantryMatch';
 import { useSavedRecipes } from './useSavedRecipes';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
-import { cookRecipe } from './api';
+import { cookRecipe, filterRecipeItems } from './api';
 import { CookConfirmDialog } from './CookConfirmDialog';
 import { buildSavedUsage, type ItemUsage } from './usage';
 
@@ -46,7 +46,12 @@ export function SavedRecipesPage() {
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { recipes, loading, error } = useSavedRecipes(householdId);
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
+  const pantryPending = itemsLoading || placesLoading || staplesLoading;
+  const pantryError = itemsError || placesError || staplesError;
+  const placeKinds = new Map(places.map((place) => [place.id, place.kind]));
+  const eligibleItems = filterRecipeItems(items.filter((item) => placeKinds.has(item.place_id)), placeKinds);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const recipesPending = householdLoading || loading;
   const showRecipeSkeletons = useDelayedFlag(recipesPending);
@@ -123,6 +128,7 @@ export function SavedRecipesPage() {
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
+      {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
       {cookError && <ErrorMessage>{cookError}</ErrorMessage>}
@@ -205,10 +211,10 @@ export function SavedRecipesPage() {
                       <h3 className="sk-title-3">Ingredienser</h3>
                       {parsedMatchesIngredients(recipe) ? (
                         <ul className="flex list-disc flex-col gap-2 pl-5">
-                          {matchIngredients(recipe.ingredients_parsed ?? [], items, staples).map(({ ingredient, status }, index) => (
+                          {matchIngredients(recipe.ingredients_parsed ?? [], eligibleItems, staples).map(({ ingredient, status }, index) => (
                             <li key={`${index}-${ingredient.raw}`} className="pl-1">
                               <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
-                              {itemsLoading || staplesLoading || itemsError || staplesError ? (
+                              {pantryPending || pantryError ? (
                                 <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-bold text-ink-muted">
                                   Status ej tillgänglig
                                 </span>
@@ -254,7 +260,7 @@ export function SavedRecipesPage() {
                   <div className="flex flex-wrap gap-3">
                     <Button
                       variant="large"
-                      disabled={cooking || itemsLoading || staplesLoading}
+                      disabled={cooking || pantryPending || Boolean(pantryError)}
                       onClick={() => {
                         setCookError(null);
                         setConfirmingRecipe(recipe);
@@ -285,10 +291,10 @@ export function SavedRecipesPage() {
       {confirmingRecipe && (
         <CookConfirmDialog
           titleId={`cook-title-saved-${confirmingRecipe.id}`}
-          initial={buildSavedUsage(confirmingRecipe.ingredients_parsed ?? [], items, staples)}
-          items={items}
+          initial={buildSavedUsage(confirmingRecipe.ingredients_parsed ?? [], eligibleItems, staples)}
+          items={eligibleItems}
           busy={cooking}
-          disabled={itemsLoading || staplesLoading}
+          disabled={pantryPending || Boolean(pantryError)}
           onCancel={() => { if (!cooking) setConfirmingRecipe(null); }}
           onConfirm={(usage) => void confirmCook(usage)}
           dialogRef={confirmDialogRef}

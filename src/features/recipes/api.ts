@@ -1,5 +1,8 @@
+import { assessDate } from '../../lib/dateRules';
 import { supabase } from '../../lib/supabase';
-import type { Item } from '../inventory/types';
+import { fetchItems, getPlaces } from '../inventory/api';
+import { isAvailable } from '../inventory/availability';
+import type { Item, PlaceKind } from '../inventory/types';
 import type { ProfileOverride } from './profileOverride';
 import type { ItemUsage, Recipe } from './usage';
 
@@ -33,7 +36,33 @@ function functionErrorStatus(error: unknown): number | undefined {
   return 'status' in error && typeof error.status === 'number' ? error.status : undefined;
 }
 
-export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
+export function filterRecipeItems(
+  items: Item[],
+  placeKinds: ReadonlyMap<string, PlaceKind>,
+  now: Date = new Date(),
+): Item[] {
+  return items.filter((item) => !assessDate({
+    name: item.name, category: item.category, expiresOn: item.expires_on,
+    placeKind: placeKinds.get(item.place_id), dateKind: item.date_kind, now,
+  }).excludeFromSuggestions);
+}
+
+export async function fetchRecipes(options: RecipeOptions, householdId?: string): Promise<Recipe[]> {
+  let allowedIds: Set<string> | undefined;
+  let mustUse = options.mustUse;
+  if (householdId) {
+    const [items, places] = await Promise.all([fetchItems(householdId), getPlaces(householdId)]);
+    const placeKinds = new Map(places.map((place) => [place.id, place.kind]));
+    const inStock = items.filter((item) => isAvailable(item) && placeKinds.has(item.place_id));
+    const eligible = filterRecipeItems(inStock, placeKinds);
+    if (eligible.length === 0) {
+      throw new Error('AI-förslag är pausade tills datummärkningen i lagret kan kontrolleras.');
+    }
+    allowedIds = new Set(eligible.map((item) => item.id));
+    const allowedNames = new Set(eligible.map((item) => item.name.trim().toLocaleLowerCase('sv-SE')));
+    mustUse = mustUse?.filter((name) => allowedNames.has(name.trim().toLocaleLowerCase('sv-SE')));
+  }
+
   const { data, error } = await supabase.functions.invoke<RecipesResponse>('recipes', {
     body: {
       category: options.category,
@@ -43,7 +72,7 @@ export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
       health_level: options.healthLevel,
       ...(options.useAll
         ? { use_all: true }
-        : options.mustUse?.length ? { must_use: options.mustUse.slice(0, 20) } : {}),
+        : mustUse?.length ? { must_use: mustUse.slice(0, 20) } : {}),
       ...(options.profileOverride ? { profile_override: options.profileOverride } : {}),
     },
   });
@@ -54,7 +83,10 @@ export async function fetchRecipes(options: RecipeOptions): Promise<Recipe[]> {
     throw new Error('Kunde inte hämta recept');
   }
   if (!data || !Array.isArray(data.recipes)) throw new Error('Kunde inte hämta recept');
-  return data.recipes;
+  // Servern läser hela lagret. Visa bara recept vars lagervaror är tillåtna.
+  return allowedIds
+    ? data.recipes.filter((recipe) => recipe.uses.every((use) => allowedIds.has(use.item_id)))
+    : data.recipes;
 }
 
 export async function cookRecipe(usage: ItemUsage[]): Promise<Item[]> {
@@ -65,6 +97,28 @@ export async function cookRecipe(usage: ItemUsage[]): Promise<Item[]> {
   if (!validUsage.length) {
     throw new Error('Inga varor att sänka');
   }
+
+  const ids = [...new Set(validUsage.map(({ item_id }) => item_id))];
+  const { data: currentItems, error: checkError } = await supabase
+    .from('items')
+    .select('id,name,category,expires_on,date_kind,place:places(kind)')
+    .in('id', ids);
+  if (checkError || !currentItems || currentItems.length !== ids.length) {
+    throw new Error('Kunde inte kontrollera varorna inför lageravdraget.');
+  }
+  const now = new Date();
+  for (const item of currentItems) {
+    const place = Array.isArray(item.place) ? item.place[0] : item.place;
+    if (!place) throw new Error('Kunde inte kontrollera varornas förvaring inför lageravdraget.');
+    const assessment = assessDate({
+      name: item.name, category: item.category, expiresOn: item.expires_on,
+      placeKind: place.kind, dateKind: item.date_kind, now,
+    });
+    if (assessment.excludeFromSuggestions) {
+      throw new Error(`${item.name}: ${assessment.label}. Ta bort varan från lageravdraget.`);
+    }
+  }
+
   const { data, error } = await supabase.rpc('apply_usage', { usage: validUsage });
   if (error) throw new Error('Kunde inte uppdatera lagret.');
   return (data ?? []) as Item[];

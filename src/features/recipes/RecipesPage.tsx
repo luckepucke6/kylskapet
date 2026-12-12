@@ -12,17 +12,19 @@ import { Illustration } from '../../illustrations';
 import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
+import { nextStockholmMidnight } from '../../lib/dateRules';
 import { keys } from '../../lib/queryKeys';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
+import { isAvailable } from '../inventory/availability';
 import { CookingModeModal } from './CookingModeModal';
-import { useItems, useStaples } from '../inventory/hooks';
-import type { Item } from '../inventory/types';
+import { useItems, usePlaces, useStaples } from '../inventory/hooks';
+import type { Item, PlaceKind } from '../inventory/types';
 import { useSettings } from '../settings/hooks';
 import { useShoppingItems } from '../shopping/hooks';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { matchPantry, searchItems } from '../shopping/match';
-import { cookRecipe, fetchRecipes, type HealthLevel, type RecipeCategory } from './api';
+import { cookRecipe, fetchRecipes, filterRecipeItems, type HealthLevel, type RecipeCategory } from './api';
 import { CookConfirmDialog } from './CookConfirmDialog';
 import { ProfileOverrideEditor } from './ProfileOverrideEditor';
 import { buildProfileOverride, draftFromProfile, effectiveProfile, type ProfileDraft } from './profileOverride';
@@ -104,6 +106,8 @@ function readSavedRecipes(storageKey: string): Recipe[] {
 function RecipeCard({
   recipe,
   items,
+  placeKinds,
+  now,
   refreshItems,
   addMissingFromRecipe,
   onSaveFavorite,
@@ -114,6 +118,8 @@ function RecipeCard({
 }: {
   recipe: Recipe;
   items: Item[];
+  placeKinds: ReadonlyMap<string, PlaceKind>;
+  now: Date;
   refreshItems: () => Promise<void>;
   addMissingFromRecipe: (names: string[], title: string) => Promise<void>;
   onSaveFavorite: (recipe: Recipe) => Promise<void>;
@@ -233,7 +239,18 @@ function RecipeCard({
                     <li key={`${use.item_id}-${index}`}>
                       <span>{item?.name ?? use.name}</span>
                       {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
-                      {item?.expires_on && <span className="ml-2 inline-flex align-middle"><DateStatusPill date={item.expires_on} /></span>}
+                      {item && (
+                        <span className="ml-2 inline-flex align-middle">
+                          <DateStatusPill
+                            date={item.expires_on}
+                            now={now}
+                            item={{
+                              name: item.name, category: item.category,
+                              placeKind: placeKinds.get(item.place_id), dateKind: item.date_kind,
+                            }}
+                          />
+                        </span>
+                      )}
                     </li>
                   );
                 })}
@@ -363,6 +380,7 @@ export function RecipesPage() {
   const { session } = useAuth();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
+  const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const { candidates, healthById, libraryFailed, loading: candidatesLoading, error: savedRecipesError } = useLibraryRecipes(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
@@ -380,7 +398,7 @@ export function RecipesPage() {
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const showRecipeSkeletons = useDelayedFlag(loading);
-  const pantryPending = householdLoading || itemsLoading;
+  const pantryPending = householdLoading || itemsLoading || placesLoading;
   const showPantrySkeletons = useDelayedFlag(pantryPending);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -393,6 +411,14 @@ export function RecipesPage() {
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   // 'pick' = välj varor, 'all' = allt jag har hemma
   const [pantryMode, setPantryMode] = useState<'pick' | 'all'>('pick');
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setNow(new Date()),
+      nextStockholmMidnight(now).getTime() - Date.now(),
+    );
+    return () => window.clearTimeout(timer);
+  }, [now]);
   // Profilen för den här sökningen: lokal kopia som återställs när profilen laddas om
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>(() => draftFromProfile(householdSettings));
   // Utkastet återställs bara när profilen faktiskt ändras (jämförs som serialiserat värde),
@@ -402,12 +428,18 @@ export function RecipesPage() {
   // Har sökningen allergier eller kost (inklusive ändringar i profilen för sökningen)? Då visas en påminnelse
   const effective = effectiveProfile(householdSettings, profileDraft);
   const hasDietProfile = effective.allergies.length + effective.diets.length > 0;
-  // Bara varor i lager (samma regel som inStock i Edge Function)
-  const stockItems = useMemo(() => items.filter((item) => {
-    if (item.qty_type === 'level') return (item.level ?? 0) > 0;
-    if (item.qty_type === 'count') return (item.count ?? 0) > 0;
-    return (item.amount ?? 0) > 0;
-  }), [items]);
+  const placeKinds = useMemo(() => new Map(places.map((place) => [place.id, place.kind])), [places]);
+  const eligibleItems = useMemo(() => (
+    pantryPending || placesError || itemsError
+      ? []
+      : filterRecipeItems(items.filter((item) => placeKinds.has(item.place_id)), placeKinds, now)
+  ), [items, placeKinds, pantryPending, placesError, itemsError, now]);
+  const eligibleIds = new Set(eligibleItems.map((item) => item.id));
+  const visibleRecipes = recipes.flatMap((recipe, index) => (
+    recipe.uses.every((use) => eligibleIds.has(use.item_id)) ? [{ recipe, index }] : []
+  ));
+  const stockItems = useMemo(() => eligibleItems.filter(isAvailable), [eligibleItems]);
+  const stockIdsKey = stockItems.map((item) => item.id).join('|');
   const pantryChoices = useMemo(() => {
     const matches = pantryQuery.trim() ? searchItems(pantryQuery.trim(), stockItems) : stockItems;
     return matches.slice(0, 200);
@@ -417,22 +449,22 @@ export function RecipesPage() {
   const selectedNames = selectedItems.map(({ name }) => name);
   // Rensa valda id:n som inte längre finns i listan
   useEffect(() => {
-    if (itemsLoading) return;
+    if (pantryPending || placesError || itemsError) return;
     const valid = new Set(stockItems.map(({ id }) => id));
     setSelectedItemIds((current) => {
       const next = current.filter((id) => valid.has(id));
       return next.length === current.length ? current : next;
     });
-  }, [stockItems, itemsLoading]);
+  }, [stockItems, pantryPending, placesError, itemsError]);
   // Gamla biblioteksträffar gäller inte längre när profil eller filter ändras
   useEffect(() => {
     setRankedRecipes([]);
     setShowAskAIAnyway(false);
-  }, [settingsKey, JSON.stringify(effective), category, pantryMode, selectedNames.join('|'), healthLevel, maxMissing]);
+  }, [settingsKey, JSON.stringify(effective), category, pantryMode, selectedNames.join('|'), healthLevel, maxMissing, stockIdsKey]);
   const storageKey = session?.user.id && householdId
     ? `skafferi-recipes:${session.user.id}:${householdId}`
     : null;
-  const animateRecipeCards = !recipeEntranceShown.current && !loading && recipes.length > 0;
+  const animateRecipeCards = !recipeEntranceShown.current && !loading && visibleRecipes.length > 0;
   if (animateRecipeCards) recipeEntranceShown.current = true;
 
   useEffect(() => {
@@ -456,6 +488,7 @@ export function RecipesPage() {
   }, [loadedStorageKey, recipes, storageKey]);
 
   async function loadRecipes() {
+    if (!householdId) return;
     setLoading(true);
     setError(null);
     // Skickas bara om inställningarna är laddade och sökningens profil skiljer sig från hushållets
@@ -471,7 +504,7 @@ export function RecipesPage() {
           ? { useAll: true }
           : selectedNames.length ? { mustUse: selectedNames } : {}),
         ...(override ? { profileOverride: override } : {}),
-      });
+      }, householdId);
       setRecipes((current) => fetched.map((recipe) => (
         current.some((saved) => saved.title === recipe.title && saved.cooked)
           ? { ...recipe, cooked: true }
@@ -560,6 +593,7 @@ export function RecipesPage() {
       />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
+      {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {savedRecipesError && <ErrorMessage>{savedRecipesError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
@@ -664,7 +698,7 @@ export function RecipesPage() {
       <Button
         variant="large"
         onClick={findRecipesFromPantry}
-        disabled={loading || settingsLoading || candidatesLoading || householdLoading || itemsLoading || staplesLoading}
+        disabled={loading || settingsLoading || candidatesLoading || pantryPending || staplesLoading || Boolean(placesError || itemsError)}
       >
         <Icon name="dinner" />
         Vad kan jag laga?
@@ -692,13 +726,15 @@ export function RecipesPage() {
             <SkeletonCard key={index} visible={showRecipeSkeletons} lines={4} />
           ))}
         </div>
-      ) : recipes.length ? (
+      ) : visibleRecipes.length ? (
         <div className="flex flex-col gap-5">
-          {recipes.map((recipe, index) => (
+          {visibleRecipes.map(({ recipe, index }) => (
             <Enter index={index} enabled={animateRecipeCards} key={`${recipe.title}-${index}`}>
               <RecipeCard
                 recipe={recipe}
                 items={items}
+                placeKinds={placeKinds}
+                now={now}
                 refreshItems={refreshItems}
                 addMissingFromRecipe={addMissingFromRecipe}
                 onSaveFavorite={saveFavorite}

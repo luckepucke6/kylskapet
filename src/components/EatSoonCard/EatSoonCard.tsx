@@ -4,19 +4,24 @@ import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
 import { DateStatusPill } from '../DateStatusPill';
 import { Enter } from '../Motion/Enter';
 import { useCountUp } from '../Motion/useCountUp';
+import type { DateKind, PlaceKind } from '../../features/inventory/types';
 
 export interface EatSoonItem {
   namn: string;
   kategori: FoodCategory | string;
   utgångsdatum: string | Date;
+  dateKind?: DateKind | null;
+  placeKind?: PlaceKind;
+  dateCategory?: string;
 }
 
 export interface EatSoonCardProps {
   items: EatSoonItem[];
+  now?: Date;
   onShowAll?: () => void;
 }
 
-export function EatSoonCard({ items, onShowAll }: EatSoonCardProps) {
+export function EatSoonCard({ items, now, onShowAll }: EatSoonCardProps) {
   const visibleItems = items.slice(0, 3);
   const count = useCountUp(items.length);
   const entranceShown = useRef(false);
@@ -31,9 +36,9 @@ export function EatSoonCard({ items, onShowAll }: EatSoonCardProps) {
           <span className="sk-eat-soon__count">{count}</span>
         </div>
         {onShowAll ? (
-          <button type="button" className="sk-text-link" onClick={onShowAll}>Visa alla</button>
+          <button type="button" className="sk-text-link min-h-14 min-w-12" onClick={onShowAll}>Visa alla</button>
         ) : (
-          <Link className="sk-text-link" to="/lager">Visa alla</Link>
+          <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/lager">Visa alla</Link>
         )}
       </header>
       {visibleItems.length ? (
@@ -43,13 +48,22 @@ export function EatSoonCard({ items, onShowAll }: EatSoonCardProps) {
               <div className="sk-eat-soon__row">
                 <CategoryIcon category={item.kategori} name={item.namn} small />
                 <p>{item.namn}</p>
-                <DateStatusPill date={item.utgångsdatum} />
+                <DateStatusPill
+                  date={item.utgångsdatum}
+                  now={now}
+                  item={item.dateCategory !== undefined || item.placeKind !== undefined || item.dateKind !== undefined
+                    ? {
+                        name: item.namn, category: item.dateCategory ?? item.kategori,
+                        placeKind: item.placeKind, dateKind: item.dateKind,
+                      }
+                    : undefined}
+                />
               </div>
             </Enter>
           ))}
         </div>
       ) : (
-        <p className="sk-small">Inget går ut de närmaste dagarna</p>
+        <p className="sk-small">Inga datumpåminnelser i Ät snart</p>
       )}
     </section>
   );

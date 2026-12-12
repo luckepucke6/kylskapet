@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ItemCard } from '../../../components/ItemCard';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { Enter } from '../../../components/Motion/Enter';
+import { nextStockholmMidnight } from '../../../lib/dateRules';
 import { getLevelLabel, type Level } from '../../../lib/levels';
 import { useHousehold } from '../../auth/useHousehold';
 import { useShoppingItems } from '../../shopping/hooks';
@@ -48,8 +49,17 @@ export function ItemList({
   const { householdId } = useHousehold();
   const { items: shoppingItems, loading: shoppingLoading, addShoppingItem } = useShoppingItems(householdId);
   const [feedback, setFeedback] = useState<{ message: string; error: boolean; loading?: boolean } | null>(null);
+  const [now, setNow] = useState(() => new Date());
   const addingNames = useRef(new Set<string>());
   const entranceShown = useRef(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setNow(new Date()),
+      nextStockholmMidnight(now).getTime() - Date.now(),
+    );
+    return () => window.clearTimeout(timer);
+  }, [now]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -96,7 +106,6 @@ export function ItemList({
                   delay={enterDelay}
                   enabled={animateItems}
                   key={item.id}
-                  className="[&_.sk-item__text]:min-h-14 [&_.sk-item__text]:min-w-12!"
                 >
                   <ItemCard
                     namn={item.name}
@@ -105,6 +114,10 @@ export function ItemList({
                     nivå={available ? (item.qty_type === 'level' ? item.level ?? 0 : undefined) : 0}
                     mängd={available && item.qty_type !== 'level' ? quantityLabel(item) : undefined}
                     utgångsdatum={item.expires_on}
+                    dateKind={item.date_kind}
+                    placeKind={place?.kind}
+                    dateCategory={item.category}
+                    now={now}
                     bildUrl={item.image_url ?? undefined}
                     onLevelChange={(level) => onLevelChange?.(item.id, level)}
                     onAddToList={() => {

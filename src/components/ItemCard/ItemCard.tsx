@@ -1,9 +1,11 @@
+import { useId } from 'react';
 import { Icon } from '../../icons';
 import { Button } from '../Button';
 import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
 import { DateStatusPill } from '../DateStatusPill';
 import { LevelIndicator } from '../LevelIndicator';
 import { getLevelLabel, type Level } from '../../lib/levels';
+import type { DateKind, PlaceKind } from '../../features/inventory/types';
 
 export interface ItemCardProps {
   namn: string;
@@ -12,6 +14,10 @@ export interface ItemCardProps {
   nivå?: Level;
   mängd?: string;
   utgångsdatum?: string | Date | null;
+  dateKind?: DateKind | null;
+  placeKind?: PlaceKind;
+  dateCategory?: string;
+  now?: Date;
   bildUrl?: string;
   onLevelChange?: (level: Level) => void;
   onAddToList?: () => void;
@@ -25,12 +31,20 @@ export function ItemCard({
   nivå,
   mängd,
   utgångsdatum,
+  dateKind,
+  placeKind,
+  dateCategory,
+  now,
   bildUrl,
   onLevelChange,
   onAddToList,
   onClick,
 }: ItemCardProps) {
   const displayLevel = nivå ?? 4;
+  const dateStatusId = useId();
+  const dateContext = dateCategory !== undefined || placeKind !== undefined || dateKind !== undefined
+    ? { name: namn, category: dateCategory ?? kategori, placeKind, dateKind }
+    : undefined;
   return (
     <article
       className={`sk-item${nivå === 0 ? ' sk-item--out' : ''}`}
@@ -42,16 +56,22 @@ export function ItemCard({
       <CategoryIcon category={kategori} name={namn} level={displayLevel} imageUrl={bildUrl} />
       <button
         type="button"
-        className="sk-item__text min-w-0 border-0 bg-transparent p-0 text-left font-[inherit]"
+        className="sk-item__text min-h-14 min-w-12! border-0 bg-transparent p-0 text-left font-[inherit]"
         onClick={onClick}
         aria-label={`Redigera ${namn}`}
+        aria-describedby={dateStatusId}
       >
         <span className="sk-title-3">{namn}</span>
         <span className="sk-item__meta">
           <span className="sk-small">
             {plats} · {nivå !== undefined ? getLevelLabel(nivå) : mängd}
           </span>
-          {utgångsdatum != null && <DateStatusPill date={utgångsdatum} />}
+          <DateStatusPill
+            id={dateStatusId}
+            date={utgångsdatum}
+            now={now}
+            item={dateContext}
+          />
         </span>
       </button>
       {nivå === 0 && onAddToList ? (

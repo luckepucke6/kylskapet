@@ -12,7 +12,7 @@ import { PlaceCard } from '../../../components/PlaceCard';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { SkeletonPlaceCard } from '../../../components/Skeleton/SkeletonPlaceCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
-import { daysUntil, expiryStatus } from '../../../lib/dates';
+import { assessDate, nextStockholmMidnight } from '../../../lib/dateRules';
 import { prefetchPlace } from '../../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { useHousehold } from '../../auth/useHousehold';
@@ -36,7 +36,12 @@ function categoryLabel(category: Item['category']): string {
 }
 
 function todayLabel(now: Date): string {
-  const text = new Intl.DateTimeFormat('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  const text = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Stockholm',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
   return text.charAt(0).toLocaleUpperCase('sv') + text.slice(1);
 }
 
@@ -68,7 +73,7 @@ export function HomePage() {
       if (document.visibilityState === 'visible') setNow(new Date());
     };
     // Håll datumstatus aktuell även om sidan ligger öppen över midnatt.
-    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const nextMidnight = nextStockholmMidnight(now);
     const midnightTimeout = window.setTimeout(
       () => setNow(new Date()),
       nextMidnight.getTime() - Date.now(),
@@ -117,15 +122,26 @@ export function HomePage() {
     setGuideRequested(true);
   }
 
-  const availableItems = items.filter(isAvailable);
-  const soon = availableItems
-    .filter((item) => expiryStatus(item.expires_on, now) === 'soon')
-    .sort((a, b) => (daysUntil(a.expires_on, now) ?? 0) - (daysUntil(b.expires_on, now) ?? 0))
-    .map((item) => ({
+  const placeKinds = new Map(places.map((place) => [place.id, place.kind]));
+  const assessedItems = items.filter(isAvailable).map((item) => {
+    const placeKind = placeKinds.get(item.place_id);
+    const assessment = assessDate({
+      name: item.name, category: item.category, expiresOn: item.expires_on,
+      placeKind, dateKind: item.date_kind, now,
+    });
+    return { item, placeKind, assessment };
+  });
+  const soon = assessedItems
+    .filter(({ assessment }) => assessment.includeInEatSoon)
+    .sort((a, b) => (a.assessment.daysLeft ?? 0) - (b.assessment.daysLeft ?? 0))
+    .flatMap(({ item, placeKind }) => item.expires_on === null ? [] : [{
       namn: item.name,
       kategori: categoryLabel(item.category),
-      utgångsdatum: item.expires_on!,
-    }));
+      utgångsdatum: item.expires_on,
+      dateKind: item.date_kind,
+      dateCategory: item.category,
+      placeKind,
+    }]);
 
   return (
     <InventoryFrame
@@ -143,7 +159,7 @@ export function HomePage() {
               <h2 className="sk-title-2" id="sk-eat-soon-title">Ät snart</h2>
               <Skeleton variant="circle" width={28} height={28} visible={showPlaceSkeletons} />
             </div>
-            <Link className="sk-text-link" to="/lager">Visa alla</Link>
+            <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/lager">Visa alla</Link>
           </header>
           <div className="sk-eat-soon__list">
             {[0, 1, 2].map((index) => (
@@ -155,7 +171,7 @@ export function HomePage() {
             ))}
           </div>
         </section>
-      ) : <EatSoonCard items={soon} />}
+      ) : <EatSoonCard items={soon} now={now} />}
       <section className="flex flex-col gap-3" aria-labelledby="home-places" data-tour="places">
         <h2 className="sk-title-2" id="home-places">Dina platser</h2>
         {placesPending ? (
@@ -166,13 +182,22 @@ export function HomePage() {
         ) : places.length ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {places.map((place, index) => {
-              const placeItems = availableItems.filter((item) => item.place_id === place.id);
-              const antalSnart = placeItems.filter((item) => expiryStatus(item.expires_on, now) === 'soon').length;
+              const placeItems = assessedItems.filter(({ item }) => item.place_id === place.id);
+              const antalSnart = placeItems.filter(({ assessment }) => assessment.includeInEatSoon).length;
               const antalPasserat = placeItems.filter(
-                (item) => expiryStatus(item.expires_on, now) === 'expired',
+                ({ assessment }) => assessment.level === 'expired_use_by',
+              ).length;
+              const antalKontrollera = placeItems.filter(({ assessment }) => assessment.level === 'check').length;
+              const antalKvalitet = placeItems.filter(
+                ({ assessment }) => assessment.level === 'notice' && !assessment.includeInEatSoon,
               ).length;
               return (
-                <Enter index={index} enabled={animatePlaces} key={place.id}>
+                <Enter
+                  index={index}
+                  enabled={animatePlaces}
+                  key={place.id}
+                  className="[&_.sk-place_.sk-pill--ok]:hidden!"
+                >
                   <PlaceCard
                     transitionId={place.id}
                     transitionBack={returnPlaceId === place.id || navigationType === 'POP'}
@@ -191,6 +216,19 @@ export function HomePage() {
                       if (householdId) void prefetchPlace(queryClient, householdId, place.id);
                     }}
                   />
+                  {antalKontrollera > 0 && (
+                    <p className="sk-small m-0">
+                      Kontrollera märkningen på {antalKontrollera} {antalKontrollera === 1 ? 'vara' : 'varor'}
+                    </p>
+                  )}
+                  {antalKvalitet > 0 && (
+                    <p className="sk-small m-0">
+                      Kvalitetspåminnelse för {antalKvalitet} {antalKvalitet === 1 ? 'vara' : 'varor'}
+                    </p>
+                  )}
+                  {antalSnart === 0 && antalPasserat === 0 && antalKontrollera === 0 && antalKvalitet === 0 && (
+                    <p className="sk-small m-0">Inga aktiva datumpåminnelser</p>
+                  )}
                 </Enter>
               );
             })}
