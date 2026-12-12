@@ -223,3 +223,5 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 - Väntar på Codex (kvot tillbaka 23:20, 2026-12-12) för att fixa 0029: nolla date_kind vid datumbyte utan märkning, nullif på tom sträng, komplettera testfilen (medlem, ej inloggad, datumgränser, v1 med datum, ON_ERROR_STOP). 0029 är inte körd. Därefter C steg 11-14 (0030 kräver eget OK).
 
 - 0029 körd mot produktion 2026-12-12 (kolumn items.date_kind och trigger items_check_date_kind bekräftade). Testfilen supabase/tests/date_kind.sql är ej körd. Ej committat.
+
+- Steg 11 klart och committat (9a59a5f, ced993d). 0030 körd mot produktion 2026-12-13 (RPC update_item_with_date_kind finns). supabase/tests/date_kind.sql ej körd. Nästa: steg 12 (regeltabell), 12b, 13, 14, D. Instabilt test: useBrandSuggestions (byte av hushåll).
