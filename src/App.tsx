@@ -23,6 +23,7 @@ import { MealPlanPage } from './features/mealplan/MealPlanPage';
 import { QuickCheckSheet } from './features/scan/QuickCheckSheet';
 import { ScanBatchPage } from './features/scan/ScanBatchPage';
 import { Gallery } from './routes/Gallery';
+import { VersionBadge } from './components/VersionBadge';
 import { duration, ease, useReducedMotion } from './motion';
 import { getTopModal } from './lib/focus';
 
@@ -193,6 +194,7 @@ function BarcodeInputApp() {
         onCloseQuickCheck={() => setFallbackBarcode(null)}
       />
       {session && <ScanSimulator />}
+      <VersionBadge />
     </BarcodeInputProvider>
   );
 }

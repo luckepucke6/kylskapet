@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
 import { getColorTokens } from './scripts/build-tokens.mjs';
 
 const colors = getColorTokens();
@@ -9,8 +10,18 @@ const colors = getColorTokens();
 // På GitHub Pages ligger appen under /<repo>/ (sätts av Actions-flödet)
 const base = process.env.VITE_BASE ?? '/';
 
+// Versionsnummer = antal commits. Räknas upp vid varje ändring som pushas.
+function appVersion(): string {
+  try {
+    return execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return '0';
+  }
+}
+
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     // Deno-testerna under supabase/ körs med `deno test`, inte vitest.
