@@ -23,6 +23,7 @@ interface ScanQueueListProps {
   settingsReady: boolean;
   settingsError: string | null;
   openRowId: string | null;
+  quickPanelRowId?: string | null;
   readyRowIds?: ReadonlySet<string>;
   disabled: boolean;
   saving: boolean;
@@ -60,6 +61,7 @@ export function ScanQueueList({
   settingsReady,
   settingsError,
   openRowId,
+  quickPanelRowId,
   readyRowIds,
   disabled,
   saving,
@@ -79,7 +81,12 @@ export function ScanQueueList({
   const rowElements = useRef(new Map<string, HTMLLIElement>());
   // Lookup results affect row content, never the order established by scans.
   const newestFirst = [...rows].reverse();
-  const visibleRows = expanded ? newestFirst : newestFirst.slice(0, 3);
+  const quickPanelRow = rows.find((row) => row.id === quickPanelRowId);
+  const quickPanelHasProduct = Boolean(quickPanelRow && lookups[quickPanelRow.barcode]?.product);
+  // Visa även raden i snabbpanelen om den ligger utanför de tre senaste.
+  const visibleRows = expanded
+    ? newestFirst
+    : newestFirst.filter((row, index) => index < 3 || row.id === quickPanelRowId);
   const scanCount = rows.reduce((total, row) => total + row.count, 0);
   const hasPreferences = Boolean(
     preferences.allergies.length || preferences.diets.length || preferences.dislikes.length,
@@ -99,7 +106,7 @@ export function ScanQueueList({
       : { status: 'unknown' as const, reasons: settingsError ? [settingsError] : [] };
     return [{ row, product: lookup.product, check }];
   });
-  const hiddenRows = newestFirst.slice(3);
+  const hiddenRows = newestFirst.slice(3).filter((row) => row.id !== quickPanelRowId);
   const hiddenCandidates = !expanded
     ? checkedRows.filter(({ row, check }) => hiddenRows.some((hidden) => hidden.id === row.id)
       && check.status !== 'ok'
@@ -138,6 +145,16 @@ export function ScanQueueList({
     }
     setScrollTargetId(null);
   }, [expanded, scrollTargetId]);
+
+  useEffect(() => {
+    if (!quickPanelRowId) return;
+    // Vänta tills sidfoten har mätts så att raden hamnar ovanför den.
+    const frame = requestAnimationFrame(() => {
+      const element = rowElements.current.get(quickPanelRowId);
+      element?.scrollIntoView?.({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [quickPanelRowId, quickPanelHasProduct]);
 
   function showFirstIncompleteRow() {
     const row = rowsNeedingDetails[0];
@@ -211,7 +228,9 @@ export function ScanQueueList({
                   if (element) rowElements.current.set(row.id, element);
                   else rowElements.current.delete(row.id);
                 }}
-                className="flex flex-col gap-2 border-b border-border pb-3 last:border-0"
+                className={`flex flex-col gap-2 border-b border-border pb-3 last:border-0${row.id === quickPanelRowId
+                  ? ' scroll-mb-[var(--scan-footer-height,var(--space-6))]'
+                  : ''}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -219,7 +238,7 @@ export function ScanQueueList({
                       <img src={product.imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
                     )}
                     <div className="min-w-0">
-                      <p className="m-0 font-bold">
+                      <p className="m-0 font-medium">
                         {product?.name
                           ?? (lookup?.status === 'unknown'
                             ? 'Okänd streckkod'

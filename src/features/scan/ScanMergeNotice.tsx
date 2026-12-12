@@ -23,7 +23,7 @@ export function ScanMergeNotice({ items, scan, onOpen }: { items: Item[]; scan: 
       <p className="m-0 sk-small">Vid sammanslagning uppdateras antal och kategori. Lagerposten behåller namnet {target.name}.</p>
       <Link
         to={`/vara/${target.id}`}
-        className="sk-text-link inline-flex min-h-14 min-w-12 items-center underline!"
+        className="sk-text-link inline-flex min-h-14 min-w-12 items-center underline"
         onClick={(event) => {
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
         }}

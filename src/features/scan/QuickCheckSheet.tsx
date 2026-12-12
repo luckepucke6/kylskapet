@@ -172,7 +172,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
               />
             ) : (
               <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
-                <p className="m-0 font-bold">{result.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
+                <p className="m-0 font-medium">{result.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
                 <p className="m-0 sk-small">{rescueBarcode}</p>
                 {result.status === 'unknown' ? (
                   <p className="m-0 sk-small">Produkten kunde inte hittas.</p>
@@ -192,7 +192,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           ) : product ? (
             <>
               <div>
-                <h3 className="m-0 text-lg font-bold">{product.name}</h3>
+                <h3 className="m-0 text-lg font-medium">{product.name}</h3>
                 {product.brand && <p className="m-0 sk-small">{product.brand}</p>}
                 <p className="m-0 sk-small">{product.barcode}</p>
               </div>

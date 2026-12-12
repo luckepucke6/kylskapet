@@ -516,6 +516,9 @@ main[tabindex="-1"]:focus {
   font: inherit;
   font-size: var(--text-small-size);
   font-weight: var(--text-small-weight);
+}
+
+.sk-text-link:not(.underline) {
   text-decoration: none;
 }
 
@@ -1045,6 +1048,29 @@ main[tabindex="-1"]:focus {
 .sk-quick-entry .sk-chips button { min-width: 48px; min-height: 56px; }
 .sk-quick-expiry .sk-btn { min-width: 48px; min-height: 56px; }
 .sk-field-label { font-size: var(--text-label-size); font-weight: var(--text-label-weight); letter-spacing: 0; color: var(--color-ink-muted); margin-bottom: var(--space-2); display: block; }
+
+/* Snabbpanelen använder tätare avstånd och behåller stora tryckytor. */
+.sk-scan-quick-panel .sk-quick-entry,
+.sk-scan-quick-panel .sk-lvlpick,
+.sk-scan-quick-panel .sk-lvlpick button {
+  gap: var(--space-1);
+}
+.sk-scan-quick-panel .sk-field-label {
+  margin-bottom: var(--space-1);
+}
+.sk-scan-quick-panel .sk-chips--scroll {
+  padding-block: var(--space-1);
+}
+.sk-scan-quick-panel .sk-stepper,
+.sk-scan-quick-panel .sk-lvlpick,
+.sk-scan-quick-panel .sk-lvlpick button {
+  padding: var(--space-1);
+}
+.sk-scan-quick-panel .sk-btn {
+  min-width: 48px;
+  min-height: 56px;
+}
+
 .sk-form-head { display: flex; align-items: center; justify-content: space-between; }
 .sk-form-head h1 { font-size: var(--text-title-2-size); font-weight: var(--text-title-2-weight); margin: 0; }
 .sk-round { width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); display: grid; place-items: center; color: var(--color-text); cursor: pointer; }

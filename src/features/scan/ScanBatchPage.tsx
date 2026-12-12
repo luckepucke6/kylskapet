@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
@@ -270,18 +270,6 @@ export function ScanBatchPage() {
     dispatchUserChange({ type: 'queueWaitingScans' });
   }, [dispatchUserChange, householdId, hydratedHousehold, queue]);
 
-  useEffect(() => {
-    const footer = footerRef.current;
-    const main = mainRef.current;
-    if (!footer || !main || typeof ResizeObserver === 'undefined') return;
-    // Lämna plats för hela den fasta panelen när listan rullas längst ned.
-    const observer = new ResizeObserver(() => {
-      main.style.setProperty('--scan-footer-height', `${footer.offsetHeight}px`);
-    });
-    observer.observe(footer);
-    return () => observer.disconnect();
-  }, []);
-
   const found = useMemo(
     () => queue.rows.filter((row) => queue.lookups[row.barcode]?.status === 'found'
       && queue.lookups[row.barcode]?.product),
@@ -363,6 +351,25 @@ export function ScanBatchPage() {
     : undefined;
   const editedProduct = productEditorRow && queue.lookups[productEditorRow.barcode]?.product;
   const inlineRow = queue.rows.find((row) => row.id === openRowId && !canOpenQuickRow(row));
+  const quickPanelRow = inlineRow || productEditorRow || detailsEntry ? undefined : activeQuickRow;
+  const quickPanelRowId = quickPanelRow?.id ?? null;
+  const quickPanelHasProduct = Boolean(quickPanelRow && activeQuickProduct);
+
+  useLayoutEffect(() => {
+    const footer = footerRef.current;
+    const main = mainRef.current;
+    if (!footer || !main) return;
+    // Reservera plats för sidfoten innan den aktiva raden rullas fram.
+    const updateFooterHeight = () => {
+      main.style.setProperty('--scan-footer-height', `${footer.offsetHeight}px`);
+    };
+    updateFooterHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateFooterHeight);
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [quickPanelRowId, quickPanelHasProduct]);
+
   const canSend = Boolean(householdId && hydratedHousehold === householdId && !saving && !blockedAttempt
     && !productEditorRow && !productSaving && !detailsEntry && (queue.attempt || (!placesLoading && rowsToSave.length)));
 
@@ -568,10 +575,10 @@ export function ScanBatchPage() {
       ref={mainRef}
       id="main-content"
       tabIndex={-1}
-      className="mx-auto min-h-screen max-w-5xl px-5 pb-[var(--scan-footer-height,var(--space-6))] pt-8 outline-none md:px-8"
+      className="mx-auto min-h-screen max-w-5xl px-6 pb-[var(--scan-footer-height,var(--space-6))] pt-8 outline-none md:px-8"
     >
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-2 md:flex-nowrap md:gap-4">
+        <div className="min-w-0 flex-1 basis-56">
           <Link className="sk-text-link" to="/lager">Till lagret</Link>
           <h1 className="sk-title-1 mt-2">Batchskanning</h1>
           <p className="sk-small">Skanna flera varor och lägg till dem samtidigt.</p>
@@ -579,7 +586,7 @@ export function ScanBatchPage() {
             När skannern är ansluten visas inte skärmtangentbordet. Tryck på tangentbordsknappen i nedre hörnet för att få fram det.
           </p>
         </div>
-        <Button className="min-h-14 min-w-12" onClick={() => void startScanning()} disabled={started || householdLoading || !householdId}>
+        <Button className="min-h-14 min-w-12 shrink-0 whitespace-nowrap" onClick={() => void startScanning()} disabled={started || householdLoading || !householdId}>
           {started ? 'Skanning startad' : 'Starta skanning'}
         </Button>
       </header>
@@ -654,6 +661,7 @@ export function ScanBatchPage() {
         settingsReady={settingsReady}
         settingsError={settingsError}
         openRowId={inlineRow?.id ?? null}
+        quickPanelRowId={quickPanelRowId}
         readyRowIds={readyRowIds}
         disabled={locked}
         saving={saving}
@@ -707,22 +715,22 @@ export function ScanBatchPage() {
         />
       )}
 
-      <div ref={footerRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg px-5 py-3">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 md:px-3">
-          {activeQuickRow && !inlineRow && !productEditorRow && !detailsEntry && (
-            <div className="max-h-[65dvh] overflow-y-auto">
+      <div ref={footerRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg px-6 py-2 md:px-8">
+        <div className="mx-auto flex max-w-5xl flex-col gap-1">
+          {quickPanelRow && (
+            <div className="max-h-[45dvh] overflow-y-auto">
               <QuickEntryPanel
-                row={activeQuickRow}
+                row={quickPanelRow}
                 product={activeQuickProduct}
                 details={quickDetails}
                 places={places}
                 waiting={quickWaiting}
                 disabled={locked}
-                quantitySelected={hasSelectedQuantity(activeQuickRow)}
+                quantitySelected={hasSelectedQuantity(quickPanelRow)}
                 missingPlace={!places.some((place) => place.id === quickDetails?.placeId)}
                 missingCategory={quickDetails?.category === 'other'
-                  && (activeQuickRow.quickCategoryMissing ?? !activeQuickRow.details?.category)}
-                onMore={activeQuickProduct ? () => setDetailsRowId(activeQuickRow.id) : undefined}
+                  && (quickPanelRow.quickCategoryMissing ?? !quickPanelRow.details?.category)}
+                onMore={activeQuickProduct ? () => setDetailsRowId(quickPanelRow.id) : undefined}
                 onChange={(id, details, quantitySelected, categoryMissing) => dispatchUserChange({
                   type: 'quickEditDetails',
                   id,
@@ -741,7 +749,7 @@ export function ScanBatchPage() {
             </p>
           )}
           <div className="flex items-center justify-between gap-4">
-            <span className="font-bold">Hittade varor: {foundCount}</span>
+            <span className="font-medium">Hittade varor: {foundCount}</span>
             <div className="flex flex-wrap justify-end gap-2">
               {legacyLock && (
                 <Button
