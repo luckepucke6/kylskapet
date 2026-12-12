@@ -31,9 +31,15 @@ describe('RowInlineEditor', () => {
     vi.unstubAllGlobals();
   });
 
-  function render(value = details, disabled = false) {
+  function render(value = details, disabled = false, moreUnavailable?: boolean) {
     act(() => root.render(
-      <RowInlineEditor details={value} disabled={disabled} onChange={onChange} onMore={onMore} />,
+      <RowInlineEditor
+        details={value}
+        disabled={disabled}
+        {...(moreUnavailable === undefined ? {} : { moreUnavailable })}
+        onChange={onChange}
+        onMore={onMore}
+      />,
     ));
   }
 
@@ -109,6 +115,15 @@ describe('RowInlineEditor', () => {
     act(() => buttonWithText('Fler val').click());
 
     expect(onMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('inaktiverar Fler val medan uppslaget pågår', () => {
+    render(details, false, true);
+    const moreButton = buttonWithText('Fler val när uppslaget är klart');
+
+    expect(moreButton.disabled).toBe(true);
+    act(() => moreButton.click());
+    expect(onMore).not.toHaveBeenCalled();
   });
 
   it('blockerar klick på nivå, antal och bäst före när editorn är inaktiverad', () => {

@@ -13,7 +13,7 @@ function makeRows(count: number): BatchRow[] {
   });
 }
 
-function foundLookup(barcode: string, name: string): BatchLookup {
+function foundLookup(barcode: string, name: string, overrides: Partial<Product> = {}): BatchLookup {
   const product: Product = {
     householdId: 'hh-1',
     barcode,
@@ -34,6 +34,7 @@ function foundLookup(barcode: string, name: string): BatchLookup {
     ingredientsKnown: false,
     source: 'off',
     nutritionStatus: 'incomplete',
+    ...overrides,
   };
   return { status: 'found', product };
 }
@@ -73,15 +74,24 @@ describe('ScanQueueList', () => {
     vi.unstubAllGlobals();
   });
 
-  function render(rows: BatchRow[], lookups: Record<string, BatchLookup> = {}) {
+  function render(
+    rows: BatchRow[],
+    lookups: Record<string, BatchLookup> = {},
+    options: {
+      preferences?: { allergies: string[]; diets: string[]; dislikes: string[] };
+      settingsReady?: boolean;
+      settingsError?: string | null;
+      handlers?: Partial<ComponentProps<typeof ScanQueueList>>;
+    } = {},
+  ) {
     act(() => root.render(
       <TestQueue
         rows={rows}
         lookups={lookups}
         places={[]}
-        preferences={{ allergies: [], diets: [], dislikes: [] }}
-        settingsReady
-        settingsError={null}
+        preferences={options.preferences ?? { allergies: [], diets: [], dislikes: [] }}
+        settingsReady={options.settingsReady ?? true}
+        settingsError={options.settingsError ?? null}
         disabled={false}
         saving={false}
         canRescue
@@ -89,6 +99,7 @@ describe('ScanQueueList', () => {
         onRemove={onRemove}
         onChangeDetails={onChangeDetails}
         onMore={onMore}
+        {...options.handlers}
       />,
     ));
   }
@@ -214,5 +225,98 @@ describe('ScanQueueList', () => {
     const editor = '[role="group"][aria-label="Antal"]';
     expect(container.querySelectorAll(editor)).toHaveLength(1);
     expect(visibleRows()[3].querySelector(editor)).not.toBeNull();
+  });
+
+  it('visar allergivarning för en dold rad', () => {
+    const rows = makeRows(4);
+    const hidden = rows[0];
+    render(rows, {
+      [hidden.barcode]: foundLookup(hidden.barcode, 'Mjölkprodukt', { allergens: ['en:milk'] }),
+    }, {
+      preferences: { allergies: ['mjölk'], diets: [], dislikes: [] },
+    });
+
+    expect(container.textContent).toContain('Allergivarning på 1 dold rad');
+  });
+
+  it('märker ogillad ingrediens som annan varning, inte allergivarning', () => {
+    const rows = makeRows(4);
+    const hidden = rows[0];
+    render(rows, {
+      [hidden.barcode]: foundLookup(hidden.barcode, 'Selleriprodukt', {
+        ingredientsText: 'selleri, salt',
+        ingredientsKnown: true,
+      }),
+    }, {
+      preferences: { allergies: [], diets: [], dislikes: ['selleri'] },
+    });
+
+    expect(container.textContent).toContain('Varning (kost eller ogillad ingrediens) på 1 dold rad');
+    expect(container.textContent).not.toContain('Allergivarning');
+  });
+
+  it('visar osäker kontroll för dolda rader när inställningarna inte kunde läsas', () => {
+    const rows = makeRows(5);
+    const lookups = Object.fromEntries(rows.map((row) => [
+      row.barcode,
+      foundLookup(row.barcode, `Produkt ${row.barcode}`),
+    ]));
+    render(rows, lookups, { settingsError: 'Inställningarna kunde inte läsas.' });
+
+    expect(container.textContent).toContain('Osäker kontroll på 2 dolda rader');
+  });
+
+  it('visar "Välj mängd" när mängden inte är bekräftad', () => {
+    const [row] = makeRows(1);
+    const lookups = { [row.barcode]: foundLookup(row.barcode, 'Pasta') };
+    render([{ ...row, quick: 'done', quickQuantitySelected: false }], lookups);
+    expect(container.textContent).toContain('Välj mängd');
+
+    render([{ ...row, quick: 'done', quickQuantitySelected: true }], lookups);
+    expect(container.textContent).not.toContain('Välj mängd');
+  });
+
+  describe('okänd vara och namnändring', () => {
+    it('visar "Fyll i själv" bredvid "Försök igen" för okända och misslyckade rader', () => {
+      const onRetryLookup = vi.fn();
+      const onManual = vi.fn();
+      const [first, second] = makeRows(2);
+      render([first, second], {
+        [first.barcode]: { status: 'unknown' },
+        [second.barcode]: { status: 'error', error: 'Nätverksfel' },
+      }, { handlers: { onRetryLookup, onManual } });
+
+      const labels = (row: Element) => [...row.querySelectorAll('button')].map((node) => node.textContent?.trim());
+      for (const row of visibleRows()) expect(labels(row)).toEqual(expect.arrayContaining(['Försök igen', 'Fyll i själv']));
+
+      const [latest] = visibleRows();
+      clickButton('Försök igen', latest);
+      expect(onRetryLookup).toHaveBeenCalledWith(second.barcode);
+      clickButton('Fyll i själv', latest);
+      expect(onManual).toHaveBeenCalledWith(second);
+    });
+
+    it('visar "Ändra namn" på kända rader men inte på okända', () => {
+      const onRename = vi.fn();
+      const [known, unknown] = makeRows(2);
+      render([known, unknown], {
+        [known.barcode]: foundLookup(known.barcode, 'Pasta'),
+        [unknown.barcode]: { status: 'unknown' },
+      }, { handlers: { onRename } });
+
+      const [unknownRow, knownRow] = visibleRows();
+      expect([...unknownRow.querySelectorAll('button')].map((node) => node.textContent?.trim())).not.toContain('Ändra namn');
+      clickButton('Ändra namn', knownRow);
+      expect(onRename).toHaveBeenCalledWith(known);
+    });
+
+    it('visar "Ändra namn" på klara rader', () => {
+      const [row] = makeRows(1);
+      render([{ ...row, quick: 'done', quickQuantitySelected: true }], {
+        [row.barcode]: foundLookup(row.barcode, 'Pasta'),
+      }, { handlers: { onRename: vi.fn() } });
+
+      expect(container.textContent).toContain('Ändra namn');
+    });
   });
 });

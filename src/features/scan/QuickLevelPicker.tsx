@@ -6,6 +6,7 @@ interface QuickLevelPickerProps {
   disabled: boolean;
   onChoose: (choice: QuickLevelChoice) => void;
   selected?: QuickLevelChoice | null;
+  includeCountChoice?: boolean;
 }
 
 const levels: { value: QuickLevelChoice; label: string; fill: number }[] = [
@@ -15,8 +16,16 @@ const levels: { value: QuickLevelChoice; label: string; fill: number }[] = [
   { value: 2, label: '½', fill: 50 },
   { value: 1, label: '¼', fill: 25 },
 ];
+const levelsWithoutCountChoice = levels.filter((level) => level.value !== 'unopened');
 
-export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickLevelPickerProps) {
+export function QuickLevelPicker({
+  disabled,
+  onChoose,
+  selected = null,
+  includeCountChoice = true,
+}: QuickLevelPickerProps) {
+  const choices = includeCountChoice ? levels : levelsWithoutCountChoice;
+  const focusIndex = Math.max(0, choices.findIndex((choice) => choice.value === selected));
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<QuickLevelChoice | null>(null);
   const pointerId = useRef<number | null>(null);
@@ -26,8 +35,8 @@ export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickL
     const target = document.elementFromPoint(x, y)?.closest<HTMLButtonElement>('[data-quick-level]');
     if (!target) return null;
     const value = target.dataset.quickLevel;
-    return levels.find((level) => String(level.value) === value)?.value ?? null;
-  }, []);
+    return choices.find((level) => String(level.value) === value)?.value ?? null;
+  }, [choices]);
 
   useEffect(() => {
     if (!dragging) return undefined;
@@ -47,7 +56,7 @@ export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickL
       previewRef.current = null;
       setPreview(null);
       setDragging(false);
-      if (choice) onChoose(choice);
+      if (choice && !disabled) onChoose(choice);
     }
     function cancel(event: PointerEvent) {
       if (event.pointerId !== pointerId.current) return;
@@ -64,7 +73,7 @@ export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickL
       document.removeEventListener('pointerup', finish);
       document.removeEventListener('pointercancel', cancel);
     };
-  }, [choiceAtPoint, dragging, onChoose]);
+  }, [choiceAtPoint, disabled, dragging, onChoose]);
 
   function startDrag(event: React.PointerEvent<HTMLDivElement>) {
     if (disabled || event.button !== 0) return;
@@ -79,13 +88,13 @@ export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickL
 
   function chooseFromKeyboard(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     const next = event.key === 'ArrowRight'
-      ? (index + 1) % levels.length
+      ? (index + 1) % choices.length
       : event.key === 'ArrowLeft'
-        ? (index - 1 + levels.length) % levels.length
+        ? (index - 1 + choices.length) % choices.length
         : event.key === 'Home'
           ? 0
           : event.key === 'End'
-            ? levels.length - 1
+            ? choices.length - 1
             : null;
     if (next === null) return;
     event.preventDefault();
@@ -96,12 +105,12 @@ export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickL
 
   return (
     <div
-      className="sk-lvlpick sk-lvlpick--quick"
+      className={`sk-lvlpick sk-lvlpick--quick${includeCountChoice ? '' : ' grid-cols-4!'}`}
       role="radiogroup"
       aria-label="Nivå"
       onPointerDown={startDrag}
     >
-      {levels.map((level, index) => (
+      {choices.map((level, index) => (
         <button
           key={level.label}
           type="button"
@@ -109,7 +118,7 @@ export function QuickLevelPicker({ disabled, onChoose, selected = null }: QuickL
           data-quick-level={String(level.value)}
           aria-checked={(preview ?? selected) === level.value}
           aria-label={level.label}
-          tabIndex={index === 0 ? 0 : -1}
+          tabIndex={index === focusIndex ? 0 : -1}
           className={(preview ?? selected) === level.value ? 'on' : ''}
           disabled={disabled}
           onClick={(event) => {

@@ -1,6 +1,19 @@
 import { supabase } from '../../lib/supabase';
 import type { ItemCategory, Place, PlaceKind } from '../inventory/types';
 import type { BaseNutrition, NutritionStatus, Product, ProductSource } from './types';
+import { trimBrand } from './brandSuggestions';
+import { renamedSearchTerms, validateProductName } from './productName';
+
+const brandChanges = new EventTarget();
+
+export function subscribeToBrandChanges(householdId: string, listener: () => void): () => void {
+  brandChanges.addEventListener(householdId, listener);
+  return () => brandChanges.removeEventListener(householdId, listener);
+}
+
+function notifyBrandsSaved(householdId: string) {
+  brandChanges.dispatchEvent(new Event(householdId));
+}
 
 type ProductRow = {
   household_id: string;
@@ -132,18 +145,89 @@ export async function fetchProduct(
   return data === null ? null : fromRow(data);
 }
 
-export async function saveOffProduct(product: Product): Promise<void> {
-  const { error } = await supabase
+// En ignorerad konflikt returnerar ingen rad. Då behöver uppslaget läsa hushållets produkt.
+export async function saveOffProduct(product: Product): Promise<'conflict' | undefined> {
+  const { data, error } = await supabase
     .from('products')
-    .upsert(toRow(product), { onConflict: 'household_id,barcode', ignoreDuplicates: true });
+    .upsert(toRow(product), { onConflict: 'household_id,barcode', ignoreDuplicates: true })
+    .select('barcode')
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (data === null) return 'conflict';
+  notifyBrandsSaved(product.householdId);
 }
 
-export async function saveProduct(product: Product): Promise<void> {
-  const { error } = await supabase
+const MAX_SEARCH_TERMS = 20;
+
+function replaceBrandSearchTerm(terms: string[], previousBrand: string | null, brand: string | null, name: string): string[] {
+  const key = (term: string | null) => term?.trim().normalize('NFC').toLocaleLowerCase('sv');
+  const previous = key(previousBrand);
+  const next = key(brand);
+  const nameKey = key(name);
+  // En sökterm som också är produktens namn ska finnas kvar.
+  const isPreviousBrand = (term: string) => previous !== nameKey && key(term) === previous;
+  const remaining = terms.filter((term) => !isPreviousBrand(term));
+  if (brand && !remaining.some((term) => key(term) === next)) {
+    const previousIndex = terms.findIndex(isPreviousBrand);
+    if (remaining.length === MAX_SEARCH_TERMS) remaining.pop();
+    remaining.splice(previousIndex < 0 ? remaining.length : previousIndex, 0, brand);
+  }
+  return remaining;
+}
+
+// Ett anrop utan fältval används också för att spara ett valt namn till nästa skanning.
+export async function saveProduct(
+  product: Product,
+  { brandEdited = false, nameEdited = !brandEdited }: { brandEdited?: boolean; nameEdited?: boolean } = {},
+): Promise<Product> {
+  const name = validateProductName(product.name);
+  const brand = trimBrand(product.brand);
+  const { data: inserted, error } = await supabase
     .from('products')
-    .upsert(toRow(product), { onConflict: 'household_id,barcode' });
+    .upsert(toRow({ ...product, name, brand }), { onConflict: 'household_id,barcode', ignoreDuplicates: true })
+    .select()
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (inserted) {
+    notifyBrandsSaved(product.householdId);
+    return fromRow(inserted);
+  }
+
+  // Utgå från redigerade fält även när formuläret bygger på en äldre rad.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const current = await fetchProduct(product.householdId, product.barcode);
+    if (!current) break;
+    const nameChanged = nameEdited && current.name !== name;
+    const brandChanged = brandEdited && current.brand !== brand;
+    if (!nameChanged && !brandChanged) return current;
+
+    const searchTerms = nameChanged
+      ? renamedSearchTerms(current.searchTerms, current.name, name, MAX_SEARCH_TERMS)
+      : current.searchTerms;
+    let update = supabase
+      .from('products')
+      .update({
+        ...(nameChanged ? { name } : {}),
+        ...(brandChanged ? { brand } : {}),
+        search_terms: brandChanged
+          ? replaceBrandSearchTerm(searchTerms, current.brand, brand, nameChanged ? name : current.name)
+          : searchTerms,
+      })
+      .eq('household_id', product.householdId)
+      .eq('barcode', product.barcode)
+      .eq('name', current.name);
+    // Läs om raden om underlaget för söktermerna ändrades före skrivningen.
+    const searchTermsLiteral = `{${current.searchTerms.map((term) => `"${term.replace(/["\\]/g, '\\$&')}"`).join(',')}}`;
+    update = update.eq('search_terms', searchTermsLiteral);
+    if (brandChanged) update = current.brand === null ? update.is('brand', null) : update.eq('brand', current.brand);
+    const { data, error: updateError } = await update.select().maybeSingle();
+    if (updateError) throw new Error(updateError.message);
+    if (data) {
+      notifyBrandsSaved(product.householdId);
+      return fromRow(data);
+    }
+  }
+  throw new Error('Produkten ändrades samtidigt. Försök igen.');
 }
 
 // Kommer ihåg var och som vad en produkt senast lades in, så att nästa skanning förifylls.

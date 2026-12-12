@@ -3,6 +3,7 @@ import type { ItemCategory, Nutrition } from './types';
 export interface ScannedProduct {
   barcode: string;
   name: string;
+  brands?: string;
   category: ItemCategory;
   imageUrl: string | null;
   quantity: string | null;
@@ -170,6 +171,7 @@ export async function lookupBarcode(
   const product: OpenFoodFactsProduct = data.product;
   const name = (strOrNull(product.product_name_sv) || strOrNull(product.product_name) || '').trim();
   if (!name) return null;
+  const brands = strOrNull(product.brands);
   const categoryTags = strArray(product.categories_tags);
   const allergens = cleanTags(strArray(product.allergens_tags));
   const traces = cleanTags(strArray(product.traces_tags));
@@ -191,6 +193,7 @@ export async function lookupBarcode(
   return {
     barcode: code,
     name: name.slice(0, 100),
+    ...(brands === null ? {} : { brands }),
     category: categoryFromTags(categoryTags),
     imageUrl,
     quantity: strOrNull(product.quantity),

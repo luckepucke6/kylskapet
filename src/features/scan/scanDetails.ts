@@ -1,17 +1,18 @@
 import { getLevelLabel, type Level } from '../../lib/levels';
 import type { Place } from '../inventory/types';
 import type { Product } from '../products/types';
-import { choosePlace } from './choosePlace';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
+import { suggestPlaceAndCategory } from './placeSuggestion';
 
 export function defaultDetails(
   entry: BatchRow,
   product: Product,
   places: Place[],
 ): BatchEntryDetails {
+  const suggestion = suggestPlaceAndCategory(product, places);
   return {
-    placeId: choosePlace(product, places)?.id ?? null,
-    category: product.category ?? 'other',
+    placeId: suggestion.place?.id ?? null,
+    category: suggestion.category,
     qtyType: 'count',
     count: entry.count,
     level: 4,
@@ -27,8 +28,17 @@ export function effectiveDetails(
   places: Place[],
 ): BatchEntryDetails {
   if (!entry.details) return defaultDetails(entry, product, places);
-  if (entry.details.placeId) return entry.details;
-  return { ...entry.details, placeId: choosePlace(product, places)?.id ?? null };
+  const suggestion = suggestPlaceAndCategory(product, places);
+  return {
+    ...entry.details,
+    placeId: entry.details.placeId || suggestion.place?.id || null,
+    category: entry.details.category ?? suggestion.category,
+  };
+}
+
+export function isSuggestedPlace(product: Product, places: Place[]): boolean {
+  const { origin } = suggestPlaceAndCategory(product, places);
+  return origin === 'name-rule' || origin === 'fallback';
 }
 
 export function detailsSummary(details: BatchEntryDetails, places: Place[]): string {

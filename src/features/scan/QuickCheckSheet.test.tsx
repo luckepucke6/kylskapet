@@ -8,7 +8,8 @@ import type { Item, Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { NUTRITION_UNCERTAIN_TEXT } from '../products/nutritionStatus';
 
-const { addScannedItems, deleteItem, updateItem, lookupProduct, useItems, usePlaces } = vi.hoisted(() => ({
+const { fetchProduct, addScannedItems, deleteItem, updateItem, lookupProduct, useItems, usePlaces } = vi.hoisted(() => ({
+  fetchProduct: vi.fn(),
   addScannedItems: vi.fn(),
   deleteItem: vi.fn(),
   updateItem: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock('../products/lookup', async (importOriginal) => ({
   lookupProduct,
 }));
 vi.mock('./api', () => ({ addScannedItems }));
+vi.mock('../products/api', () => ({ fetchProduct, saveProduct: vi.fn(), rememberPlacement: vi.fn() }));
 
 import { QuickCheckSheet } from './QuickCheckSheet';
 
@@ -163,21 +165,57 @@ describe('QuickCheckSheet', () => {
     expect(container.textContent).toContain('Okänd streckkod');
     expect(container.textContent).toContain(barcode);
     expect(container.textContent).toContain('Produkten kunde inte hittas.');
-    expect([...container.querySelectorAll('button')].map((node) => node.textContent)).toEqual(['Rädda', 'Stäng']);
+    expect([...container.querySelectorAll('button')].map((node) => node.textContent)).toEqual(['Försök igen', 'Fyll i själv', 'Stäng']);
     act(() => button('Stäng')?.click());
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('öppnar räddningsformuläret för en okänd kod när användaren klickar på Rädda', async () => {
+  it('öppnar räddningsformuläret för en okänd kod när användaren klickar på Fyll i själv', async () => {
     lookupProduct.mockResolvedValue({ status: 'unknown', barcode });
     await render();
 
-    act(() => button('Rädda')?.click());
+    act(() => button('Fyll i själv')?.click());
 
-    expect([...container.querySelectorAll('h2')].map((node) => node.textContent)).toContain('Rädda okänd vara');
+    // Manuella vägen går direkt till formuläret, utan fotosteget.
+    expect([...container.querySelectorAll('h2')].map((node) => node.textContent)).toContain('Kontrollera produktuppgifterna');
     expect(container.textContent).toContain(barcode);
-    expect(button('Fota förpackningen')?.disabled).toBe(false);
-    expect(button('Fyll i själv')?.disabled).toBe(false);
+    expect(button('Fota förpackningen')).toBeUndefined();
+  });
+
+  describe('Fyll i själv efter uppslagsfel', () => {
+    beforeEach(() => {
+      lookupProduct.mockResolvedValue({ status: 'error', message: 'Nätet föll' });
+    });
+
+    it('visar den befintliga produkten och öppnar inte formuläret när registret har en rad', async () => {
+      fetchProduct.mockResolvedValue(product);
+      await render();
+
+      await act(async () => button('Fyll i själv')?.click());
+
+      expect(fetchProduct).toHaveBeenCalledWith('hh-1', barcode, expect.any(AbortSignal));
+      expect(container.textContent).toContain('Knäckebröd');
+      expect(container.textContent).not.toContain('Kontrollera produktuppgifterna');
+    });
+
+    it('öppnar formuläret när registret bekräftat att raden saknas', async () => {
+      fetchProduct.mockResolvedValue(null);
+      await render();
+
+      await act(async () => button('Fyll i själv')?.click());
+
+      expect([...container.querySelectorAll('h2')].map((node) => node.textContent)).toContain('Kontrollera produktuppgifterna');
+    });
+
+    it('öppnar inte formuläret när registret inte kan läsas', async () => {
+      fetchProduct.mockRejectedValue(new Error('Nätet föll'));
+      await render();
+
+      await act(async () => button('Fyll i själv')?.click());
+
+      expect(container.textContent).not.toContain('Kontrollera produktuppgifterna');
+      expect(container.textContent).toContain('Hushållets produkter kunde inte hämtas.');
+    });
   });
 
   it('lägger till en vara i skafferiet och uppdaterar lagerfrågan', async () => {

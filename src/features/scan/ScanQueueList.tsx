@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
-import type { Place } from '../inventory/types';
+import type { Item, Place } from '../inventory/types';
 import { checkProduct } from '../shopping/preferences';
 import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { getLevelLabel, type Level } from '../../lib/levels';
+import { isSuggestedPlace } from './scanDetails';
 import {
   defaultRowDetails,
   type BatchEntryDetails,
@@ -12,6 +13,7 @@ import {
 } from './batchQueue';
 import { effectiveDetails } from './scanDetails';
 import { RowInlineEditor } from './RowInlineEditor';
+import { ScanMergeNotice } from './ScanMergeNotice';
 
 interface ScanQueueListProps {
   rows: BatchRow[];
@@ -21,13 +23,18 @@ interface ScanQueueListProps {
   settingsReady: boolean;
   settingsError: string | null;
   openRowId: string | null;
+  readyRowIds?: ReadonlySet<string>;
   disabled: boolean;
   saving: boolean;
   canRescue: boolean;
+  inventoryItems?: Item[];
   onOpenRow: (id: string | null) => void;
   onRemove: (id: string) => void;
   onChangeDetails: (id: string, details: BatchEntryDetails) => void;
   onMore: (row: BatchRow, status: BatchLookup['status']) => void;
+  onManual?: (row: BatchRow) => void;
+  onRetryLookup?: (barcode: string) => void;
+  onRename?: (row: BatchRow) => void;
 }
 
 function detailsSummary(details: BatchEntryDetails): string {
@@ -53,13 +60,18 @@ export function ScanQueueList({
   settingsReady,
   settingsError,
   openRowId,
+  readyRowIds,
   disabled,
   saving,
   canRescue,
+  inventoryItems = [],
   onOpenRow,
   onRemove,
   onChangeDetails,
   onMore,
+  onManual,
+  onRetryLookup,
+  onRename,
 }: ScanQueueListProps) {
   // Keep the user's expanded view open when new scans arrive.
   const [expanded, setExpanded] = useState(false);
@@ -88,14 +100,32 @@ export function ScanQueueList({
     return [{ row, product: lookup.product, check }];
   });
   const hiddenRows = newestFirst.slice(3);
-  const hiddenWarnings = !expanded
+  const hiddenCandidates = !expanded
     ? checkedRows.filter(({ row, check }) => hiddenRows.some((hidden) => hidden.id === row.id)
       && check.status !== 'ok'
       && (check.status !== 'unknown' || hasPreferences))
     : [];
+  // Only a hit from the allergy list alone counts as an allergy warning.
+  const hiddenAllergies = hiddenCandidates.filter(({ product, check }) => check.status === 'warning'
+    && settingsReady && !settingsError
+    && checkProduct({
+      allergens: product.allergens,
+      traces: product.traces,
+      ingredientsText: product.ingredientsText,
+      ingredientsKnown: product.ingredientsKnown,
+      name: product.name,
+    }, { allergies: preferences.allergies, diets: [], dislikes: [] }).status === 'warning');
+  const hiddenOtherWarnings = hiddenCandidates.filter(({ check }) => check.status === 'warning')
+    .length - hiddenAllergies.length;
+  const hiddenUnsure = hiddenCandidates.filter(({ check }) => check.status === 'unknown').length;
+  const hiddenWarningParts = [
+    hiddenAllergies.length > 0 ? `Allergivarning på ${hiddenAllergies.length} ${hiddenAllergies.length === 1 ? 'dold rad' : 'dolda rader'}` : '',
+    hiddenOtherWarnings > 0 ? `Varning (kost eller ogillad ingrediens) på ${hiddenOtherWarnings} ${hiddenOtherWarnings === 1 ? 'dold rad' : 'dolda rader'}` : '',
+    hiddenUnsure > 0 ? `Osäker kontroll på ${hiddenUnsure} ${hiddenUnsure === 1 ? 'dold rad' : 'dolda rader'}` : '',
+  ].filter(Boolean);
   const rowsNeedingDetails = newestFirst.filter((row) => {
     const status = lookups[row.barcode]?.status;
-    return (status === 'found' && row.quick !== 'done')
+    return (status === 'found' && !(readyRowIds?.has(row.id) ?? row.quick === 'done'))
       || status === 'unknown'
       || status === 'error';
   });
@@ -132,15 +162,15 @@ export function ScanQueueList({
           {rows.length} {rows.length === 1 ? 'rad' : 'rader'}{scanCount !== rows.length ? `, ${scanCount} ${scanCount === 1 ? 'skanning' : 'skanningar'}` : ''}
         </p>
       </div>
-      {hiddenWarnings.length > 0 && (
-        <p className="m-0 sk-small">
-          Allergivarning på {hiddenWarnings.length} {hiddenWarnings.length === 1 ? 'dold rad' : 'dolda rader'}
-        </p>
+      {hiddenWarningParts.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 sk-small">
+          {hiddenWarningParts.map((part) => <li key={part}>{part}</li>)}
+        </ul>
       )}
       {rowsNeedingDetails.length > 0 && (
         <Button
           variant="secondary"
-          className="min-h-14 self-start"
+          className="min-h-14! self-start"
           disabled={disabled}
           onClick={showFirstIncompleteRow}
         >
@@ -150,7 +180,7 @@ export function ScanQueueList({
       {rows.length > 3 && (
         <Button
           variant="secondary"
-          className="min-h-14 self-start"
+          className="min-h-14! self-start"
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? 'Visa tre senaste' : `Visa alla (${rows.length})`}
@@ -166,6 +196,12 @@ export function ScanQueueList({
             const details = product
               ? effectiveDetails(row, product, places)
               : row.details ?? defaultRowDetails(row);
+            const suggestedPlace = Boolean(
+              product
+              && !row.details
+              && details.placeId
+              && isSuggestedPlace(product, places),
+            );
             const isUnknown = lookup?.status === 'unknown' || lookup?.status === 'error';
 
             return (
@@ -195,34 +231,56 @@ export function ScanQueueList({
                       {lookup?.status === 'error' && lookup.error && (
                         <p className="m-0 sk-small" role="alert">{lookup.error}</p>
                       )}
+                      {lookup?.status === 'unknown' && (
+                        <p className="m-0 sk-small">Produkten kunde inte hittas i katalogen.</p>
+                      )}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {index === 0 && <span className="sk-small">Senast</span>}
-                    {isUnknown && (
-                      <Button
-                        variant="secondary"
-                        className="min-h-14"
-                        disabled={disabled || !canRescue}
-                        onClick={() => onMore(row, lookup.status)}
-                      >
-                        Rädda
+                  {index === 0 && <span className="sk-small shrink-0">Senast</span>}
+                </div>
+                {isUnknown && (
+                  <div className="flex flex-wrap gap-2">
+                    {onRetryLookup && (
+                      <Button variant="secondary" className="min-h-14! min-w-12" disabled={disabled} onClick={() => onRetryLookup(row.barcode)}>
+                        Försök igen
                       </Button>
                     )}
+                    <Button
+                      variant="secondary"
+                      className="min-h-14! min-w-12"
+                      disabled={disabled || !canRescue}
+                      onClick={() => onManual ? onManual(row) : onMore(row, lookup.status)}
+                    >
+                      Fyll i själv
+                    </Button>
                   </div>
-                </div>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    className="min-h-14 w-full justify-start text-left"
-                    disabled={disabled}
-                    onClick={() => onOpenRow(openRowId === row.id ? null : row.id)}
-                  >
-                    {detailsSummary(details)}
+                )}
+                {product && onRename && (
+                  <Button variant="secondary" className="min-h-14! min-w-12 self-start" disabled={disabled} onClick={() => onRename(row)}>
+                    Ändra namn
                   </Button>
+                )}
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                  <div className="min-w-0">
+                    <p className="m-0 sk-small">
+                      {places.find((place) => place.id === details.placeId)?.name ?? 'Välj plats'}
+                      {suggestedPlace && <span> Föreslaget</span>}
+                    </p>
+                    {!(row.quickQuantitySelected ?? row.quick !== 'level') && (
+                      <p className="m-0 sk-small">Välj mängd</p>
+                    )}
+                    <Button
+                      variant="secondary"
+                      className="min-h-14! w-full justify-start text-left"
+                      disabled={disabled}
+                      onClick={() => onOpenRow(openRowId === row.id ? null : row.id)}
+                    >
+                      {detailsSummary(details)}
+                    </Button>
+                  </div>
                   <Button
                     variant="secondary"
-                    className="min-h-14"
+                    className="min-h-14!"
                     disabled={disabled}
                     onClick={() => onRemove(row.id)}
                   >
@@ -234,8 +292,18 @@ export function ScanQueueList({
                     details={details}
                     disabled={disabled || saving}
                     onChange={(updated) => onChangeDetails(row.id, updated)}
+                    moreUnavailable={!lookup || lookup.status === 'pending' || lookup.status === 'loading'}
                     onMore={() => onMore(row, lookup?.status ?? 'pending')}
                   />
+                )}
+                {product && details.placeId && (
+                  <ScanMergeNotice items={inventoryItems} scan={{
+                    ...details,
+                    placeId: details.placeId,
+                    householdId: product.householdId,
+                    barcode: row.barcode,
+                    name: Array.from(product.name.trim()).slice(0, 100).join(''),
+                  }} />
                 )}
                 {product && (
                   <PreferenceFeedback

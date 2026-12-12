@@ -51,6 +51,23 @@ describe('lookupProduct', () => {
     saveOffProductMock.mockReset().mockResolvedValue(undefined);
   });
 
+  it('ger unknown när cachen svarar men varken cache eller katalog har koden', async () => {
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toEqual({
+      status: 'unknown',
+      barcode: scanned.barcode,
+    });
+  });
+
+  it('ger fel och inte unknown när cachen inte kunde läsas och katalogen saknar träff', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fetchProductMock.mockRejectedValue(new Error('Nätet föll'));
+
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toEqual({
+      status: 'error',
+      message: 'Hushållets produkter kunde inte hämtas.',
+    });
+  });
+
   it('ger unknown för ogiltig kod utan nätverksanrop', async () => {
     await expect(lookupProduct(' 12x ', options)).resolves.toEqual({
       status: 'unknown',
@@ -89,6 +106,60 @@ describe('lookupProduct', () => {
     expect(fetchProductMock).toHaveBeenCalledWith(options.householdId, scanned.barcode, signal);
     expect(lookupBarcodeMock).toHaveBeenCalledWith(scanned.barcode, signal);
     expect(saveOffProductMock).toHaveBeenCalledExactlyOnceWith(product);
+  });
+
+  it('sparar OFF-märket på en ny träff', async () => {
+    lookupBarcodeMock.mockResolvedValue({ ...scanned, brands: ' Santa Maria ' });
+
+    const result = await lookupProduct(scanned.barcode, options);
+
+    expect(result).toMatchObject({ status: 'hit', from: 'off', product: { brand: 'Santa Maria' } });
+    expect(saveOffProductMock).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ brand: 'Santa Maria' }));
+  });
+
+  it('sparar inget märke när OFF anger flera olika märken', async () => {
+    lookupBarcodeMock.mockResolvedValue({ ...scanned, brands: 'Arla, Valio' });
+
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toMatchObject({ product: { brand: null } });
+  });
+
+  it('skriver inte över hushållets befintliga märke vid konflikt', async () => {
+    const existing = { ...scannedToProduct(scanned, options.householdId), brand: 'Eget märke' };
+    lookupBarcodeMock.mockResolvedValue({ ...scanned, brands: 'OFF-märke' });
+    saveOffProductMock.mockResolvedValue('conflict');
+    fetchProductMock.mockResolvedValueOnce(null).mockResolvedValueOnce(existing);
+
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toEqual({ status: 'hit', product: existing, from: 'cache' });
+  });
+
+  it('använder cachat manuellt märke utan att fråga OFF', async () => {
+    const existing = { ...scannedToProduct(scanned, options.householdId), brand: 'Eget märke' };
+    fetchProductMock.mockResolvedValue(existing);
+
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toMatchObject({ product: { brand: 'Eget märke' } });
+    expect(lookupBarcodeMock).not.toHaveBeenCalled();
+    expect(saveOffProductMock).not.toHaveBeenCalled();
+  });
+
+  it('läser tillbaka hushållets rad vid konflikt och returnerar den', async () => {
+    const existing = { ...scannedToProduct(scanned, options.householdId), name: 'Hushållets namn' };
+    lookupBarcodeMock.mockResolvedValue(scanned);
+    saveOffProductMock.mockResolvedValue('conflict');
+    fetchProductMock.mockResolvedValueOnce(null).mockResolvedValueOnce(existing);
+
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toEqual({ status: 'hit', product: existing, from: 'cache' });
+  });
+
+  it('ger fel när konfliktraden inte kan läsas', async () => {
+    lookupBarcodeMock.mockResolvedValue(scanned);
+    saveOffProductMock.mockResolvedValue('conflict');
+    fetchProductMock.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toEqual({
+      status: 'error', message: 'Hushållets produkter kunde inte hämtas.',
+    });
+    fetchProductMock.mockReset().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('Nätet föll'));
+    await expect(lookupProduct(scanned.barcode, options)).resolves.toEqual({ status: 'error', message: 'Nätet föll' });
   });
 
   it('ger unknown med normaliserad kod när OFF returnerar null', async () => {

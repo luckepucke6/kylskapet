@@ -91,7 +91,13 @@ export function ItemList({
               const available = isAvailable(item);
               const nameKey = normalizeName(item.name);
               return (
-                <Enter index={entranceIndex.get(item.id) ?? index} delay={enterDelay} enabled={animateItems} key={item.id}>
+                <Enter
+                  index={entranceIndex.get(item.id) ?? index}
+                  delay={enterDelay}
+                  enabled={animateItems}
+                  key={item.id}
+                  className="[&_.sk-item__text]:min-h-14 [&_.sk-item__text]:min-w-12!"
+                >
                   <ItemCard
                     namn={item.name}
                     kategori={categoryLabels[item.category]}

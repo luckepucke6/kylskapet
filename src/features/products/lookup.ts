@@ -1,6 +1,7 @@
 import type { Nutrition } from '../inventory/types';
 import { lookupBarcode, normalizeBarcode, type ScannedProduct } from '../inventory/openfoodfacts';
 import { fetchProduct, saveOffProduct } from './api';
+import { brandFromOff } from './brandSuggestions';
 import { nutritionStatus } from './nutritionStatus';
 import type { BaseNutrition, LookupResult, Product } from './types';
 
@@ -59,7 +60,7 @@ export function scannedToProduct(scanned: ScannedProduct, householdId: string): 
     householdId,
     barcode: scanned.barcode,
     name: scanned.name.slice(0, 100),
-    brand: null,
+    brand: brandFromOff(scanned.brands),
     baseNutrition,
     nutriscore: scanned.nutrition?.nutriscore ?? null,
     nova: scanned.nutrition?.nova ?? null,
@@ -116,6 +117,7 @@ export async function lookupProduct(
   const normalized = normalizeBarcode(barcode);
   if (!normalized) return { status: 'unknown', barcode };
 
+  let cacheFailed = false;
   try {
     const cached = await fetchProduct(householdId, normalized, signal);
     if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
@@ -124,22 +126,35 @@ export async function lookupProduct(
     if (isAbortError(reason)) throw reason;
     if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
     // Cachen är frivillig (t.ex. tabellen saknas före migrering): fortsätt mot Open Food Facts
+    cacheFailed = true;
     console.warn('Produktcachen kunde inte läsas:', errorMessage(reason));
   }
 
   try {
     const scanned = await lookupBarcode(normalized, signal);
     if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
-    if (!scanned) return { status: 'unknown', barcode: normalized };
+    if (!scanned) {
+      return cacheFailed
+        ? { status: 'error', message: 'Hushållets produkter kunde inte hämtas.' }
+        : { status: 'unknown', barcode: normalized };
+    }
     const product = scannedToProduct(scanned, householdId);
     if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
+    let conflict = false;
     try {
-      await saveOffProduct(product);
+      conflict = await saveOffProduct(product) === 'conflict';
     } catch (reason) {
       if (isAbortError(reason)) throw reason;
       if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
       // Cachelagringen är frivillig; OFF-träffen används ändå.
       console.warn('Produktcachen kunde inte skrivas:', errorMessage(reason));
+    }
+    if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
+    if (conflict) {
+      const current = await fetchProduct(householdId, normalized, signal);
+      if (signal?.aborted) throw new DOMException('Uppslaget avbröts.', 'AbortError');
+      if (!current) return { status: 'error', message: 'Hushållets produkter kunde inte hämtas.' };
+      return { status: 'hit', product: current, from: 'cache' };
     }
     return { status: 'hit', product, from: 'off' };
   } catch (reason) {

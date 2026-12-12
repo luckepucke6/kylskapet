@@ -11,8 +11,17 @@ const { invoke, rememberPlacement, saveProduct } = vi.hoisted(() => ({
 
 vi.mock('../../lib/supabase', () => ({ supabase: { functions: { invoke } } }));
 vi.mock('../products/api', () => ({ rememberPlacement, saveProduct }));
+// Förslagen hämtas från en fast lista, men filtreras med riktiga filterBrandSuggestions.
+const { knownBrands } = vi.hoisted(() => ({
+  knownBrands: ['Santa Maria', 'Salomon', 'Sam', 'Sans', 'Sanna', 'Sandra', 'Rosa Sås'],
+}));
+vi.mock('../products/useBrandSuggestions', async () => {
+  const { filterBrandSuggestions } = await vi.importActual<typeof import('../products/brandSuggestions')>('../products/brandSuggestions');
+  return { useBrandSuggestions: (_household: string, input: string) => filterBrandSuggestions(knownBrands, input) };
+});
 
 import type { Place } from '../inventory/types';
+import type { Product } from '../products/types';
 import { ProductRescueForm } from './ProductRescueForm';
 
 const barcode = '7312345678901';
@@ -104,7 +113,7 @@ describe('ProductRescueForm', () => {
     expect(invoke).not.toHaveBeenCalled();
     expect(saveProduct).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       barcode, householdId, name: 'Havregryn', source: 'manual',
-    }));
+    }), { brandEdited: false, nameEdited: true });
   });
 
   it('sparar vald kategori och plats och lämnar dem vidare till onSaved', async () => {
@@ -143,7 +152,7 @@ describe('ProductRescueForm', () => {
 
     expect(saveProduct).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       barcode, householdId, name: visionProduct.name, source: 'ai',
-    }));
+    }), { brandEdited: false, nameEdited: false });
   });
 
   it('väntar med att spara fototolkade uppgifter tills användaren bekräftar', async () => {
@@ -180,5 +189,69 @@ describe('ProductRescueForm', () => {
     await selectPhoto();
 
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Näringsvärden osäkra');
+  });
+
+  describe('märkesförslag', () => {
+    function brandInput() {
+      return [...container.querySelectorAll('label')].find((l) => l.textContent?.startsWith('Märke'))!.querySelector('input')!;
+    }
+    function type(input: HTMLInputElement, value: string) {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      act(() => {
+        setValue.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    function suggestionLabels() {
+      return [...container.querySelectorAll('[aria-label="Tidigare märken"] button')].map((b) => b.textContent);
+    }
+
+    beforeEach(() => act(() => button('Fyll i själv')?.click()));
+
+    it('visar inga förslag vid ett tecken', () => {
+      type(brandInput(), 's');
+      expect(suggestionLabels()).toEqual([]);
+    });
+
+    it('visar högst fem förslag vid två tecken, prefixträffar först', () => {
+      type(brandInput(), 'sa');
+      const labels = suggestionLabels();
+      expect(labels).toHaveLength(5);
+      expect(labels[0]).toBe('Santa Maria');
+    });
+
+    it('fyller fältet när ett förslag trycks och döljer förslagen', () => {
+      type(brandInput(), 'sa');
+      act(() => button('Santa Maria')?.click());
+      expect(brandInput().value).toBe('Santa Maria');
+      expect(suggestionLabels()).toEqual([]);
+    });
+
+    it('sparar fritext som inte finns bland förslagen', async () => {
+      type(nameInput(), 'Sås');
+      type(brandInput(), 'Helt nytt märke');
+      await act(async () => button('Spara vara')?.click());
+      expect(saveProduct).toHaveBeenCalledWith(expect.objectContaining({ brand: 'Helt nytt märke' }), { brandEdited: true, nameEdited: true });
+    });
+
+    it('skickar bara brandEdited när bara märket ändrats på en befintlig produkt', async () => {
+      const existing = { ...({} as Product), householdId, barcode, name: 'Mjölk', brand: 'Arla', searchTerms: ['Mjölk', 'Arla'] } as Product;
+      act(() => root.render(
+        <ProductRescueForm key="rename" barcode={barcode} householdId={householdId} mode="rename" product={existing} onSaved={onSaved} onCancel={onCancel} />,
+      ));
+      type(brandInput(), 'Valio');
+      await act(async () => button('Spara vara')?.click());
+      expect(saveProduct).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ name: 'Mjölk', brand: 'Valio' }), { brandEdited: true, nameEdited: false });
+    });
+
+    it('begränsar namn och märke till 80 kodpunkter vid spar utan maxLength', async () => {
+      expect(brandInput().hasAttribute('maxlength')).toBe(false);
+      type(nameInput(), 'Sås');
+      type(brandInput(), '😀'.repeat(85));
+      await act(async () => button('Spara vara')?.click());
+      const saved = saveProduct.mock.calls[0][0];
+      expect(Array.from(saved.brand)).toHaveLength(80);
+    });
   });
 });

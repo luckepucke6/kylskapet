@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Place } from '../inventory/types';
 import type { Product } from '../products/types';
-import { defaultDetails, detailsSummary, effectiveDetails } from './scanDetails';
+import { defaultDetails, detailsSummary, effectiveDetails, isSuggestedPlace } from './scanDetails';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
 
 const product: Product = {
@@ -26,6 +26,7 @@ const product: Product = {
   nutritionStatus: 'ok',
 };
 const pantry: Place = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
+const fridge: Place = { ...pantry, id: 'fridge-1', name: 'Kyl', kind: 'fridge' };
 const entry: BatchRow = { id: 'row-1', barcode: product.barcode, count: 2, quick: 'level' };
 const defaults: BatchEntryDetails = {
   placeId: pantry.id, category: 'bread', qtyType: 'count', count: 2,
@@ -50,6 +51,24 @@ describe('skanningsdetaljer', () => {
     };
     expect(effectiveDetails(entry, product, [pantry])).toEqual(defaults);
     expect(effectiveDetails({ ...entry, details: edited }, product, [pantry])).toEqual({ ...edited, placeId: pantry.id });
+  });
+
+  it('behåller manuellt vald plats och kategori', () => {
+    const edited: BatchEntryDetails = { ...defaults, placeId: fridge.id, category: 'dry' };
+
+    expect(effectiveDetails({ ...entry, details: edited }, product, [pantry, fridge])).toEqual(edited);
+  });
+
+  it('markerar skafferiet som ett förslag när underlag saknas', () => {
+    const unknownProduct = { ...product, name: 'Okänd vara', defaultLocation: null, category: null };
+
+    expect(isSuggestedPlace(unknownProduct, [pantry])).toBe(true);
+  });
+
+  it('markerar inte en sparad plats som ett förslag', () => {
+    const savedProduct = { ...product, name: 'Havregryn', defaultLocation: null, category: null, defaultPlaceId: fridge.id };
+
+    expect(isSuggestedPlace(savedProduct, [pantry, fridge])).toBe(false);
   });
 
   it.each([

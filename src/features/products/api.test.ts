@@ -1,17 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode, update, placementHousehold, placementBarcode } = vi.hoisted(() => {
+const { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode, update, placementHousehold, placementBarcode, upsertSelect, upsertMaybeSingle } = vi.hoisted(() => {
+  const upsertMaybeSingle = vi.fn();
+  const upsertSelect = vi.fn(() => ({ maybeSingle: upsertMaybeSingle }));
   const maybeSingle = vi.fn();
   const abortSignal = vi.fn(() => ({ maybeSingle }));
   const byBarcode = vi.fn(() => ({ maybeSingle, abortSignal }));
   const eq = vi.fn(() => ({ eq: byBarcode }));
   const select = vi.fn(() => ({ eq }));
-  const upsert = vi.fn();
+  const upsert = vi.fn(() => ({ select: upsertSelect }));
   const placementBarcode = vi.fn();
   const placementHousehold = vi.fn(() => ({ eq: placementBarcode }));
   const update = vi.fn(() => ({ eq: placementHousehold }));
   const from = vi.fn(() => ({ select, upsert, update }));
-  return { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode, update, placementHousehold, placementBarcode };
+  return { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode, update, placementHousehold, placementBarcode, upsertSelect, upsertMaybeSingle };
 });
 
 vi.mock('../../lib/supabase', () => ({
@@ -42,6 +44,17 @@ const product: Product = {
   source: 'off',
   nutritionStatus: 'ok',
 };
+
+// Byggbar update-kedja där varje .eq/.is returnerar kedjan och .select().maybeSingle() ger resultatet.
+function updateChain(result: ReturnType<typeof vi.fn>) {
+  const calls: [string, string, unknown][] = [];
+  const chain: Record<string, unknown> = {
+    eq: (column: string, value: unknown) => { calls.push(['eq', column, value]); return chain; },
+    is: (column: string, value: unknown) => { calls.push(['is', column, value]); return chain; },
+    select: () => ({ maybeSingle: result }),
+  };
+  return { chain, calls };
+}
 
 describe('toRow och fromRow', () => {
   it('mappar databaskolumner och återskapar produkten', () => {
@@ -144,7 +157,7 @@ describe('produktfrågor mot Supabase', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     maybeSingle.mockReset();
-    upsert.mockReset();
+    upsert.mockReset().mockReturnValue({ select: upsertSelect });
   });
 
   it('hämtar en produkt för hushållet och streckkoden med given signal', async () => {
@@ -175,9 +188,9 @@ describe('produktfrågor mot Supabase', () => {
   });
 
   it('sparar OFF-produkten utan att skriva över en befintlig rad', async () => {
-    upsert.mockResolvedValue({ error: null });
+    upsertMaybeSingle.mockResolvedValue({ data: { barcode: product.barcode }, error: null });
 
-    await saveOffProduct(product);
+    await expect(saveOffProduct(product)).resolves.toBeUndefined();
     expect(from).toHaveBeenCalledWith('products');
     expect(upsert).toHaveBeenCalledWith(toRow(product), {
       onConflict: 'household_id,barcode',
@@ -185,21 +198,148 @@ describe('produktfrågor mot Supabase', () => {
     });
   });
 
-  it('sparar produktändringar med vanlig upsert', async () => {
-    upsert.mockResolvedValue({ error: null });
+  it('returnerar conflict från saveOffProduct när ingen rad skrevs', async () => {
+    upsertMaybeSingle.mockResolvedValue({ data: null, error: null });
 
-    await saveProduct(product);
-    expect(from).toHaveBeenCalledWith('products');
-    expect(upsert).toHaveBeenCalledWith(toRow(product), { onConflict: 'household_id,barcode' });
+    await expect(saveOffProduct(product)).resolves.toBe('conflict');
   });
 
-  it.each([
-    { name: 'saveOffProduct', save: saveOffProduct },
-    { name: 'saveProduct', save: saveProduct },
-  ])('kastar Error från $name när sparningen misslyckas', async ({ save }) => {
-    upsert.mockResolvedValue({ error: { message: 'Sparningen misslyckades' } });
+  it('sparar en ny produkt med upsert som inte skriver över en befintlig rad', async () => {
+    upsertMaybeSingle.mockResolvedValue({ data: toRow(product), error: null });
 
-    await expect(save(product)).rejects.toThrow(new Error('Sparningen misslyckades'));
+    await expect(saveProduct(product)).resolves.toEqual(product);
+    expect(from).toHaveBeenCalledWith('products');
+    expect(upsert).toHaveBeenCalledWith(toRow(product), {
+      onConflict: 'household_id,barcode',
+      ignoreDuplicates: true,
+    });
+  });
+
+  it('kastar Error från saveOffProduct när sparningen misslyckas', async () => {
+    upsertMaybeSingle.mockResolvedValue({ data: null, error: { message: 'Sparningen misslyckades' } });
+
+    await expect(saveOffProduct(product)).rejects.toThrow(new Error('Sparningen misslyckades'));
+  });
+
+  it('kastar Error från saveProduct när sparningen misslyckas', async () => {
+    upsertMaybeSingle.mockResolvedValue({ data: null, error: { message: 'Sparningen misslyckades' } });
+
+    await expect(saveProduct(product)).rejects.toThrow(new Error('Sparningen misslyckades'));
+  });
+
+  describe('märke', () => {
+    const updateMaybeSingle = vi.fn();
+    const existing = { ...product, brand: 'Arla', searchTerms: ['Knäckebröd', 'Arla', 'extra'] };
+    let calls: [string, string, unknown][];
+
+    beforeEach(() => {
+      upsertMaybeSingle.mockResolvedValue({ data: null, error: null });
+      maybeSingle.mockResolvedValue({ data: toRow(existing), error: null });
+      const built = updateChain(updateMaybeSingle);
+      calls = built.calls;
+      update.mockReturnValueOnce(built.chain as never);
+      updateMaybeSingle.mockResolvedValue({ data: toRow({ ...existing, brand: 'Valio' }), error: null });
+    });
+
+    afterEach(() => {
+      update.mockReset().mockImplementation(() => ({ eq: placementHousehold }));
+    });
+
+    it('behåller det manuella märket när användaren inte redigerat märkesfältet', async () => {
+      const saved = await saveProduct({ ...product, brand: 'Från OFF' }, { nameEdited: false });
+
+      expect(saved.brand).toBe('Arla');
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('skriver märket bara när användaren redigerat det och ersätter gammal märkessökterm', async () => {
+      const saved = await saveProduct({ ...product, brand: '  Valio ' }, { brandEdited: true });
+
+      expect(update).toHaveBeenCalledExactlyOnceWith({ brand: 'Valio', search_terms: ['Knäckebröd', 'Valio', 'extra'] });
+      expect(calls).toContainEqual(['eq', 'brand', 'Arla']);
+      expect(calls).toContainEqual(['eq', 'name', existing.name]);
+      expect(saved.brand).toBe('Valio');
+    });
+
+    it('normaliserar märket till NFC så att A + kombinerande ring matchar Å', async () => {
+      maybeSingle.mockResolvedValue({ data: toRow({ ...existing, brand: 'Åland', searchTerms: ['Knäckebröd', 'Åland'] }), error: null });
+      await saveProduct({ ...product, brand: 'A\u030Aland X' }, { brandEdited: true });
+
+      expect(update).toHaveBeenCalledExactlyOnceWith({ brand: '\u00C5land X', search_terms: ['Knäckebröd', '\u00C5land X'] });
+    });
+
+    it('sparar inte om märket redan är samma efter NFC-normalisering', async () => {
+      maybeSingle.mockResolvedValue({ data: toRow({ ...existing, brand: '\u00C5land' }), error: null });
+      await saveProduct({ ...product, brand: 'A\u030Aland' }, { brandEdited: true });
+
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('begränsar märket till 80 kodpunkter, inte UTF-16-enheter', async () => {
+      await saveProduct({ ...product, brand: '😀'.repeat(85) }, { brandEdited: true });
+
+      const written = (update.mock.calls[0] as unknown as [{ brand: string }])[0].brand;
+      expect(Array.from(written)).toHaveLength(80);
+      expect(written).toBe('😀'.repeat(80));
+    });
+
+    it('skriver inte över ett samtidigt ändrat namn vid bara märkesändring', async () => {
+      // Formuläret byggde på namnet Knäckebröd, men raden heter nu Samtidigt namn.
+      const concurrent = { ...existing, name: 'Samtidigt namn' };
+      maybeSingle.mockResolvedValue({ data: toRow(concurrent), error: null });
+      await saveProduct({ ...product, brand: 'Valio' }, { brandEdited: true, nameEdited: false });
+
+      const written = (update.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+      expect(written).not.toHaveProperty('name');
+      expect(written.brand).toBe('Valio');
+      expect(calls).toContainEqual(['eq', 'name', 'Samtidigt namn']);
+    });
+  });
+
+  describe('namnändring av befintlig produkt', () => {
+    const existing = { ...product, name: 'Gammalt namn', searchTerms: ['gammalt namn', 'extra'] };
+    const updateMaybeSingle = vi.fn();
+    let calls: [string, string, unknown][];
+
+    afterEach(() => {
+      // Återställ standardmocken så att andra tester inte ärver den här.
+      update.mockReset().mockImplementation(() => ({ eq: placementHousehold }));
+    });
+
+    beforeEach(() => {
+      upsertMaybeSingle.mockResolvedValue({ data: null, error: null });
+      // fetchProduct läser den befintliga raden.
+      maybeSingle.mockResolvedValue({ data: toRow(existing), error: null });
+      const built = updateChain(updateMaybeSingle);
+      calls = built.calls;
+      update.mockReturnValueOnce(built.chain as never);
+      updateMaybeSingle.mockResolvedValue({ data: toRow({ ...existing, name: 'Nytt namn' }), error: null });
+    });
+
+    it('uppdaterar bara namn och sökord och bevarar närings- och allergidata', async () => {
+      const saved = await saveProduct({ ...product, name: '  Nytt namn  ', allergens: [], baseNutrition: { ...product.baseNutrition, kcal: null } });
+
+      expect(update).toHaveBeenCalledExactlyOnceWith({ name: 'Nytt namn', search_terms: ['Nytt namn', 'extra'] });
+      expect(calls).toContainEqual(['eq', 'household_id', product.householdId]);
+      expect(calls).toContainEqual(['eq', 'barcode', product.barcode]);
+      expect(calls).toContainEqual(['eq', 'name', 'Gammalt namn']);
+      expect(calls).toContainEqual(['eq', 'search_terms', '{"gammalt namn","extra"}']);
+      expect(saved.baseNutrition).toEqual(product.baseNutrition);
+      expect(saved.allergens).toEqual(['gluten']);
+    });
+
+    it('avvisar tomt namn utan att röra databasen', async () => {
+      await expect(saveProduct({ ...product, name: '  ' })).rejects.toThrow('Fyll i produktens namn.');
+      expect(upsert).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('hoppar över uppdateringen när namnet redan stämmer', async () => {
+      const saved = await saveProduct({ ...product, name: 'Gammalt namn' });
+
+      expect(saved.name).toBe('Gammalt namn');
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 });
 

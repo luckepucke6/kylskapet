@@ -43,4 +43,8 @@ describe('choosePlace', () => {
       ...product, defaultPlaceId: 'borttagen', defaultLocation: null, category: 'dairy',
     }, places)).toEqual(fridge);
   });
+
+  it('returnerar undefined när inga platser finns', () => {
+    expect(choosePlace(product, [])).toBeUndefined();
+  });
 });

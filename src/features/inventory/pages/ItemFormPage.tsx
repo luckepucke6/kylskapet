@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BarcodeScanner } from '../../../components/BarcodeScanner/BarcodeScanner';
@@ -10,7 +10,10 @@ import { SkeletonCard } from '../../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
 import { lookupProduct, productToScanned } from '../../products/lookup';
-import { rememberPlacement } from '../../products/api';
+import { rememberPlacement, saveProduct } from '../../products/api';
+import { baseFromNutrition, nutritionStatus } from '../../products/nutritionStatus';
+import { validateProductName } from '../../products/productName';
+import type { Product } from '../../products/types';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { keys } from '../../../lib/queryKeys';
@@ -48,6 +51,8 @@ const placeLook: Record<string, { icon: IconName; color: string }> = {
   kryddor: { icon: 'spice', color: 'var(--color-place-spice-soft)' },
   fruktskål: { icon: 'fruitbowl', color: 'var(--color-place-fruit-soft)' },
 };
+
+type ProductChange = { product: Product; placeId: string };
 
 function FormFrame({
   sheet,
@@ -99,7 +104,8 @@ export function ItemFormPage({
   // Versionsvakt: bara det senaste uppslaget får skriva till formuläret
   const lookupVersion = useRef(0);
   const lookupAbort = useRef<AbortController | null>(null);
-  // handleDetected fångar lookup en gång: läs platserna via ref så att listan är aktuell.
+  // Kamerans callback kan köras efter att hushållet eller platslistan har ändrats.
+  const householdRef = useRef(householdId);
   const placesRef = useRef(places);
   placesRef.current = places;
   const [imageZoom, setImageZoom] = useState(false);
@@ -128,8 +134,29 @@ export function ItemFormPage({
   const [scannedProduct, setScannedProduct] = useState<ScannedProduct | null>(null);
   const [guessed, setGuessed] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  const [useNextTime, setUseNextTime] = useState(false);
+  const nextTimeDescription = useId();
+  const productBarcode = id ? normalizeBarcode(barcode) : null;
+  const [pendingProduct, setPendingProduct] = useState<ProductChange | null>(null);
+  const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Manuell ändring av namn/streckkod gör också att skannad produktdata inte längre gäller.
+  const invalidateScan = useCallback(() => {
+    lookupVersion.current += 1;
+    lookupAbort.current?.abort();
+    lookupAbort.current = null;
+    setLookupBusy(false);
+    setScannedProduct(null);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (householdRef.current === householdId) return;
+    householdRef.current = householdId;
+    invalidateScan();
+    setLookupMessage(null);
+  }, [householdId, invalidateScan]);
 
   useEffect(() => {
     if (id && item && !initialized) {
@@ -151,17 +178,93 @@ export function ItemFormPage({
     }
   }, [id, item, initialized, placeId, places]);
 
+  function finishSave(savedPlaceId: string) {
+    if (!mounted.current) return;
+    const target = `/plats/${savedPlaceId}`;
+    const background = (location.state as { backgroundLocation?: { pathname: string } } | null)?.backgroundLocation;
+    const historyIndex = window.history.state?.idx;
+    // Ark över samma plats: gå tillbaka i stället för att lägga en dubblett av /plats/X i historiken.
+    if (sheet && background?.pathname === target && typeof historyIndex === 'number' && historyIndex > 0) navigate(-1);
+    else navigate(target, { replace: true });
+  }
+
+  async function saveProductChange(change: ProductChange) {
+    try {
+      await saveProduct(change.product);
+    } catch {
+      // Lagerposten är redan sparad. Behåll produktändringen för ett nytt försök.
+      if (mounted.current) setPendingProduct(change);
+      return;
+    }
+    finishSave(change.placeId);
+  }
+
+  async function retryProductChange() {
+    if (!pendingProduct || saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      await saveProductChange(pendingProduct);
+    } finally {
+      saving.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving.current || pendingProduct || lookupBusy) return;
     if (!householdId || !placeId) {
       setError('Välj en plats för varan.');
       return;
     }
-    setBusy(true);
     setError(null);
+    let savedName = name.trim();
+    if (!savedName) {
+      setError('Fyll i varans namn.');
+      return;
+    }
+    let productChange: ProductChange | null = null;
+    if (useNextTime && productBarcode) {
+      try {
+        savedName = validateProductName(savedName);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'Kontrollera produktens namn.');
+        return;
+      }
+      // En ny produktrad kan återanvända de uppgifter som redan finns på lagerposten.
+      const baseNutrition = nutrition ? baseFromNutrition(nutrition)
+        : { kcal: null, protein: null, carbs: null, fat: null, sugar: null, salt: null, fiber: null };
+      productChange = {
+        placeId,
+        product: {
+          householdId,
+          barcode: productBarcode,
+          name: savedName,
+          searchTerms: [savedName],
+          brand: null,
+          baseNutrition,
+          nutriscore: nutrition?.nutriscore ?? null,
+          nova: nutrition?.nova ?? null,
+          packageWeightG: null,
+          defaultPlaceId: null,
+          defaultLocation: null,
+          category,
+          imageUrl,
+          allergens: [],
+          traces: [],
+          ingredientsText: null,
+          ingredientsKnown: false,
+          source: 'manual',
+          nutritionStatus: nutritionStatus(baseNutrition),
+        },
+      };
+    }
+    saving.current = true;
+    setBusy(true);
     const input = {
       place_id: placeId,
-      name: name.trim(),
+      name: savedName,
       category,
       qty_type: qtyType,
       level: qtyType === 'level' ? level : null,
@@ -179,42 +282,31 @@ export function ItemFormPage({
         const saved = await updateItem(id, input);
         // Blev varan slut? Fråga om den ska på inköpslistan.
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
-      } else await addItem({ household_id: householdId, ...input });
-      const savedBarcode = input.barcode;
-      const savedPlace = places.find((place) => place.id === placeId);
-      if (savedBarcode && savedPlace) {
-        // Minnet är en bonus: ett fel här ska inte stoppa sparandet.
-        await rememberPlacement(householdId, savedBarcode, savedPlace, category).catch(() => undefined);
+      } else {
+        await addItem({ household_id: householdId, ...input });
+        const savedPlace = places.find((place) => place.id === placeId);
+        if (input.barcode && savedPlace) {
+          // Minnet är en bonus när en vara läggs till.
+          await rememberPlacement(householdId, input.barcode, savedPlace, category).catch(() => undefined);
+        }
       }
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
-      if (!mounted.current) return;
-      const target = `/plats/${placeId}`;
-      const background = (location.state as { backgroundLocation?: { pathname: string } } | null)?.backgroundLocation;
-      const historyIndex = window.history.state?.idx;
-      // Ark över samma plats: gå tillbaka i stället för att lägga en dubblett av /plats/X i historiken.
-      if (sheet && background?.pathname === target && typeof historyIndex === 'number' && historyIndex > 0) navigate(-1);
-      else navigate(target, { replace: true });
+      if (productChange) await saveProductChange(productChange);
+      else finishSave(placeId);
     } catch (reason) {
       if (mounted.current) setError(reason instanceof Error ? reason.message : 'Kunde inte spara varan.');
     } finally {
+      saving.current = false;
       if (mounted.current) setBusy(false);
     }
   }
 
-  // Manuell ändring av namn/streckkod gör att skannad produktdata inte längre gäller
-  function invalidateScan() {
-    lookupVersion.current += 1;
-    lookupAbort.current?.abort();
-    lookupAbort.current = null;
-    setLookupBusy(false);
-    setScannedProduct(null);
-  }
-
-  async function lookup(raw: string) {
+  const lookup = useCallback(async (raw: string) => {
     lookupAbort.current?.abort();
     const controller = new AbortController();
     lookupAbort.current = controller;
     const version = ++lookupVersion.current;
+    setUseNextTime(false);
     setBarcode(raw.trim());
     setNutrition(null);
     setLookupMessage(null);
@@ -225,6 +317,7 @@ export function ItemFormPage({
     }
     setLookupBusy(true);
     try {
+      const householdId = householdRef.current;
       if (!householdId) throw new Error('Hushållet är inte tillgängligt.');
       const result = await lookupProduct(raw, { householdId, signal: controller.signal });
       if (version !== lookupVersion.current || !mounted.current) return;
@@ -253,13 +346,12 @@ export function ItemFormPage({
     } finally {
       if (version === lookupVersion.current) setLookupBusy(false);
     }
-  }
+  }, [id]);
 
   const handleDetected = useCallback((code: string) => {
     setScanning(false);
     void lookup(code);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lookup]);
 
   // Samma kontroll som vid skanning på inköpslistan; okänd så länge inställningarna inte är hämtade
   const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
@@ -286,7 +378,7 @@ export function ItemFormPage({
     }
   }
 
-  if (id && (householdLoading || itemsLoading)) {
+  if (!pendingProduct && id && (householdLoading || itemsLoading)) {
     return (
       <InventoryFrame back title="Redigera vara" active="pantry">
         <BackButton />
@@ -298,7 +390,7 @@ export function ItemFormPage({
     );
   }
   // Visa inte "hittades inte" när hushåll/varor fortfarande laddas eller har fel.
-  if (id && !item && !householdError && !itemsError) {
+  if (!pendingProduct && id && !item && !householdError && !itemsError) {
     return (
       <InventoryFrame back title="Vara" active="pantry">
         <BackButton />
@@ -330,11 +422,12 @@ export function ItemFormPage({
   };
 
   const formTitle = id ? 'Redigera vara' : 'Ny vara';
+  const scanDisabled = lookupBusy || busy || Boolean(pendingProduct);
   const formHero = sheet ? (
     <header className="flex items-center justify-between gap-3">
       <h1 className="sk-title-2">{formTitle}</h1>
       <div className="flex gap-2">
-        <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={lookupBusy} onClick={() => setScanning(true)}>
+        <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
           <Icon name="barcode" />
         </button>
         <button type="button" className="sk-round" aria-label="Stäng" onClick={onClose}>
@@ -346,11 +439,22 @@ export function ItemFormPage({
         <header className="sk-form-head pb-6 pt-8">
           <BackButton className="sk-back-button--inline" />
           <h1>{formTitle}</h1>
-          <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={lookupBusy} onClick={() => setScanning(true)}>
+          <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
             <Icon name="barcode" />
           </button>
         </header>
   );
+
+  if (pendingProduct) {
+    return (
+      <FormFrame sheet={sheet} title={formTitle} hero={formHero}>
+        <ErrorMessage>Lagerposten är sparad. Produktnamnet för nästa gång kunde inte sparas.</ErrorMessage>
+        <Button autoFocus variant="large" disabled={busy} onClick={() => void retryProductChange()}>
+          {busy ? 'Sparar produktnamnet…' : 'Försök spara produktnamnet igen'}
+        </Button>
+      </FormFrame>
+    );
+  }
 
   return (
     <FormFrame sheet={sheet} title={formTitle} hero={formHero}>
@@ -372,6 +476,22 @@ export function ItemFormPage({
             onChange={(event) => { invalidateScan(); setLookupMessage(null); setName(event.target.value); }}
           />
         </label>
+        {productBarcode && (
+          <div>
+            <label className="flex min-h-12 items-center gap-3 font-bold">
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-ink"
+                aria-describedby={nextTimeDescription}
+                checked={useNextTime}
+                disabled={busy || lookupBusy}
+                onChange={(event) => setUseNextTime(event.target.checked)}
+              />
+              Använd även nästa gång
+            </label>
+            <p id={nextTimeDescription} className="sk-small">Hushållet använder namnet nästa gång streckkoden skannas. Andra lagerposter behåller sina namn.</p>
+          </div>
+        )}
         {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
         {scannedCheck && <PreferenceFeedback check={scannedCheck} hasPreferences={hasPreferences || !settingsReady} />}
         <section>
@@ -427,9 +547,9 @@ export function ItemFormPage({
           <span className="sk-field-label">Streckkod (valfritt)</span>
           <label className="sk-input">
             <Icon name="barcode" />
-            <input aria-label="Streckkod" value={barcode} onChange={(event) => { invalidateScan(); setLookupMessage(null); setBarcode(event.target.value); }} inputMode="numeric" />
+            <input aria-label="Streckkod" value={barcode} onChange={(event) => { invalidateScan(); setLookupMessage(null); setUseNextTime(false); setBarcode(event.target.value); }} inputMode="numeric" />
           </label>
-          <Button variant="secondary" disabled={lookupBusy || !barcode.trim()} onClick={() => void lookup(barcode)}>
+          <Button variant="secondary" disabled={busy || lookupBusy || !barcode.trim()} onClick={() => void lookup(barcode)}>
             {lookupBusy ? 'Söker…' : 'Slå upp'}
           </Button>
         </section>
@@ -452,7 +572,7 @@ export function ItemFormPage({
           </div>
         )}
         {nutrition && <NutritionPanel nutrition={nutrition} />}
-        <Button type="submit" variant="large" disabled={busy || placesPending || !places.length}>
+        <Button type="submit" variant="large" disabled={busy || lookupBusy || placesPending || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}
         </Button>
       </form>

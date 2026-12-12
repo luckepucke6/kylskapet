@@ -1,21 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BottomSheet } from '../../components/Motion/BottomSheet';
 import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
 import { deleteItem, updateItem } from '../inventory/api';
 import { NutritionPanel } from '../inventory/components/NutritionPanel';
+import { normalizeBarcode } from '../inventory/openfoodfacts';
 import type { Item } from '../inventory/types';
 import { useItems, usePlaces } from '../inventory/hooks';
 import { keys } from '../../lib/queryKeys';
 import { checkProduct } from '../shopping/preferences';
 import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { useSettings } from '../settings/hooks';
+import { fetchProduct } from '../products/api';
 import { lookupProduct, productToScanned } from '../products/lookup';
 import type { LookupResult, Product } from '../products/types';
 import { addScannedItems } from './api';
 import { choosePlace } from './choosePlace';
 import { ProductRescueForm } from './ProductRescueForm';
+import { ScanMergeNotice } from './ScanMergeNotice';
 
 export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -29,11 +32,14 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [addRequestId, setAddRequestId] = useState<string | null>(null);
   const [rescuing, setRescuing] = useState(false);
+  const [lookupAttempt, setLookupAttempt] = useState(0);
+  const lookupController = useRef<AbortController>(null);
   const existingItem = items.find((item) => item.barcode === barcode) ?? null;
 
   useEffect(() => {
     if (!householdId) return;
     const controller = new AbortController();
+    lookupController.current = controller;
     setResult(null);
     setLookupError(null);
     setActionMessage(null);
@@ -45,11 +51,11 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setLookupError(reason instanceof Error ? reason.message : 'Uppslaget misslyckades.');
+          setResult({ status: 'error', message: reason instanceof Error ? reason.message : 'Uppslaget misslyckades.' });
         }
       });
     return () => controller.abort();
-  }, [barcode, householdId]);
+  }, [barcode, householdId, lookupAttempt]);
 
   async function addOne(product: Product) {
     if (!householdId) return;
@@ -109,6 +115,9 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   }
 
   const product = result?.status === 'hit' ? result.product : null;
+  const failedLookup = result?.status === 'unknown' || result?.status === 'error';
+  const rescueBarcode = result?.status === 'unknown' ? result.barcode : normalizeBarcode(barcode) ?? barcode;
+  const formLookup = lookupController.current;
   const addPlace = product ? choosePlace(product, places) : undefined;
   const nutrition = product ? productToScanned(product).nutrition : null;
   const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
@@ -118,6 +127,25 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       : { status: 'unknown' as const, reasons: settingsError ? [settingsError] : [] }
     : null;
 
+  async function openManualEntry() {
+    if (result?.status === 'unknown') {
+      setRescuing(true);
+      return;
+    }
+    if (!householdId || !formLookup || formLookup.signal.aborted) return;
+    await runAction(async () => {
+      // Ett uppslagsfel kan dölja en befintlig produkt. Kontrollera registret innan formuläret öppnas.
+      try {
+        const current = await fetchProduct(householdId, rescueBarcode, formLookup.signal);
+        if (formLookup.signal.aborted) return;
+        if (current) setResult({ status: 'hit', product: current, from: 'cache' });
+        else setRescuing(true);
+      } catch {
+        if (!formLookup.signal.aborted) setLookupError('Hushållets produkter kunde inte hämtas. Försök igen.');
+      }
+    });
+  }
+
   return (
     <BottomSheet label="Snabbkoll" onClose={onClose}>
       {(requestClose) => (
@@ -125,30 +153,42 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           <h2 className="sk-title-2">Snabbkoll</h2>
           {householdLoading || !householdId ? (
             <p className="sk-small">{householdError ?? 'Hämtar hushållet…'}</p>
-          ) : result === null && !lookupError ? (
+          ) : result === null ? (
             <p className="sk-small">Slår upp streckkoden…</p>
-          ) : result?.status === 'unknown' ? (
+          ) : failedLookup ? (
             rescuing ? (
               <ProductRescueForm
-                barcode={result.barcode}
+                key={`${householdId}:${rescueBarcode}`}
+                barcode={rescueBarcode}
                 householdId={householdId}
                 places={places}
+                mode="manual"
                 onSaved={(savedProduct) => {
+                  if (formLookup?.signal.aborted) return;
                   setResult({ status: 'hit', product: savedProduct, from: 'cache' });
                   setRescuing(false);
                 }}
                 onCancel={() => setRescuing(false)}
               />
             ) : (
-              <div className="rounded-lg bg-surface p-4">
-                <p className="m-0 font-bold">Okänd streckkod</p>
-                <p className="m-0 sk-small">{result.barcode}</p>
-                <p className="m-0 sk-small">Produkten kunde inte hittas.</p>
-                <Button className="mt-3" onClick={() => setRescuing(true)}>Rädda</Button>
+              <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
+                <p className="m-0 font-bold">{result.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
+                <p className="m-0 sk-small">{rescueBarcode}</p>
+                {result.status === 'unknown' ? (
+                  <p className="m-0 sk-small">Produkten kunde inte hittas.</p>
+                ) : (
+                  <p className="m-0 sk-small text-status-expired" role="alert">{result.message}</p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" className="min-h-14! min-w-12" disabled={busy} onClick={() => setLookupAttempt((value) => value + 1)}>
+                    Försök igen
+                  </Button>
+                  <Button variant="secondary" className="min-h-14! min-w-12" disabled={busy} onClick={() => void openManualEntry()}>
+                    Fyll i själv
+                  </Button>
+                </div>
               </div>
             )
-          ) : result?.status === 'error' ? (
-            <p className="sk-small text-status-expired" role="alert">{result.message}</p>
           ) : product ? (
             <>
               <div>
@@ -166,12 +206,22 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
               {(itemsError || placesError || settingsError) && (
                 <p className="sk-small text-status-expired" role="alert">{itemsError || placesError || settingsError}</p>
               )}
+              {addPlace && (
+                <ScanMergeNotice items={items} onOpen={onClose} scan={{
+                  householdId,
+                  barcode: product.barcode,
+                  name: Array.from(product.name.trim()).slice(0, 100).join(''),
+                  placeId: addPlace.id,
+                  qtyType: 'count',
+                  expiresOn: null,
+                }} />
+              )}
               <div className="flex flex-wrap gap-2">
-                <Button disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
+                <Button className="min-h-14! min-w-12" disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
                   +1 i skafferiet
                 </Button>
                 {existingItem && (
-                  <Button variant="secondary" disabled={busy || itemsLoading} onClick={() => void runAction(() => removeOne(existingItem))}>
+                  <Button variant="secondary" className="min-h-14! min-w-12" disabled={busy || itemsLoading} onClick={() => void runAction(() => removeOne(existingItem))}>
                     {existingItem.qty_type === 'weight' ? 'Ta bort' : '-1 / Ta bort'}
                   </Button>
                 )}
@@ -180,7 +230,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           ) : null}
           {lookupError && <p className="sk-small text-status-expired" role="alert">{lookupError}</p>}
           {actionMessage && <p className="sk-small" role="status">{actionMessage}</p>}
-          <Button variant="secondary" onClick={requestClose}>Stäng</Button>
+          <Button variant="secondary" className="min-h-14! min-w-12" onClick={requestClose}>Stäng</Button>
         </div>
       )}
     </BottomSheet>

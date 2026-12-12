@@ -1,68 +1,85 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button } from '../../components/Button';
-import { ExpiryPicker } from '../../components/Choice';
+import { useEffect, useRef } from 'react';
+import type { Place } from '../inventory/types';
 import type { Product } from '../products/types';
-import type { BatchRow } from './batchQueue';
-import { QuickLevelPicker, type QuickLevelChoice } from './QuickLevelPicker';
+import type { BatchEntryDetails, BatchRow } from './batchQueue';
+import { RowInlineEditor } from './RowInlineEditor';
 
 interface QuickEntryPanelProps {
   row: BatchRow;
-  product: Product;
+  product?: Product;
+  details?: BatchEntryDetails;
+  places: Place[];
   waiting: number;
   disabled: boolean;
-  onLevel: (id: string, choice: QuickLevelChoice) => void;
-  onExpiry: (id: string, date: string) => void;
-  onSkipExpiry: (id: string) => void;
+  quantitySelected: boolean;
+  missingPlace: boolean;
+  missingCategory: boolean;
+  onChange: (id: string, details: BatchEntryDetails, quantitySelected: boolean, categoryMissing: boolean) => void;
+  onComplete: (id: string, details: BatchEntryDetails) => void;
+  onLater: (id: string) => void;
+  onMore?: () => void;
 }
 
 export function QuickEntryPanel({
   row,
   product,
+  details,
+  places,
   waiting,
   disabled,
-  onLevel,
-  onExpiry,
-  onSkipExpiry,
+  quantitySelected,
+  missingPlace,
+  missingCategory,
+  onChange,
+  onComplete,
+  onLater,
+  onMore,
 }: QuickEntryPanelProps) {
-  const [dateChoices, setDateChoices] = useState(false);
-  const expiryRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusNextRow = useRef(false);
 
   useEffect(() => {
-    setDateChoices(false);
+    if (!focusNextRow.current) return;
+    focusNextRow.current = false;
+    headingRef.current?.focus();
   }, [row.id]);
 
-  useEffect(() => {
-    if (!dateChoices) return;
-    expiryRef.current?.querySelector<HTMLButtonElement>('.sk-chips button')?.focus();
-  }, [dateChoices]);
-
-  function saveExpiry(date: string) {
-    if (!date) return;
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    onExpiry(row.id, date);
+  function complete() {
+    if (!details) return;
+    focusNextRow.current = true;
+    onComplete(row.id, details);
   }
 
   return (
-    <section className="sk-quick-entry flex flex-col gap-2" aria-label="Snabbifyllning">
+    <section className="flex flex-col gap-2" aria-label="Snabbifyllning">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          {product.imageUrl && <img src={product.imageUrl} alt="" className="h-10 w-10 rounded-lg object-cover" />}
-          <p className="m-0 truncate font-semibold">{product.name}</p>
+          {product?.imageUrl && <img src={product.imageUrl} alt="" className="h-10 w-10 rounded-lg object-cover" />}
+          <div className="min-w-0">
+            <h2 ref={headingRef} tabIndex={-1} className="m-0 truncate font-semibold">
+              <span className="sk-small">Redigeras · </span>{product?.name ?? row.barcode}
+            </h2>
+          </div>
         </div>
-        <span className="sk-small">{waiting} till väntar</span>
+        <span className="sk-small">{waiting} {waiting === 1 ? 'rad väntar' : 'rader väntar'}</span>
       </div>
-      {row.quick === 'level' ? (
-        <QuickLevelPicker disabled={disabled} onChoose={(choice) => onLevel(row.id, choice)} />
-      ) : dateChoices ? (
-        <div ref={expiryRef}>
-          <ExpiryPicker value="" onChange={saveExpiry} allowNone={false} />
-        </div>
-      ) : (
-        <div className="sk-quick-expiry grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled={disabled} onClick={() => setDateChoices(true)}>Finns</Button>
-          <Button variant="secondary" disabled={disabled} onClick={() => onSkipExpiry(row.id)}>Finns inte</Button>
-        </div>
-      )}
+      {product && details ? <RowInlineEditor
+        key={row.id}
+        details={details}
+        disabled={disabled}
+        onChange={(updated, selected, categoryChosen) =>
+          onChange(row.id, updated, selected ?? quantitySelected, missingCategory && !categoryChosen)}
+        onMore={onMore}
+        quickPanel={{
+          name: product.name,
+          places,
+          quantitySelected,
+          missingPlace,
+          missingCategory,
+          onComplete: complete,
+          onLater: () => onLater(row.id),
+        }}
+      /> : <p className="m-0 sk-small" role="status">Söker produkt</p>}
     </section>
   );
 }

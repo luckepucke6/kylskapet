@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
 import { CameraCapture } from '../../components/CameraCapture';
 import { supabase } from '../../lib/supabase';
 import { rememberPlacement, saveProduct } from '../products/api';
+import { trimBrand } from '../products/brandSuggestions';
+import { renamedSearchTerms, validateProductName } from '../products/productName';
+import { useBrandSuggestions } from '../products/useBrandSuggestions';
 import { categories } from '../shopping/PutAwayFields';
 import { Chips } from '../../components/Choice';
 import type { ItemCategory, Place } from '../inventory/types';
@@ -26,8 +29,12 @@ interface ProductRescueFormProps {
   householdId: string;
   /** Med platser visas platsval, och valet sparas som produktens standardplats. */
   places?: Place[];
+  mode?: 'photo' | 'manual' | 'rename';
+  product?: Product;
+  initialCategory?: ItemCategory;
   onSaved: (product: Product) => void;
   onCancel: () => void;
+  onSavingChange?: (saving: boolean) => void;
 }
 
 const nutrients: { key: Nutrient; label: string }[] = [
@@ -147,26 +154,72 @@ function numberValue(value: string): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function BrandSuggestions({ householdId, input, onSelect }: {
+  householdId: string;
+  input: string;
+  onSelect: (brand: string) => void;
+}) {
+  const suggestions = useBrandSuggestions(householdId, input);
+  const row = useRef<HTMLDivElement>(null);
+  const hasSuggestions = suggestions.length > 0;
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !hasSuggestions) return;
+    function revealSuggestions() {
+      const element = row.current;
+      if (viewport && element?.parentElement?.contains(document.activeElement)
+        && element.getBoundingClientRect().bottom > viewport.offsetTop + viewport.height) {
+        element.scrollIntoView({ block: 'center', inline: 'nearest' });
+      }
+    }
+    revealSuggestions();
+    viewport.addEventListener('resize', revealSuggestions);
+    return () => viewport.removeEventListener('resize', revealSuggestions);
+  }, [hasSuggestions]);
+
+  if (!hasSuggestions) return null;
+  return (
+    <div ref={row} role="group" aria-label="Tidigare märken" className="flex min-w-0 gap-2 overflow-x-auto">
+      {suggestions.map((brand) => (
+        <Button key={brand} variant="secondary" className="min-h-14! min-w-12 max-w-full shrink-0 wrap-anywhere" onClick={() => onSelect(brand)}>
+          {brand}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export function ProductRescueForm({
   barcode,
   householdId,
   places = [],
+  mode = 'photo',
+  product: existingProduct,
+  initialCategory = 'other',
   onSaved,
   onCancel,
+  onSavingChange,
 }: ProductRescueFormProps) {
-  const [category, setCategory] = useState<ItemCategory>('other');
+  const renaming = mode === 'rename';
+  const [category, setCategory] = useState<ItemCategory>(initialCategory);
   const [placeId, setPlaceId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [brand, setBrand] = useState('');
+  const [name, setName] = useState(existingProduct?.name ?? '');
+  const [brand, setBrand] = useState(trimBrand(existingProduct?.brand) ?? '');
+  const [initialIdentity, setInitialIdentity] = useState({ name, brand });
+  const [brandEdited, setBrandEdited] = useState(false);
+  const [showBrandSuggestions, setShowBrandSuggestions] = useState(false);
   const [nutrition, setNutrition] = useState<BaseNutrition>(emptyNutrition);
   const [packageWeight, setPackageWeight] = useState('');
   const [basis, setBasis] = useState<VisionBasis>('100g');
   const [lowConfidence, setLowConfidence] = useState(false);
   const [source, setSource] = useState<'ai' | 'manual'>('manual');
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(mode !== 'photo');
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [pendingPlacement, setPendingPlacement] = useState<{ product: Product; place: Place } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const status = nutritionStatus(nutrition);
 
@@ -185,8 +238,13 @@ export function ProductRescueForm({
       });
       if (invokeError) throw invokeError;
       const result = parseVisionResult(data);
-      setName(result.name.slice(0, 100));
-      setBrand((result.brand ?? '').slice(0, 80));
+      const photoName = result.name.slice(0, 100);
+      const photoBrand = trimBrand(result.brand) ?? '';
+      setName(photoName);
+      setBrand(photoBrand);
+      setInitialIdentity({ name: photoName, brand: photoBrand });
+      setBrandEdited(false);
+      setShowBrandSuggestions(false);
       setNutrition(result.per100);
       setPackageWeight(result.package_weight_g === null ? '' : String(result.package_weight_g));
       setBasis(result.basis);
@@ -204,6 +262,9 @@ export function ProductRescueForm({
     setError(null);
     setName('');
     setBrand('');
+    setInitialIdentity({ name: '', brand: '' });
+    setBrandEdited(false);
+    setShowBrandSuggestions(false);
     setNutrition(emptyNutrition);
     setPackageWeight('');
     setBasis('100g');
@@ -214,21 +275,34 @@ export function ProductRescueForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const productName = name.trim().slice(0, 100);
-    if (!productName) {
-      setError('Fyll i produktens namn.');
+    if (savingRef.current) return;
+    let productName: string;
+    try {
+      productName = validateProductName(name);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Kontrollera produktens namn.');
       return;
     }
     if (!/^\d{8,14}$/.test(barcode)) {
       setError('Streckkoden är ogiltig.');
       return;
     }
-    const chosenPlace = places.find((place) => place.id === placeId);
-    const product: Product = {
+    const chosenPlace = pendingPlacement?.place ?? places.find((place) => place.id === placeId);
+    const productBrand = trimBrand(brand);
+    const editedFields = {
+      nameEdited: productName !== initialIdentity.name.trim(),
+      brandEdited: brandEdited && (productBrand ?? '') !== initialIdentity.brand,
+    };
+    const product: Product = existingProduct ? {
+      ...existingProduct,
+      name: productName,
+      brand: editedFields.brandEdited ? productBrand : existingProduct.brand,
+      searchTerms: renamedSearchTerms(existingProduct.searchTerms, existingProduct.name, productName, 20),
+    } : {
       householdId,
       barcode,
       name: productName,
-      brand: brand.trim() || null,
+      brand: productBrand,
       baseNutrition: nutrition,
       nutriscore: null,
       nova: null,
@@ -239,25 +313,42 @@ export function ProductRescueForm({
       imageUrl: null,
       allergens: [],
       traces: [],
-      searchTerms: [productName, brand.trim()].filter(Boolean),
+      searchTerms: productBrand ? [productName, productBrand] : [productName],
       ingredientsText: null,
       ingredientsKnown: false,
       source,
       nutritionStatus: source === 'ai' && (basis !== '100g' || lowConfidence) ? 'suspect' : status,
     };
+    savingRef.current = true;
     setSaving(true);
+    onSavingChange?.(true);
     setError(null);
+    let saved = pendingPlacement?.product;
     try {
-      await saveProduct(product);
-      if (chosenPlace) {
-        // Kolumnen default_place_id kommer med migration 0026; ett fel här ska inte stoppa räddningen.
-        await rememberPlacement(householdId, barcode, chosenPlace, category).catch(() => undefined);
+      if (!saved) {
+        const result = await saveProduct(product, editedFields);
+        saved = result ?? product;
       }
-      onSaved(product);
+      if (chosenPlace) {
+        const placement = { product: saved, place: chosenPlace };
+        setPendingPlacement(placement);
+        await rememberPlacement(householdId, barcode, chosenPlace, category);
+        saved = {
+          ...saved,
+          defaultPlaceId: chosenPlace.id,
+          defaultLocation: chosenPlace.kind === 'custom' ? saved.defaultLocation : chosenPlace.kind,
+          category,
+        };
+      }
+      onSaved(saved);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Produkten kunde inte sparas.');
+      setError(saved && chosenPlace
+        ? 'Produkten sparades. Platsen kunde inte sparas.'
+        : reason instanceof Error ? reason.message : 'Produkten kunde inte sparas.');
     } finally {
+      savingRef.current = false;
       setSaving(false);
+      onSavingChange?.(false);
     }
   }
 
@@ -277,7 +368,7 @@ export function ProductRescueForm({
             onCancel={() => setCameraOpen(false)}
           />
         ) : (
-          <Button disabled={loadingPhoto} onClick={() => setCameraOpen(true)}>
+          <Button className="min-h-14! min-w-12" disabled={loadingPhoto} onClick={() => setCameraOpen(true)}>
             {loadingPhoto ? 'Läser bilden…' : 'Fota förpackningen'}
           </Button>
         )}
@@ -296,15 +387,15 @@ export function ProductRescueForm({
         />
         <Button
           variant="secondary"
-          className="self-start underline"
+          className="min-h-14! min-w-12 self-start underline"
           disabled={loadingPhoto}
           onClick={() => document.getElementById(`rescue-photo-${barcode}`)?.click()}
         >
           Välj bild från telefonen
         </Button>
-        <Button variant="secondary" disabled={loadingPhoto} onClick={startManualEntry}>Fyll i själv</Button>
+        <Button variant="secondary" className="min-h-14! min-w-12" disabled={loadingPhoto} onClick={startManualEntry}>Fyll i själv</Button>
         {error && <p className="sk-small text-status-expired" role="alert">{error}</p>}
-        <Button variant="secondary" onClick={onCancel}>Stäng</Button>
+        <Button variant="secondary" className="min-h-14! min-w-12" onClick={onCancel}>Stäng</Button>
       </div>
     );
   }
@@ -312,83 +403,122 @@ export function ProductRescueForm({
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
       <div>
-        <h2 className="sk-title-2">Kontrollera produktuppgifterna</h2>
+        <h2 className="sk-title-2">{renaming ? 'Ändra produktuppgifter' : 'Kontrollera produktuppgifterna'}</h2>
         <p className="sk-small">{barcode}</p>
       </div>
-      <label className="flex flex-col gap-2">
-        <span className="sk-field-label">Namn</span>
-        <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
-      </label>
-      <label className="flex flex-col gap-2">
-        <span className="sk-field-label">Märke</span>
-        <input maxLength={80} value={brand} onChange={(event) => setBrand(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
-      </label>
-      <div className="flex flex-col gap-2">
-        <span className="sk-field-label">Kategori</span>
-        <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
-      </div>
-      {places.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <span className="sk-field-label">Plats</span>
-          <Chips
-            scroll
-            label="Plats"
-            options={places.map((place) => ({ value: place.id, label: place.name }))}
-            value={placeId ?? ''}
-            onChange={setPlaceId}
-          />
-        </div>
+      {renaming && (
+        <p className="sk-small">Ändringarna gäller nästa skanning. Tidigare lagerposter behåller sitt namn.</p>
       )}
-      <fieldset className="flex flex-col gap-3">
-        <legend className="sk-field-label">
-          {basis === 'unknown'
-            ? 'Näringsvärden (mängdangivelse okänd)'
-            : `Näringsvärden per ${basis === '100ml' ? '100 ml' : '100 g'}`}
-        </legend>
-        {basis === '100ml' && (
-          <p className="sk-small" role="status">
-            Appen sparar näringsvärden i fält som tolkas per 100 g, men underlaget anger per 100 ml.
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          {nutrients.map(({ key, label }) => (
-            <label key={key} className="flex flex-col gap-2">
-              <span className="sk-small">{label}</span>
+      <fieldset disabled={saving || Boolean(pendingPlacement)} className="flex min-w-0 flex-col gap-4">
+        <label className="flex flex-col gap-2">
+          <span className="sk-field-label">Namn</span>
+          <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
+        </label>
+        <div className="flex min-w-0 flex-col gap-2">
+          <label className="flex flex-col gap-2">
+            <span className="sk-field-label">Märke</span>
+            <input
+              value={brand}
+              onChange={(event) => {
+                setBrand(event.target.value);
+                setBrandEdited(true);
+                setShowBrandSuggestions(true);
+              }}
+              className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
+            />
+          </label>
+          {brandEdited && (
+            <BrandSuggestions
+              householdId={householdId}
+              input={showBrandSuggestions ? brand : ''}
+              onSelect={(suggestion) => {
+                setBrand(suggestion);
+                setShowBrandSuggestions(false);
+              }}
+            />
+          )}
+        </div>
+        {!renaming && (
+          <>
+            <div className="flex flex-col gap-2 [&_button]:min-h-14 [&_button]:min-w-12">
+              <span className="sk-field-label">Kategori</span>
+              <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
+            </div>
+            {places.length > 0 && (
+              <div className="flex flex-col gap-2 [&_button]:min-h-14 [&_button]:min-w-12">
+                <span className="sk-field-label">Plats</span>
+                <Chips
+                  scroll
+                  label="Plats"
+                  options={places.map((place) => ({ value: place.id, label: place.name }))}
+                  value={placeId ?? ''}
+                  onChange={setPlaceId}
+                />
+              </div>
+            )}
+            <fieldset className="flex flex-col gap-3">
+              <legend className="sk-field-label">
+                {basis === 'unknown'
+                  ? 'Näringsvärden (mängdangivelse okänd)'
+                  : `Näringsvärden per ${basis === '100ml' ? '100 ml' : '100 g'}`}
+              </legend>
+              {basis === '100ml' && (
+                <p className="sk-small" role="status">
+                  Appen sparar näringsvärden i fält som tolkas per 100 g, men underlaget anger per 100 ml.
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                {nutrients.map(({ key, label }) => (
+                  <label key={key} className="flex flex-col gap-2">
+                    <span className="sk-small">{label}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputMode="decimal"
+                      value={nutrition[key] ?? ''}
+                      onChange={(event) => setNutrition((previous) => ({
+                        ...previous,
+                        [key]: numberValue(event.target.value),
+                      }))}
+                      className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="flex flex-col gap-2">
+              <span className="sk-field-label">Förpackningsvikt (g)</span>
               <input
                 type="number"
                 min="0"
                 step="any"
                 inputMode="decimal"
-                value={nutrition[key] ?? ''}
-                onChange={(event) => setNutrition((previous) => ({
-                  ...previous,
-                  [key]: numberValue(event.target.value),
-                }))}
+                value={packageWeight}
+                onChange={(event) => setPackageWeight(event.target.value)}
                 className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
               />
             </label>
-          ))}
-        </div>
+            {(status === 'suspect' || status === 'incomplete') && (
+              <p className="sk-small" role="status">{NUTRITION_UNCERTAIN_TEXT}</p>
+            )}
+          </>
+        )}
       </fieldset>
-      <label className="flex flex-col gap-2">
-        <span className="sk-field-label">Förpackningsvikt (g)</span>
-        <input
-          type="number"
-          min="0"
-          step="any"
-          inputMode="decimal"
-          value={packageWeight}
-          onChange={(event) => setPackageWeight(event.target.value)}
-          className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
-        />
-      </label>
-      {(status === 'suspect' || status === 'incomplete') && (
-        <p className="sk-small" role="status">{NUTRITION_UNCERTAIN_TEXT}</p>
-      )}
       {error && <p className="sk-small text-status-expired" role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving}>{saving ? 'Sparar…' : 'Spara vara'}</Button>
-        <Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>Avbryt</Button>
+        <Button type="submit" className="min-h-14! min-w-12" disabled={saving}>
+          {saving ? 'Sparar…' : pendingPlacement ? 'Försök spara platsen igen' : renaming && !brandEdited ? 'Spara namn' : 'Spara vara'}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-14! min-w-12"
+          disabled={saving}
+          onClick={() => pendingPlacement ? onSaved(pendingPlacement.product) : onCancel()}
+        >
+          {pendingPlacement ? 'Fortsätt utan platsvalet' : 'Avbryt'}
+        </Button>
       </div>
     </form>
   );

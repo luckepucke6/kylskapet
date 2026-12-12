@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LookupResult, Product } from '../products/types';
 import {
   EMPTY_BATCH_QUEUE,
+  MAX_BATCH_SCANS,
   MAX_BATCH_ROWS,
   loadBatchQueue,
   reduceBatchQueue,
   saveBatchQueue,
+  totalBatchScans,
   type BatchQueueAction,
   type BatchQueueState,
 } from './batchQueue';
@@ -32,12 +34,13 @@ vi.mock('../settings/hooks', () => ({
   useSettings: () => ({ settings: { allergies: [], diets: [], dislikes: [] }, ready: true }),
 }));
 vi.mock('../products/lookup', () => ({ lookupProduct }));
-vi.mock('./api', () => ({ addScannedItems }));
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: addScannedItems } }));
 vi.mock('./scanSound', () => ({ unlockScanAudio, playScanSound }));
 
 import { ScanBatchPage } from './ScanBatchPage';
 
 const pantry = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
+const OK = { error: null, status: 200 };
 const barcode = '01234567';
 const otherBarcode = '7312345678901';
 const requestId = 'c88ed568-6ace-4d54-aa4e-4e295b88116c';
@@ -133,6 +136,32 @@ describe('reduceBatchQueue', () => {
     ]);
     expect(next.rows).toHaveLength(200);
     expect(new Set(next.rows.map((row) => row.id)).size).toBe(200);
+  });
+
+  it('vägrar skanning när summan nått maxantalet skanningar', () => {
+    const initial: BatchQueueState = {
+      rows: [{ id: 'row-1', barcode, count: MAX_BATCH_SCANS, quick: 'level' }],
+      lookups: {},
+    };
+
+    expect(totalBatchScans(initial.rows)).toBe(MAX_BATCH_SCANS);
+    expect(reduceBatchQueue(initial, { type: 'scan', barcode: otherBarcode })).toBe(initial);
+  });
+
+  it('tillåter skanning när summan är ett under maxantalet skanningar', () => {
+    const initial: BatchQueueState = {
+      rows: [{ id: 'row-1', barcode, count: MAX_BATCH_SCANS - 1, quick: 'level' }],
+      lookups: {},
+    };
+    const next = reduceBatchQueue(initial, { type: 'scan', barcode: otherBarcode });
+
+    expect(next).not.toBe(initial);
+    expect(next.rows).toHaveLength(2);
+    expect(totalBatchScans(next.rows)).toBe(MAX_BATCH_SCANS);
+  });
+
+  it('räknar ihop skanningsantalet för alla rader', () => {
+    expect(totalBatchScans([{ count: 250 }, { count: 749 }])).toBe(999);
   });
 
   it('behåller uppslaget så länge en rad med samma kod finns kvar', () => {
@@ -545,7 +574,7 @@ describe('uppslag på batchsidan', () => {
   async function checkBatchSave(defaultPlaceId: string | null) {
     const foundProduct = { ...product, defaultPlaceId };
     lookupProduct.mockResolvedValue({ status: 'hit', product: foundProduct, from: 'cache' });
-    addScannedItems.mockResolvedValue(undefined);
+    addScannedItems.mockResolvedValue(OK);
     const container = document.createElement('div');
     const root = createRoot(container);
     const button = (label: string) => [...container.querySelectorAll('button')]
@@ -555,12 +584,19 @@ describe('uppslag på batchsidan', () => {
       await act(async () => button('Starta skanning').click());
       const receive = register.mock.lastCall![0];
       await act(async () => receive(barcode));
-      act(() => container.querySelector<HTMLButtonElement>('[role="radio"][aria-label="½"]')!.click());
-
-      // Nästa exemplar hamnar i kön medan den första raden väntar på bäst före.
+      // Nästa exemplar ställer sig i kön medan den första raden fylls i.
       await act(async () => receive(barcode));
-      expect(container.textContent).toContain('1 till väntar');
+      expect(container.textContent).toContain('1 rad väntar');
       expect(lookupProduct).toHaveBeenCalledTimes(1);
+
+      // Första raden: byt till nivå, välj ½ och tryck Klar.
+      await act(async () => button('Nivå').click());
+      act(() => container.querySelector<HTMLButtonElement>('[role="radio"][aria-label="½"]')!.click());
+      await act(async () => button('Klar').click());
+      expect(container.textContent).not.toContain('rad väntar');
+      // Andra raden: oöppnad, 1 st.
+      await act(async () => button('Använd 1 st').click());
+      await act(async () => button('Klar').click());
 
       const rows = [...container.querySelectorAll('[aria-labelledby="scan-queue-title"] > ul > li')];
       expect(rows).toHaveLength(2);
@@ -571,12 +607,14 @@ describe('uppslag på batchsidan', () => {
       // Kön visar det nyaste exemplaret först och bevarar den första radens nivå.
       expect(rows[0].textContent).toContain('Oöppnad · 1 st');
       expect(rows[1].textContent).toContain('½ kvar');
-      await act(async () => button('Lägg till alla (2)').click());
+      await act(async () => button('Lägg till alla').click());
 
-      expect(addScannedItems).toHaveBeenCalledExactlyOnceWith([
-        expect.objectContaining({ barcode, placeId: pantry.id, scans: 1, qtyType: 'level', level: 2 }),
-        expect.objectContaining({ barcode, placeId: pantry.id, scans: 1, qtyType: 'count', count: 1 }),
-      ], expect.any(String));
+      expect(addScannedItems).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', {
+        scanned_items: [
+          expect.objectContaining({ barcode, place_id: pantry.id, scans: 1, qty_type: 'level', level: 2 }),
+          expect.objectContaining({ barcode, place_id: pantry.id, scans: 1, qty_type: 'count', count: 1 }),
+        ],
+      });
     } finally {
       act(() => root.unmount());
     }
@@ -763,5 +801,70 @@ describe('skanningsradens detaljer', () => {
     expect(restored.state.rows).toMatchObject([{ barcode, count: 2, quick: 'done' }]);
     expect(restored.state.rows[0].id).toBeTruthy();
     expect(restored.state.lookups[barcode]).toEqual({ status: 'found', product });
+  });
+});
+
+describe('namnändring av en känd köträff', () => {
+  function foundQueue(codes: string[]) {
+    let state = scan(codes);
+    for (const code of new Set(codes)) {
+      state = reduceBatchQueue(state, { type: 'resolve', barcode: code, result: { status: 'hit', product: { ...product, barcode: code }, from: 'cache' } });
+    }
+    return state;
+  }
+
+  it('byter namn för alla olåsta rader med samma kod och bevarar mängd, plats och datum', () => {
+    const initial = foundQueue([barcode, barcode, otherBarcode]);
+    const withDetails = reduceBatchQueue(initial, { type: 'setDetails', id: initial.rows[0].id, details });
+    const renamed = { ...product, name: 'Nytt namn', searchTerms: ['Nytt namn'] };
+
+    const next = reduceBatchQueue(withDetails, { type: 'rescue', barcode, product: renamed });
+
+    expect(next.lookups[barcode].product?.name).toBe('Nytt namn');
+    // Raderna (mängd, plats, datum) är oförändrade.
+    expect(next.rows).toEqual(withDetails.rows);
+    expect(next.rows[0].details).toMatchObject({ placeId: 'pantry-1', count: 7, expiresOn: '2026-12-14' });
+    // En annan kod påverkas inte.
+    expect(next.lookups[otherBarcode]).toEqual(withDetails.lookups[otherBarcode]);
+  });
+
+  it('ändrar inte träffen när kön är låst av ett sparförsök', () => {
+    const locked = reduceBatchQueue(foundQueue([barcode, barcode]), { type: 'setRequestId', requestId });
+
+    const next = reduceBatchQueue(locked, {
+      type: 'rescue', barcode, product: { ...product, name: 'Nytt namn' },
+    });
+
+    expect(next).toBe(locked);
+    expect(next.lookups[barcode].product?.name).toBe(product.name);
+  });
+
+  it('håller separata hushålls köer isär i lagringen', () => {
+    const first = foundQueue([barcode]);
+    const second = foundQueue([barcode]);
+    const renamed = reduceBatchQueue(first, { type: 'rescue', barcode, product: { ...product, name: 'Nytt namn' } });
+    const storage = new Map<string, string>();
+    const adapter = {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => { storage.set(key, value); },
+    };
+
+    expect(saveBatchQueue('hh-1', renamed, adapter)).toBeNull();
+    expect(saveBatchQueue('hh-2', second, adapter)).toBeNull();
+
+    expect(loadBatchQueue('hh-1', adapter).state.lookups[barcode].product?.name).toBe('Nytt namn');
+    // Produkten tillhör hh-1, så hh-2 gör ett nytt uppslag i stället för att återanvända den.
+    expect(loadBatchQueue('hh-2', adapter).state.lookups[barcode]).toEqual({ status: 'pending', recheckHousehold: true });
+    expect(loadBatchQueue('hh-2', adapter).state.rows).toHaveLength(1);
+  });
+
+  it('ger olåsta köträffar hela produkten vid namnändring men inte låsta', () => {
+    const full = { ...product, name: 'Nytt namn', allergens: ['milk' as never], traces: ['soy' as never], baseNutrition: { ...product.baseNutrition, kcal: 111 } };
+    const open = reduceBatchQueue(foundQueue([barcode]), { type: 'rescue', barcode, product: full });
+    expect(open.lookups[barcode].product).toMatchObject({ allergens: ['milk'], traces: ['soy'], baseNutrition: { kcal: 111 } });
+
+    const locked = reduceBatchQueue(foundQueue([barcode]), { type: 'setRequestId', requestId });
+    const same = reduceBatchQueue(locked, { type: 'rescue', barcode, product: full });
+    expect(same.lookups[barcode].product).toEqual({ ...product, barcode });
   });
 });
