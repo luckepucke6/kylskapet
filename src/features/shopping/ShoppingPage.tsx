@@ -20,7 +20,8 @@ import type { Item, ItemCategory } from '../inventory/types';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { getLevelLabel } from '../../lib/levels';
 import { isAvailable } from '../inventory/availability';
-import { lookupBarcode, type ScannedProduct } from '../inventory/openfoodfacts';
+import type { ScannedProduct } from '../inventory/openfoodfacts';
+import { lookupProduct, productToScanned } from '../products/lookup';
 import { useSettings } from '../settings/hooks';
 import { lowStockSuggestions, matchPantry, matchShoppingItems, searchItems, suggestRestock } from './match';
 import { checkProduct, type ProductCheck } from './preferences';
@@ -416,14 +417,17 @@ export function ShoppingPage() {
     setScanBusy(true);
     setScanFeedback(null);
     try {
-      const product = await lookupBarcode(raw, controller.signal);
+      if (!householdId) throw new Error('Hushållet är inte tillgängligt.');
+      const result = await lookupProduct(raw, { householdId, signal: controller.signal });
       setScanning(false);
       // Användaren avbröt under uppslaget: gör ingenting.
       if (controller.signal.aborted) return;
-      if (!product) {
+      if (result.status === 'unknown') {
         setScanFeedback({ kind: 'unknown' });
         return;
       }
+      if (result.status === 'error') throw new Error(result.message);
+      const product = productToScanned(result.product);
       // Går inställningarna inte att läsa är produkten alltid "okänd", aldrig godkänd
       const check: ProductCheck = settingsError
         ? { status: 'unknown', reasons: [settingsError] }

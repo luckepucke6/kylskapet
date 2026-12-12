@@ -5,7 +5,7 @@ import type { Item, ItemCategory, Place, QtyType, Staple } from '../inventory/ty
 import { expiryTip } from '../inventory/expiryTips';
 import { matchPantry } from './match';
 
-const categories: { value: ItemCategory; label: string }[] = [
+export const categories: { value: ItemCategory; label: string }[] = [
   { value: 'dairy', label: 'Mejeri' },
   { value: 'meat', label: 'Kött & fisk' },
   { value: 'produce', label: 'Frukt & grönt' },
@@ -33,6 +33,8 @@ interface PutAwayFieldsProps {
   existing: boolean;
   // Bäst före är låst när en befintlig antalsvara redan har datum (ändringen ignoreras vid sparning).
   expiresLocked?: boolean;
+  // Batchskanningen har egna antal- och nivåfält, så etiketterna ska inte lova "1 st"/"full".
+  qtyLabels?: { count: string; level: string };
   onChange: (change: Partial<PutAwayOptions>) => void;
 }
 
@@ -64,6 +66,7 @@ export function PutAwayFields({
   disabled,
   existing,
   expiresLocked = false,
+  qtyLabels = { count: 'Antal (1 st)', level: 'Nivå (full)' },
   onChange,
 }: PutAwayFieldsProps) {
   const detailsDisabled = disabled || Boolean(existing);
@@ -104,8 +107,8 @@ export function PutAwayFields({
         <SegmentedControl
           label={`Mängdtyp för ${name}`}
           options={[
-            { value: 'count', label: 'Antal (1 st)' },
-            { value: 'level', label: 'Nivå (full)' },
+            { value: 'count', label: qtyLabels.count },
+            { value: 'level', label: qtyLabels.level },
             { value: 'weight', label: 'Vikt (gram)' },
           ]}
           value={options.qtyType}

@@ -17,6 +17,8 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const activeSessionRef = useRef(0);
   const [cameraError, setCameraError] = useState(false);
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment');
+  const [canSwitch, setCanSwitch] = useState(false);
   const [status, setStatus] = useState<'searching' | 'success' | 'failed'>('searching');
   // Håll senaste callback i en ref så att kameran inte startas om vid varje rendering.
   const onDetectedRef = useRef(onDetected);
@@ -35,6 +37,9 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
   useEffect(() => {
     const session = ++activeSessionRef.current;
+    setStatus('searching');
+    setCameraError(false);
+    setCanSwitch(false);
     const hints = new Map([
       [
         DecodeHintType.POSSIBLE_FORMATS,
@@ -71,7 +76,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
       .decodeFromConstraints(
         {
           video: {
-            facingMode: { ideal: 'environment' },
+            facingMode: { ideal: facing },
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
@@ -92,6 +97,13 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
         controls = startedControls;
         // Stop a stream that finished starting after this effect was cleaned up.
         if (disposed || detected) stopCamera();
+        if (!disposed && navigator.mediaDevices?.enumerateDevices) {
+          void navigator.mediaDevices.enumerateDevices().then((devices) => {
+            if (!disposed) setCanSwitch(devices.filter((device) => device.kind === 'videoinput').length > 1);
+          }).catch(() => {
+            if (!disposed) setCanSwitch(false);
+          });
+        }
       })
       .catch(() => {
         if (!disposed) { setCameraError(true); setStatus('failed'); }
@@ -102,7 +114,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
       window.clearTimeout(failTimer);
       stopCamera();
     };
-  }, []);
+  }, [facing]);
 
   return (
     <div
@@ -130,6 +142,16 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
             : 'Rikta kameran mot streckkoden'}
       </p>
       {cameraError && <p role="alert" className="text-surface">{CAMERA_ERROR}</p>}
+      {canSwitch && (
+        <Button
+          variant="secondary"
+          className="mt-5"
+          disabled={status === 'success'}
+          onClick={() => setFacing((current) => current === 'environment' ? 'user' : 'environment')}
+        >
+          Byt kamera
+        </Button>
+      )}
       <Button variant="secondary" className="mt-5" onClick={onClose}>
         Avbryt
       </Button>

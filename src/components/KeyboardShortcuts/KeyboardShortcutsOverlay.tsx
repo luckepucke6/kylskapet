@@ -14,6 +14,13 @@ import { useFocusTrap } from '../../lib/useFocusTrap';
 import { CommandPalette } from './CommandPalette';
 import { useShortcutBindings } from './useShortcutBindings';
 
+const SHORTCUT_DISPATCH_EVENT = 'iskafferi:dispatch-shortcut';
+type ShortcutInput = Parameters<typeof resolveShortcutAction>[0] & Pick<KeyboardEvent, 'preventDefault'>;
+
+export function dispatchShortcut(key: string): void {
+  window.dispatchEvent(new CustomEvent(SHORTCUT_DISPATCH_EVENT, { detail: key }));
+}
+
 export function KeyboardShortcutsController() {
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -92,6 +99,25 @@ export function KeyboardShortcutsController() {
         }
       }
 
+      handleShortcut(event);
+    }
+
+    function onShortcut(event: Event) {
+      if (document.querySelector('[data-shortcut-recording="true"]')) return;
+
+      const { detail: key } = event as CustomEvent<string>;
+      handleShortcut({
+        key,
+        target: document.activeElement,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        preventDefault: () => event.preventDefault(),
+      });
+    }
+
+    function handleShortcut(event: ShortcutInput) {
       const action = resolveShortcutAction(event, bindings);
       if (!action) return;
 
@@ -155,7 +181,11 @@ export function KeyboardShortcutsController() {
     }
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener(SHORTCUT_DISPATCH_EVENT, onShortcut);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener(SHORTCUT_DISPATCH_EVENT, onShortcut);
+    };
   }, [bindings, focusMainNav, focusPageSearch, helpOpen, navigate, paletteOpen, session]);
 
   if (!session) return null;
