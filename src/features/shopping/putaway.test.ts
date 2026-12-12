@@ -73,6 +73,7 @@ describe('getPutAwayOptions', () => {
         category: 'other',
         qtyType: 'count',
         expiresOn: '',
+        dateKind: null,
       },
       existing: null,
       staple: false,
@@ -87,10 +88,13 @@ describe('getPutAwayOptions', () => {
     expect(result.options.expiresOn).toBe('');
   });
 
-  it('behåller bäst före för befintlig antalsvara', () => {
-    const existing = makeItem('Ägg', { expires_on: '2026-12-10' });
+  it('ger en ny antalsförpackning tomt datum och okänd märkning', () => {
+    const existing = makeItem('Ägg', { expires_on: '2026-12-10', date_kind: 'use_by' });
 
-    expect(getPutAwayOptions('Ägg', [existing], [], []).options.expiresOn).toBe('2026-12-10');
+    expect(getPutAwayOptions('Ägg', [existing], [], []).options).toMatchObject({
+      expiresOn: '',
+      dateKind: null,
+    });
   });
 
   it('hämtar befintlig varas plats, kategori och mängdtyp', () => {
@@ -112,6 +116,7 @@ describe('getPutAwayOptions', () => {
       category: 'dairy',
       qtyType: 'level',
       expiresOn: '',
+      dateKind: null,
     });
   });
 
@@ -139,6 +144,7 @@ describe('putAwayShoppingItem – bäst före', () => {
       amount: null,
       unit: null,
       expires_on: null,
+      date_kind: null,
       barcode: null,
     });
   });
@@ -161,25 +167,28 @@ describe('putAwayShoppingItem – bäst före', () => {
     );
   });
 
-  it('skickar vidare ifyllt datum när befintlig antalsvara saknar expires_on', async () => {
+  it('skapar en ny antalsrad för en märkt förpackning när den befintliga saknar datum', async () => {
     const existing = makeItem('Ägg', { count: 4, expires_on: null });
 
     await putAwayShoppingItem(
       'household-1',
       'Ägg',
-      { ...baseOptions, expiresOn: '2026-12-24' },
+      { ...baseOptions, expiresOn: '2026-12-24', dateKind: 'use_by' },
       [existing],
       [],
     );
 
-    expect(addItem).not.toHaveBeenCalled();
-    expect(updateItem).toHaveBeenCalledWith(existing.id, {
-      count: 5,
+    expect(updateItem).not.toHaveBeenCalled();
+    expect(addItem).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Ägg',
+      qty_type: 'count',
+      count: 1,
       expires_on: '2026-12-24',
-    });
+      date_kind: 'use_by',
+    }));
   });
 
-  it('skriver inte över befintlig vara som redan har expires_on', async () => {
+  it('skapar en ny antalsrad för ett annat datum', async () => {
     const existingCount = makeItem('Ägg', { count: 2, expires_on: '2026-12-10' });
 
     await putAwayShoppingItem(
@@ -190,9 +199,14 @@ describe('putAwayShoppingItem – bäst före', () => {
       [],
     );
 
-    expect(addItem).not.toHaveBeenCalled();
-    // Endast antalet uppdateras; befintligt expires_on lämnas orört.
-    expect(updateItem).toHaveBeenCalledWith(existingCount.id, { count: 3 });
+    expect(updateItem).not.toHaveBeenCalled();
+    expect(addItem).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Ägg',
+      qty_type: 'count',
+      count: 1,
+      expires_on: '2026-12-31',
+      date_kind: null,
+    }));
   });
 
   it('skapar ny nivåvara bredvid befintlig utan att skriva över dess expires_on', async () => {

@@ -1,6 +1,19 @@
 import type { Level } from '../../lib/levels';
 
 export type QtyType = 'level' | 'count' | 'weight';
+export type DateKind = 'best_before' | 'use_by';
+
+export function dateKindLabel(dateKind?: DateKind | null): string {
+  if (dateKind === 'best_before') return 'Bäst före';
+  if (dateKind === 'use_by') return 'Sista förbrukningsdag';
+  return 'Datum';
+}
+
+export function nextDateKind(expiresOn: string, previousDate: string | null, previousKind?: DateKind | null): DateKind | null {
+  if (!expiresOn) return null;
+  return previousDate ? previousKind ?? null : 'best_before';
+}
+
 export type ItemCategory =
   | 'dairy'
   | 'meat'
@@ -41,6 +54,7 @@ export interface Item {
   amount: number | null;
   unit: 'g' | 'ml' | null;
   expires_on: string | null;
+  date_kind?: DateKind | null;
   barcode: string | null;
   image_url: string | null;
   nutrition: Nutrition | null;
@@ -73,6 +87,7 @@ export interface ItemInput {
   amount: number | null;
   unit: 'g' | 'ml' | null;
   expires_on: string | null;
+  date_kind?: DateKind | null;
   barcode: string | null;
   image_url?: string | null;
   nutrition?: Nutrition | null;

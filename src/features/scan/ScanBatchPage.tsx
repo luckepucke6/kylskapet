@@ -14,7 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { lookupProduct } from '../products/lookup';
 import type { Product } from '../products/types';
 import { useSettings } from '../settings/hooks';
-import type { ScannedItemInput } from './api';
+import { isMissingScanRpc, scannedItemPayload, SCAN_RPC_UPDATE_MESSAGE, type ScannedItemInput } from './api';
 import { ProductRescueForm } from './ProductRescueForm';
 import {
   EMPTY_BATCH_QUEUE,
@@ -63,33 +63,9 @@ function toScannedItem(
   };
 }
 
-function supportsRpcV1(item: ScannedItemInput) {
-  return item.qtyType === 'count' && item.expiresOn === null && item.count === item.scans;
-}
-
 async function sendAttempt(attempt: BatchSaveAttempt, requestId: string) {
   // Versionen i den sparade kön avgör exakt vilket anrop som får göras.
-  const scannedItems = attempt.items.map((item) => {
-    const common = {
-      household_id: item.householdId,
-      request_id: requestId,
-      place_id: item.placeId,
-      barcode: item.barcode,
-      name: item.name,
-      category: item.category,
-      image_url: item.imageUrl,
-    };
-    return attempt.rpcVersion === 1 ? { ...common, count: item.count } : {
-      ...common,
-      scans: item.scans,
-      qty_type: item.qtyType,
-      count: item.qtyType === 'count' ? item.count : null,
-      level: item.qtyType === 'level' ? item.level : null,
-      amount: item.qtyType === 'weight' ? item.amount : null,
-      unit: item.qtyType === 'weight' ? item.unit : null,
-      expires_on: item.expiresOn,
-    };
-  });
+  const scannedItems = attempt.items.map((item) => scannedItemPayload(item, requestId, attempt.rpcVersion));
   const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -402,7 +378,7 @@ export function ScanBatchPage() {
 
   function completeQuickRow(id: string, details: BatchEntryDetails) {
     if (!isValidExpiry(details.expiresOn, today)) {
-      setSaveError('Bäst före är för långt bak eller fram. Ändra datumet på raden.');
+      setSaveError('Datumet är för långt bak eller fram. Ändra datumet på raden.');
       return;
     }
     if (details.qtyType === 'weight' && details.amount !== null && details.amount > 100_000) {
@@ -503,10 +479,7 @@ export function ScanBatchPage() {
           }
           return toScannedItem(row, product, { ...details, placeId: details.placeId }, householdId);
         });
-        if (queue.rpcVersion === 1 && !items.every(supportsRpcV1)) {
-          throw new Error('Den sparade RPC-versionen stöder bara antal som motsvarar skanningarna och inget bäst före-datum. Ta bort låset för att ändra uppgifterna.');
-        }
-        attempt = { rpcVersion: queue.rpcVersion ?? 2, rowIds: rowsToSave.map((row) => row.id), items };
+        attempt = { rpcVersion: 2, rowIds: rowsToSave.map((row) => row.id), items };
       }
       const pendingQueue = reduceBatchQueue(queue, {
         type: 'setRequestId', requestId, attempt, readyOnly: queue.attempt ? queue.requestReadyOnly : true,
@@ -514,28 +487,13 @@ export function ScanBatchPage() {
       if (!persistQueue(householdId, pendingQueue)) return;
       dispatch({ type: 'restore', state: pendingQueue });
 
-      let result = await sendAttempt(attempt, requestId);
+      const result = await sendAttempt(attempt, requestId);
       if (queueOwner.current !== owner) return;
-      if (!queue.attempt && !queue.rpcVersion
-        && (result.error?.code === 'PGRST202' || result.error?.code === '42883')) {
-        // V2 saknas och kunde inte skriva något. Säkra V1-anropet först.
-        if (attempt.items.every(supportsRpcV1)) {
-          attempt = { ...attempt, rpcVersion: 1 };
-          const fallback = { ...queueRef.current, attempt };
-          if (!persistQueue(householdId, fallback)) {
-            // Nästa tryck kan säkra V1-försöket innan det skickas.
-            dispatch({ type: 'restore', state: fallback });
-            return;
-          }
-          dispatch({ type: 'restore', state: fallback });
-          result = await sendAttempt(attempt, requestId);
-        } else {
-          clearAttempt(householdId);
-          throw new Error('Databasen behöver uppdateras innan den valda mängden eller datumet kan sparas.');
-        }
+      if (!queue.attempt && isMissingScanRpc(result.error?.code)) {
+        clearAttempt(householdId);
+        throw new Error(SCAN_RPC_UPDATE_MESSAGE);
       }
 
-      if (queueOwner.current !== owner) return;
       if (result.error) {
         const rejected = result.status >= 400 && result.status < 500
           && result.status !== 408 && result.status !== 499;

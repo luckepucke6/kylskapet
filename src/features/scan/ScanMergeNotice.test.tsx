@@ -50,3 +50,25 @@ describe('ScanMergeNotice', () => {
     expect(container.textContent).toBe('');
   });
 });
+
+describe('ScanMergeNotice: datummärkning', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    container = document.createElement('div');
+    root = createRoot(container);
+  });
+  afterEach(() => act(() => root.unmount()));
+
+  it('slår bara ihop med samma märkning', () => {
+    const stored: Item = { ...item, expires_on: '2026-12-20', date_kind: 'use_by' };
+    const show = (dateKind: 'use_by' | 'best_before' | null) => {
+      act(() => root.render(<MemoryRouter><ScanMergeNotice items={[stored]} scan={{ ...scan, expiresOn: '2026-12-20', dateKind }} /></MemoryRouter>));
+      return container.querySelector('a') !== null;
+    };
+    expect(show('use_by')).toBe(true);
+    expect(show('best_before')).toBe(false);
+    expect(show(null)).toBe(false);
+  });
+});

@@ -1,5 +1,5 @@
 import type { Product, LookupResult } from '../products/types';
-import type { ItemCategory } from '../inventory/types';
+import type { DateKind, ItemCategory } from '../inventory/types';
 import type { ScannedItemInput } from './api';
 
 export type BatchQuickStep = 'level' | 'expiry' | 'done';
@@ -14,6 +14,7 @@ export interface BatchEntryDetails {
   amount: number | null;
   unit: 'g' | 'ml' | null;
   expiresOn: string | null;
+  dateKind?: DateKind | null;
 }
 
 export interface BatchRow {
@@ -209,7 +210,11 @@ export function reduceBatchQueue(state: BatchQueueState, action: BatchQueueActio
     updated = {
       ...row,
       quick: 'done',
-      details: { ...row.details, expiresOn: action.type === 'quickExpiry' ? action.date : null },
+      details: {
+        ...row.details,
+        expiresOn: action.type === 'quickExpiry' ? action.date : null,
+        ...(action.type === 'quickSkipExpiry' && row.details.dateKind !== undefined ? { dateKind: null } : {}),
+      },
     };
   } else if (action.type === 'quickEditDetails') {
     updated = {
@@ -310,8 +315,14 @@ export function isBatchEntryDetails(value: unknown): value is BatchEntryDetails 
       && (value.unit === 'g' || value.unit === 'ml'));
   const validExpiry = value.expiresOn === null
     || (typeof value.expiresOn === 'string' && isCalendarDate(value.expiresOn));
+  const validDateKind = value.dateKind == null
+    || (value.expiresOn !== null && isDateKind(value.dateKind));
   return validCategory && validQtyType && validPlace && validCount && validLevel
-    && validAmount && validUnit && validWeight && validExpiry;
+    && validAmount && validUnit && validWeight && validExpiry && validDateKind;
+}
+
+function isDateKind(value: unknown): value is DateKind {
+  return value === 'best_before' || value === 'use_by';
 }
 
 function isCalendarDate(value: string): boolean {
@@ -366,6 +377,9 @@ function partialEntryDetails(value: unknown, row: BatchRow): BatchEntryDetails |
   if (validCount) details.count = value.count as number;
   if (validLevel) details.level = value.level as number;
   if (validExpiry) details.expiresOn = value.expiresOn as string | null;
+  if (value.dateKind === null || (details.expiresOn && isDateKind(value.dateKind))) {
+    details.dateKind = value.dateKind;
+  }
   if (validPlace) details.placeId = value.placeId as string | null;
   if (validQtyType && validWeight) {
     details.qtyType = value.qtyType as BatchEntryDetails['qtyType'];

@@ -101,13 +101,13 @@ describe('RowInlineEditor', () => {
 
     act(() => buttonWithText('3 dagar').click());
 
-    const dated = { ...details, expiresOn: '2026-12-15' };
+    const dated: BatchEntryDetails = { ...details, expiresOn: '2026-12-15', dateKind: 'best_before' };
     expect(onChange).toHaveBeenCalledExactlyOnceWith(dated);
 
     render(dated);
     act(() => buttonWithText('Inget datum').click());
 
-    expect(onChange.mock.calls).toEqual([[dated], [details]]);
+    expect(onChange.mock.calls).toEqual([[dated], [{ ...details, dateKind: null }]]);
   });
 
   it('anropar onMore när Fler val klickas', () => {

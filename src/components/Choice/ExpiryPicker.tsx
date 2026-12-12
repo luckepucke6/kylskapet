@@ -32,7 +32,7 @@ function describe(value: string): string {
   return `Om ${days} dagar, ${date}`;
 }
 
-/** Bäst före med snabbval och separata rullistor för ett eget datum. */
+/** Datum med snabbval och separata rullistor för ett eget datum. */
 export function ExpiryPicker({ value, onChange, allowNone = true }: { value: string; onChange: (value: string) => void; allowNone?: boolean }) {
   const [custom, setCustom] = useState(false);
   const [draftDate, setDraftDate] = useState(value);
@@ -86,15 +86,15 @@ export function ExpiryPicker({ value, onChange, allowNone = true }: { value: str
   const maxDay = year && month ? new Date(Number(year), Number(month), 0).getDate() : 31;
 
   return (
-    <div className="flex flex-col gap-3">
-      <Chips scroll label="Bäst före" options={allowNone ? presets : presets.filter((p) => p.value !== 'none')} value={selected} onChange={pick} />
+    <div className="sk-expiry-picker flex flex-col gap-3 [&_button]:min-h-14 [&_button]:min-w-12">
+      <Chips scroll label="Datum" options={allowNone ? presets : presets.filter((p) => p.value !== 'none')} value={selected} onChange={pick} />
       {selected === 'custom' && (
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Välj bäst före-datum">
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Välj datum">
           <label className="flex min-w-0 flex-col gap-1">
             <span className="sk-small">Dag</span>
             <select
               aria-label="Dag"
-              className="min-h-12 min-w-0 rounded-xl border border-border bg-surface px-3 font-semibold text-ink"
+              className="min-h-14 min-w-12 rounded-xl border border-border bg-surface px-3 font-semibold text-ink"
               value={day}
               onChange={(event) => changeDate('day', event.target.value)}
             >
@@ -108,7 +108,7 @@ export function ExpiryPicker({ value, onChange, allowNone = true }: { value: str
             <span className="sk-small">Månad</span>
             <select
               aria-label="Månad"
-              className="min-h-12 min-w-0 rounded-xl border border-border bg-surface px-3 font-semibold text-ink"
+              className="min-h-14 min-w-12 rounded-xl border border-border bg-surface px-3 font-semibold text-ink"
               value={month}
               onChange={(event) => changeDate('month', event.target.value)}
             >
@@ -122,7 +122,7 @@ export function ExpiryPicker({ value, onChange, allowNone = true }: { value: str
             <span className="sk-small">År</span>
             <select
               aria-label="År"
-              className="min-h-12 min-w-0 rounded-xl border border-border bg-surface px-3 font-semibold text-ink"
+              className="min-h-14 min-w-12 rounded-xl border border-border bg-surface px-3 font-semibold text-ink"
               value={year}
               onChange={(event) => changeDate('year', event.target.value)}
             >

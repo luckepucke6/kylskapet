@@ -1,7 +1,8 @@
 import { Chips, ExpiryPicker, SegmentedControl, Stepper } from '../../components/Choice';
 import { Button } from '../../components/Button';
 import { addItem, updateItem } from '../inventory/api';
-import type { Item, ItemCategory, Place, QtyType, Staple } from '../inventory/types';
+import { isAvailable } from '../inventory/availability';
+import { dateKindLabel, nextDateKind, type DateKind, type Item, type ItemCategory, type Place, type QtyType, type Staple } from '../inventory/types';
 import { expiryTip } from '../inventory/expiryTips';
 import { matchPantry } from './match';
 
@@ -23,6 +24,7 @@ export interface PutAwayOptions {
   qtyType: QtyType;
   amount?: number;
   expiresOn: string;
+  dateKind?: DateKind | null;
 }
 
 interface PutAwayFieldsProps {
@@ -31,7 +33,7 @@ interface PutAwayFieldsProps {
   places: Place[];
   disabled: boolean;
   existing: boolean;
-  // Bäst före är låst när en befintlig antalsvara redan har datum (ändringen ignoreras vid sparning).
+  /** @deprecated Direktinläggningen skickar fortfarande valet. Paketets datum är alltid redigerbart. */
   expiresLocked?: boolean;
   // Batchskanningen har egna antal- och nivåfält, så etiketterna ska inte lova "1 st"/"full".
   qtyLabels?: { count: string; level: string };
@@ -51,12 +53,37 @@ export function getPutAwayOptions(
       placeId: existing?.place_id ?? places[0]?.id ?? '',
       category: existing?.category ?? 'other',
       qtyType: existing?.qty_type ?? 'count',
-      // Ny förpackning av en nivåvara ärver inte datum från den öppnade.
-      expiresOn: existing && existing.qty_type !== 'level' ? existing.expires_on ?? '' : '',
+      expiresOn: '',
+      dateKind: null,
     },
     existing,
     staple: match?.type === 'staple',
   };
+}
+
+const dateKindOptions = (['best_before', 'use_by', ''] as const).map((value) => ({
+  value,
+  label: dateKindLabel(value || null),
+}));
+
+export function DateKindPicker({
+  dateKind,
+  onChange,
+}: {
+  dateKind?: DateKind | null;
+  onChange: (dateKind: DateKind | null) => void;
+}) {
+  return (
+    <div className="sk-date-kind mt-2 [&_button]:min-h-14 [&_button]:min-w-12">
+      <Chips
+        scroll
+        label="Förpackningens datummärkning"
+        options={dateKindOptions}
+        value={dateKind ?? ''}
+        onChange={(value) => onChange(value || null)}
+      />
+    </div>
+  );
 }
 
 export function PutAwayFields({
@@ -65,19 +92,32 @@ export function PutAwayFields({
   places,
   disabled,
   existing,
-  expiresLocked = false,
   qtyLabels = { count: 'Antal (1 st)', level: 'Nivå (full)' },
   onChange,
 }: PutAwayFieldsProps) {
   const detailsDisabled = disabled || Boolean(existing);
-  const bestBeforeTip = expiryTip(options.category);
+  const dateTip = expiryTip(options.category);
+  const hasDateKind = options.dateKind !== undefined;
 
-  function applyBestBeforeTip() {
-    if (!bestBeforeTip) return;
+  function changeExpiry(expiresOn: string) {
+    onChange({
+      expiresOn,
+      ...(!expiresOn || hasDateKind
+        ? { dateKind: nextDateKind(expiresOn, options.expiresOn, options.dateKind) }
+        : {}),
+    });
+  }
+
+  function applyDateTip() {
+    if (!dateTip) return;
     const date = new Date();
-    date.setDate(date.getDate() + bestBeforeTip.days);
+    date.setDate(date.getDate() + dateTip.days);
     const pad = (part: number) => String(part).padStart(2, '0');
-    onChange({ expiresOn: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` });
+    // Behåll märkningen om paketet redan har ett datum.
+    onChange({
+      expiresOn: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+      ...(options.expiresOn ? {} : { dateKind: null }),
+    });
   }
 
   return (
@@ -125,17 +165,17 @@ export function PutAwayFields({
           />
         )}
       </fieldset>
-      <fieldset className="m-0 border-0 p-0" disabled={disabled || expiresLocked}>
-        <legend className="sk-field-label">Bäst före</legend>
-        <ExpiryPicker value={options.expiresOn} onChange={(expiresOn) => onChange({ expiresOn })} />
-        {bestBeforeTip && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <p className="sk-small">Förslag: {bestBeforeTip.days} dagar ({bestBeforeTip.note})</p>
-            <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={applyBestBeforeTip}>Använd</Button>
-          </div>
+      <fieldset className="m-0 min-w-0 border-0 p-0 [&_button]:min-h-14 [&_button]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12" disabled={disabled}>
+        <legend className="sk-field-label">Datum</legend>
+        <ExpiryPicker value={options.expiresOn} onChange={changeExpiry} />
+        {options.expiresOn && hasDateKind && (
+          <DateKindPicker dateKind={options.dateKind} onChange={(dateKind) => onChange({ dateKind })} />
         )}
-        {expiresLocked && (
-          <span className="sk-small font-normal">Varan har redan bäst före-datum, det ändras inte.</span>
+        {dateTip && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="sk-small">Förslag på datum om {dateTip.days} dagar ({dateTip.note})</p>
+            <Button variant="secondary" className="min-h-14! min-w-12 px-3 text-sm" onClick={applyDateTip}>Använd</Button>
+          </div>
         )}
       </fieldset>
     </div>
@@ -156,18 +196,26 @@ export async function putAwayShoppingItem(
   // Viktvaror hanteras inte här: användaren uppdaterar mängden själv.
   if (existing && existing.qty_type !== 'count' && existing.qty_type !== 'level') return null;
 
-  if (existing?.qty_type === 'count') {
-    const expires = existing.expires_on == null && options.expiresOn ? options.expiresOn : null;
-    await updateItem(existing.id, {
-      count: (existing.count ?? 0) + 1,
-      ...(expires ? { expires_on: expires } : {}),
-    });
+  const expiresOn = options.expiresOn || null;
+  const dateKind = expiresOn ? options.dateKind ?? null : null;
+  // Samma vara kan redan ligga på flera rader med olika datum.
+  const matchingCount = existing?.qty_type === 'count'
+    ? items.find((item) => item.qty_type === 'count'
+      && item.name === existing.name
+      && item.place_id === existing.place_id
+      && isAvailable(item)
+      && (item.expires_on || null) === expiresOn
+      && (item.date_kind ?? null) === dateKind)
+    : undefined;
+  if (matchingCount) {
+    const update = { count: (matchingCount.count ?? 0) + 1 };
+    await updateItem(matchingCount.id, update);
     // Spegla ändringen lokalt så att nästa rad med samma vara räknar vidare.
-    return items.map((item) => item.id === existing.id
-      ? { ...item, count: (existing.count ?? 0) + 1, expires_on: expires ?? item.expires_on }
+    return items.map((item) => item.id === matchingCount.id
+      ? { ...item, ...update }
       : item);
   }
-  const qtyType: QtyType = existing ? 'level' : options.qtyType;
+  const qtyType: QtyType = existing?.qty_type ?? options.qtyType;
   const created = await addItem({
     household_id: householdId,
     place_id: existing?.place_id ?? options.placeId,
@@ -178,7 +226,8 @@ export async function putAwayShoppingItem(
     count: qtyType === 'count' ? 1 : null,
     amount: qtyType === 'weight' ? options.amount ?? 500 : null,
     unit: qtyType === 'weight' ? 'g' : null,
-    expires_on: options.expiresOn || null,
+    expires_on: expiresOn,
+    date_kind: dateKind,
     barcode: null,
   });
   return created ? [...items, created] : items;

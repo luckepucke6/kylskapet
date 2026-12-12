@@ -4,14 +4,13 @@ import type { Item, Place } from '../inventory/types';
 import { checkProduct } from '../shopping/preferences';
 import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { getLevelLabel, type Level } from '../../lib/levels';
-import { isSuggestedPlace } from './scanDetails';
+import { effectiveDetails, expirySummary, isSuggestedPlace } from './scanDetails';
 import {
   defaultRowDetails,
   type BatchEntryDetails,
   type BatchLookup,
   type BatchRow,
 } from './batchQueue';
-import { effectiveDetails } from './scanDetails';
 import { RowInlineEditor } from './RowInlineEditor';
 import { ScanMergeNotice } from './ScanMergeNotice';
 
@@ -44,13 +43,7 @@ function detailsSummary(details: BatchEntryDetails): string {
     : details.qtyType === 'level'
       ? getLevelLabel(details.level as Level)
       : `${details.amount ?? 0} ${details.unit ?? 'g'}`;
-  const expiry = details.expiresOn
-    ? ` · bäst före ${new Date(`${details.expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
-      day: 'numeric',
-      month: 'short',
-    })}`
-    : '';
-  return `${quantity}${expiry}`;
+  return `${quantity}${expirySummary(details)}`;
 }
 
 export function ScanQueueList({

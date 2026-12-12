@@ -23,12 +23,13 @@ import { useRestockPrompt } from '../../shopping/RestockPrompt';
 import { useSettings } from '../../settings/hooks';
 import { checkProduct, type ProductCheck } from '../../shopping/preferences';
 import { PreferenceFeedback } from '../../shopping/PreferenceFeedback';
+import { DateKindPicker } from '../../shopping/PutAwayFields';
 import { addItem, deleteItem, updateItem } from '../api';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { NutritionPanel } from '../components/NutritionPanel';
 import { useItems, usePlaces } from '../hooks';
 import { expiryTip } from '../expiryTips';
-import type { ItemCategory, Nutrition, QtyType } from '../types';
+import { nextDateKind, type DateKind, type ItemCategory, type Nutrition, type QtyType } from '../types';
 import type { Level } from '../../../lib/levels';
 
 const categories: { value: ItemCategory; label: string }[] = [
@@ -119,6 +120,8 @@ export function ItemFormPage({
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState<'g' | 'ml'>('g');
   const [expiresOn, setExpiresOn] = useState('');
+  const [dateKind, setDateKind] = useState<DateKind | null>(null);
+  const [dateEdited, setDateEdited] = useState(false);
   const [barcode, setBarcode] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   useFocusTrap(zoomRef, {
@@ -169,6 +172,7 @@ export function ItemFormPage({
       setAmount(item.amount == null ? '' : String(item.amount));
       setUnit(item.unit ?? 'g');
       setExpiresOn(item.expires_on ?? '');
+      setDateKind(item.date_kind ?? null);
       setBarcode(item.barcode ?? '');
       setImageUrl(item.image_url ?? null);
       setNutrition(item.nutrition ?? null);
@@ -271,19 +275,19 @@ export function ItemFormPage({
       count: qtyType === 'count' ? Number(count) : null,
       amount: qtyType === 'weight' ? Number(amount) : null,
       unit: qtyType === 'weight' ? unit : null,
-      expires_on: expiresOn || null,
       barcode: barcode.trim() || null,
       image_url: imageUrl,
       nutrition,
       ...(searchTerms !== null ? { search_terms: searchTerms } : {}),
     };
+    const dateInput = { expires_on: expiresOn || null, date_kind: expiresOn ? dateKind : null };
     try {
       if (id) {
-        const saved = await updateItem(id, input);
+        const saved = await updateItem(id, dateEdited ? { ...input, ...dateInput } : input);
         // Blev varan slut? Fråga om den ska på inköpslistan.
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
       } else {
-        await addItem({ household_id: householdId, ...input });
+        await addItem({ household_id: householdId, ...input, ...dateInput });
         const savedPlace = places.find((place) => place.id === placeId);
         if (input.barcode && savedPlace) {
           // Minnet är en bonus när en vara läggs till.
@@ -337,7 +341,7 @@ export function ItemFormPage({
       setNutrition(product.nutrition);
       setSearchTerms(product.searchTerms);
       setLookupMessage(
-        `Hittade: ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i bäst före-datum själv.`,
+        `Hittade ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i datumet från förpackningen.`,
       );
       setGuessed(true);
     } catch (reason) {
@@ -412,14 +416,27 @@ export function ItemFormPage({
   }));
   const categoryLabel = categories.find((option) => option.value === category)?.label ?? '';
   const numberValue = (raw: string) => Number(raw) || 0;
-  const bestBeforeTip = expiryTip(category, { opened: qtyType === 'level' });
-  const applyBestBeforeTip = () => {
-    if (!bestBeforeTip) return;
+  const dateTip = expiryTip(category, { opened: qtyType === 'level' });
+
+  function changeExpiry(date: string) {
+    changeDateKind(nextDateKind(date, expiresOn, dateKind));
+    setExpiresOn(date);
+  }
+
+  function changeDateKind(kind: DateKind | null) {
+    setDateKind(kind);
+    setDateEdited(true);
+  }
+
+  function applyDateTip() {
+    if (!dateTip) return;
     const date = new Date();
-    date.setDate(date.getDate() + bestBeforeTip.days);
+    date.setDate(date.getDate() + dateTip.days);
     const pad = (part: number) => String(part).padStart(2, '0');
     setExpiresOn(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
-  };
+    // Behåll märkningen om paketet redan har ett datum.
+    changeDateKind(expiresOn ? dateKind : null);
+  }
 
   const formTitle = id ? 'Redigera vara' : 'Ny vara';
   const scanDisabled = lookupBusy || busy || Boolean(pendingProduct);
@@ -533,13 +550,14 @@ export function ItemFormPage({
             </>
           )}
         </section>
-        <section>
-          <span className="sk-field-label">Bäst före</span>
-          <ExpiryPicker value={expiresOn} onChange={setExpiresOn} />
-          {bestBeforeTip && (
+        <section className="min-w-0 [&_button]:min-h-14 [&_button]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12">
+          <span className="sk-field-label">Datum</span>
+          <ExpiryPicker value={expiresOn} onChange={changeExpiry} />
+          {expiresOn && <DateKindPicker dateKind={dateKind} onChange={changeDateKind} />}
+          {dateTip && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <p className="sk-small">Förslag: {bestBeforeTip.days} dagar ({bestBeforeTip.note})</p>
-              <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={applyBestBeforeTip}>Använd</Button>
+              <p className="sk-small">Förslag på datum om {dateTip.days} dagar ({dateTip.note})</p>
+              <Button variant="secondary" className="min-h-14! min-w-12 px-3 text-sm" onClick={applyDateTip}>Använd</Button>
             </div>
           )}
         </section>

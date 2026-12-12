@@ -182,4 +182,50 @@ describe('ItemFormPage: använd även nästa gång', () => {
     // Det gamla svaret får inte skriva ett meddelande i formuläret.
     expect(container.textContent).not.toContain('Produkten hittades inte');
   });
+
+  describe('datummärkning', () => {
+    const datedItem: Item = { ...item, expires_on: '2026-12-20', date_kind: 'use_by' };
+    const radio = (group: string, label: string) =>
+      [...container.querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${group}"] [role="radio"]`)]
+        .find((b) => b.textContent?.trim() === label)!;
+
+    it('ändrar varken datum eller märkning när bara namnet ändras', async () => {
+      items = [datedItem];
+      await render();
+      await act(async () => setValue(container.querySelector<HTMLInputElement>('input[aria-label="Namn"]')!, 'Nytt namn'));
+      await submit();
+
+      const sent = updateItem.mock.calls[0][1];
+      expect(sent.name).toBe('Nytt namn');
+      expect(sent).not.toHaveProperty('expires_on');
+      expect(sent).not.toHaveProperty('date_kind');
+    });
+
+    it('visar den sparade märkningen och sparar ett nytt val', async () => {
+      items = [datedItem];
+      await render();
+      expect(radio('Förpackningens datummärkning', 'Sista förbrukningsdag').getAttribute('aria-checked')).toBe('true');
+
+      await act(async () => radio('Förpackningens datummärkning', 'Bäst före').click());
+      await submit();
+
+      expect(updateItem.mock.calls[0][1]).toMatchObject({ expires_on: '2026-12-20', date_kind: 'best_before' });
+    });
+
+    it('rensar märkningen när datumet rensas', async () => {
+      items = [datedItem];
+      await render();
+      await act(async () => radio('Datum', 'Inget datum').click());
+      await submit();
+
+      expect(updateItem.mock.calls[0][1]).toMatchObject({ expires_on: null, date_kind: null });
+      expect(container.querySelector('[aria-label="Förpackningens datummärkning"]')).toBeNull();
+    });
+
+    it('visar Datum för ett gammalt omärkt datum', async () => {
+      items = [{ ...item, expires_on: '2026-12-20' }];
+      await render();
+      expect(radio('Förpackningens datummärkning', 'Datum').getAttribute('aria-checked')).toBe('true');
+    });
+  });
 });

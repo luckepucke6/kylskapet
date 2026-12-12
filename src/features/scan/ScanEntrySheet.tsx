@@ -30,6 +30,8 @@ export function ScanEntrySheet({
     qtyType: details.qtyType,
     amount: details.amount ?? undefined,
     expiresOn: details.expiresOn ?? '',
+    // Äldre körader saknar fältet och visas med okänd märkning.
+    dateKind: details.dateKind ?? null,
   };
 
   const invalidWeight = details.qtyType === 'weight' && !((details.amount ?? 0) > 0);

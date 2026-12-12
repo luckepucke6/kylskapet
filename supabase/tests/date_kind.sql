@@ -1,4 +1,4 @@
--- Ren SQL-test av datummärkning efter migration 0029. Allt rullas tillbaka i slutet.
+-- Ren SQL-test av datummärkning efter migration 0030. Allt rullas tillbaka i slutet.
 -- Kör med psql -v ON_ERROR_STOP=1 "$DB_URL" -f supabase/tests/date_kind.sql.
 -- Samtidighet testas manuellt med två psql-sessioner i godkänd testmiljö.
 begin;
@@ -93,8 +93,14 @@ begin
   assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 1 and date_kind = 'use_by'),
     'När både datum och märkning ändras ska den nya märkningen sparas';
 
-  update public.items set expires_on = current_date + 2 where id = marked_id;
-  assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 2 and date_kind is null),
+  perform pg_catalog.set_config('kylskapet.keep_date_kind', marked_id::text, true);
+  update public.items set expires_on = current_date + 2, date_kind = 'use_by' where id = marked_id;
+  perform pg_catalog.set_config('kylskapet.keep_date_kind', '', true);
+  assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 2 and date_kind = 'use_by'),
+    'När klienten bekräftar samma märkning vid datumbyte ska den bevaras';
+
+  update public.items set expires_on = current_date + 3 where id = marked_id;
+  assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 3 and date_kind is null),
     'När datumet byts utan ny märkning ska den gamla märkningen rensas';
 end $$;
 
@@ -112,7 +118,6 @@ declare
   );
   best_before jsonb := scanned || '{"date_kind":"best_before"}'::jsonb;
   use_by jsonb := scanned || '{"date_kind":"use_by"}'::jsonb;
-  empty_kind jsonb := scanned || '{"date_kind":""}'::jsonb;
   rejected jsonb := scanned || jsonb_build_object('request_id', rejected_id, 'barcode', '00290002');
   boundary_scan jsonb := best_before || jsonb_build_object('request_id', gen_random_uuid(), 'barcode', '00290003');
   day_offset integer;
@@ -123,10 +128,10 @@ begin
            (hA, '00290002', 'Avvisad batch', 'manual', 'incomplete', 'other');
 
   perform public.add_scanned_items_v2(jsonb_build_array(
-    best_before, use_by, empty_kind, scanned, scanned || '{"date_kind":null}'::jsonb, best_before
+    best_before, use_by, scanned, scanned || '{"date_kind":null}'::jsonb, best_before
   ));
   perform public.add_scanned_items_v2(jsonb_build_array(
-    best_before, use_by, empty_kind, scanned, scanned || '{"date_kind":null}'::jsonb, best_before
+    best_before, use_by, scanned, scanned || '{"date_kind":null}'::jsonb, best_before
   ));
   assert (select count(*) from public.items where household_id = hA and barcode = '00290001') = 3,
     'Samma datum med olika märkning ska ge tre lagerrader';
@@ -137,9 +142,9 @@ begin
           and expires_on = current_date - 400 and date_kind = 'use_by') = 1,
     'Sista förbrukningsdag ska hållas isär';
   assert (select count from public.items where household_id = hA and barcode = '00290001'
-          and expires_on = current_date - 400 and date_kind is null) = 3,
-    'Tom och saknad märkning samt JSON-null ska summeras tillsammans';
-  assert (select count(*) from public.scan_events where household_id = hA and device = 'batch:' || request_id::text) = 6,
+          and expires_on = current_date - 400 and date_kind is null) = 2,
+    'Saknad märkning och JSON-null ska summeras tillsammans';
+  assert (select count(*) from public.scan_events where household_id = hA and device = 'batch:' || request_id::text) = 5,
     'Omförsök får inte skapa extra skanningshändelser';
   assert exists (select 1 from public.products where household_id = hA and barcode = '00290001'
                  and default_place_id = pA and default_location = 'pantry' and category = 'dry'),
@@ -161,6 +166,12 @@ begin
   assert exists (select 1 from public.products where household_id = hA and barcode = '00290002'
                  and default_place_id is null and category = 'other'),
     'Den avvisade batchen ändrade produktminnet';
+
+  begin
+    perform public.add_scanned_items_v2(jsonb_build_array(rejected || '{"date_kind":""}'::jsonb));
+    assert false, 'RPC accepterade tom märkning';
+  exception when invalid_parameter_value then null;
+  end;
 
   begin
     perform public.add_scanned_items_v2(jsonb_build_array(

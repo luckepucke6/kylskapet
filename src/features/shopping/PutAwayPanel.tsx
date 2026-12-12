@@ -53,7 +53,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
     else if (defaults.existing?.qty_type === 'level') {
       note = `Läggs till som en ny, full ${defaults.existing.name} bredvid den du har`;
     } else if (defaults.existing?.qty_type === 'count') {
-      note = `Lägger till 1 st på ${defaults.existing.name}`;
+      note = 'Lägger till 1 st på en befintlig rad om datum och märkning matchar, annars på en ny rad';
     } else if (defaults.existing) {
       note = `${defaults.existing.name} finns redan – uppdatera mängden själv`;
     }
@@ -121,7 +121,6 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
                   places={places}
                   disabled={busy}
                   existing={Boolean(existing)}
-                  expiresLocked={existing?.qty_type === 'count' && existing.expires_on != null}
                   onChange={(change) => patch(shopping.id, row, { options: { ...row.options, ...change } })}
                 />
               )}

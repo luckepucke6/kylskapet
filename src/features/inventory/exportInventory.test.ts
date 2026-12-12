@@ -81,7 +81,7 @@ describe('formatInventoryText', () => {
 
     expect(output).toBe(
       [
-        'Kylskåp\n- Mjölk: ¾ kvar (bäst före 2026-12-05)\n- Ägg: 6 st (bäst före 2026-11-30, utgången)',
+        'Kylskåp\n- Mjölk: ¾ kvar (Datum 2026-12-05)\n- Ägg: 6 st (Datum 2026-11-30, passerat)',
         'Återvinning\n',
         'Övre skåp\n- Pasta: 500 g',
         'Alltid hemma\n- Salt\n- Ättika',
@@ -153,6 +153,7 @@ describe('formatInventoryJson', () => {
         level: null,
         count: 4,
         expires_on: '2026-12-10',
+        date_kind: 'use_by',
         barcode: '1234567890123',
       }),
       makeItem('Mjölk', {
@@ -206,12 +207,14 @@ describe('formatInventoryJson', () => {
               category: 'dairy',
               quantity: { type: 'level', level: 4 },
               expires_on: null,
+              date_kind: null,
             },
             {
               name: 'Ägg',
               category: 'dairy',
               quantity: { type: 'count', count: 4 },
               expires_on: '2026-12-10',
+              date_kind: 'use_by',
             },
           ],
         },
@@ -223,6 +226,7 @@ describe('formatInventoryJson', () => {
               category: 'dry',
               quantity: { type: 'weight', amount: 750, unit: 'g' },
               expires_on: null,
+              date_kind: null,
             },
           ],
         },
@@ -259,5 +263,26 @@ describe('formatInventoryJson', () => {
       places: Array<{ items: Array<{ quantity: { amount: number } }> }>;
     };
     expect(parsed.places[0].items.map((item) => item.quantity.amount)).toEqual([250, 500]);
+  });
+});
+
+describe('exportInventory: datummärkning', () => {
+  const place = makePlace('p1', 'Kyl');
+  const dated = (name: string, date_kind: Item['date_kind']) =>
+    makeItem(name, { place_id: 'p1', expires_on: '2099-01-01', date_kind });
+
+  it('text och JSON innehåller märkningen', () => {
+    const items = [dated('A', 'best_before'), dated('B', 'use_by'), dated('C', null)];
+    const text = formatInventoryText([place], items, []);
+    expect(text).toContain('Bäst före 2099-01-01');
+    expect(text).toContain('Sista förbrukningsdag 2099-01-01');
+    expect(text).toContain('(Datum 2099-01-01)');
+    const parsed = JSON.parse(formatInventoryJson([place], items, []));
+    expect(parsed.places[0].items.map((i: { date_kind: unknown }) => i.date_kind)).toEqual(['best_before', 'use_by', null]);
+  });
+
+  it('JSON ger date_kind null utan datum', () => {
+    const parsed = JSON.parse(formatInventoryJson([place], [makeItem('D', { place_id: 'p1', date_kind: 'use_by' })], []));
+    expect(parsed.places[0].items[0].date_kind).toBeNull();
   });
 });

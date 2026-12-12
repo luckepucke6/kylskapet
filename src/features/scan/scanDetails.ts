@@ -1,5 +1,5 @@
 import { getLevelLabel, type Level } from '../../lib/levels';
-import type { Place } from '../inventory/types';
+import { dateKindLabel, type Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
 import { suggestPlaceAndCategory } from './placeSuggestion';
@@ -41,6 +41,15 @@ export function isSuggestedPlace(product: Product, places: Place[]): boolean {
   return origin === 'name-rule' || origin === 'fallback';
 }
 
+export function expirySummary({ expiresOn, dateKind }: BatchEntryDetails): string {
+  if (!expiresOn) return '';
+  const date = new Date(`${expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
+    day: 'numeric',
+    month: 'short',
+  });
+  return ` · ${dateKindLabel(dateKind)} ${date}`;
+}
+
 export function detailsSummary(details: BatchEntryDetails, places: Place[]): string {
   const placeName = places.find((place) => place.id === details.placeId)?.name ?? 'Välj plats';
   const quantity = details.qtyType === 'count'
@@ -48,11 +57,5 @@ export function detailsSummary(details: BatchEntryDetails, places: Place[]): str
     : details.qtyType === 'level'
       ? getLevelLabel(details.level as Level)
       : `${details.amount ?? 0} ${details.unit ?? 'g'}`;
-  const expiry = details.expiresOn
-    ? ` · bäst före ${new Date(`${details.expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
-      day: 'numeric',
-      month: 'short',
-    })}`
-    : '';
-  return `${placeName} · ${quantity}${expiry}`;
+  return `${placeName} · ${quantity}${expirySummary(details)}`;
 }

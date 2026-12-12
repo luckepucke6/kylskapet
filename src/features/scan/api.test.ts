@@ -116,23 +116,11 @@ describe('mängd och kompatibilitet vid batchregistrering', () => {
     });
   });
 
-  it.each(['PGRST202', '42883'])('använder äldre RPC för antal utan datum vid %s', async (code) => {
+  it.each(['PGRST202', '42883'])('rapporterar att v2 saknas även för antal utan datum vid %s', async (code) => {
     rpc.mockResolvedValueOnce({ error: { code, message: 'RPC saknas' } });
     await expect(addScannedItems([item, { ...item, barcode: '01234567', scans: 5, count: 5 }], requestId))
-      .resolves.toBeUndefined();
-
-    const legacyRow = {
-      household_id: 'hh-1', place_id: 'pantry-1', name: 'Knäckebröd',
-      category: 'bread', image_url: item.imageUrl, request_id: requestId,
-    };
-    expect(rpc).toHaveBeenCalledTimes(2);
-    expect(rpc).toHaveBeenNthCalledWith(1, 'add_scanned_items_v2', expect.any(Object));
-    expect(rpc).toHaveBeenNthCalledWith(2, 'add_scanned_items', {
-      scanned_items: [
-        { ...legacyRow, barcode: item.barcode, count: 2 },
-        { ...legacyRow, barcode: '01234567', count: 5 },
-      ],
-    });
+      .rejects.toThrow('Databasen behöver uppdateras');
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', expect.any(Object));
   });
 
   it.each<Partial<ScannedItemInput>>([

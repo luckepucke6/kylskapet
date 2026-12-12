@@ -81,10 +81,10 @@ describe('skanningsdetaljer', () => {
     ({ change, summary }) => expect(detailsSummary({ ...defaults, ...change }, [pantry])).toBe(summary),
   );
 
-  it('visar bäst före-datum med svensk dag och månadsförkortning', () => {
+  it('visar omärkt datum med svensk dag och månadsförkortning', () => {
     const summary = detailsSummary({ ...defaults, expiresOn: '2026-12-14' }, [pantry]);
 
     // Månadsförkortningen kan ha en punkt beroende på miljöns språkdata.
-    expect(summary).toMatch(/^Skafferi · 2 st · bäst före 14 dec\.?$/);
+    expect(summary).toMatch(/^Skafferi · 2 st · Datum 14 dec\.?$/);
   });
 });

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Chips, ExpiryPicker, SegmentedControl, Stepper } from '../../components/Choice';
 import { isEditableTarget } from '../../lib/keyboardShortcuts';
-import type { Place } from '../inventory/types';
-import { categories } from '../shopping/PutAwayFields';
+import { nextDateKind, type Place } from '../inventory/types';
+import { categories, DateKindPicker } from '../shopping/PutAwayFields';
 import type { BatchEntryDetails } from './batchQueue';
 import { QuickLevelPicker, type QuickLevelChoice } from './QuickLevelPicker';
 
@@ -75,7 +75,11 @@ export function RowInlineEditor({
   }
 
   function changeExpiry(expiresOn: string) {
-    update({ ...details, expiresOn: expiresOn || null });
+    update({
+      ...details,
+      expiresOn: expiresOn || null,
+      dateKind: nextDateKind(expiresOn, details.expiresOn, details.dateKind),
+    });
   }
 
   function changeQuantityType(qtyType: BatchEntryDetails['qtyType']) {
@@ -190,8 +194,11 @@ export function RowInlineEditor({
         </>
       )}
       <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
-        <legend className="sk-field-label">{quickPanel ? 'Bäst före (valfritt)' : 'Bäst före'}</legend>
+        <legend className="sk-field-label">{quickPanel ? 'Datum (valfritt)' : 'Datum'}</legend>
         <ExpiryPicker key={expiryReset} value={details.expiresOn ?? ''} onChange={changeExpiry} allowNone={!quickPanel} />
+        {details.expiresOn && (
+          <DateKindPicker dateKind={details.dateKind} onChange={(dateKind) => update({ ...details, dateKind })} />
+        )}
         {quickPanel && (
           <Button
             variant="secondary"

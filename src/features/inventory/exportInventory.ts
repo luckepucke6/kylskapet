@@ -1,5 +1,5 @@
 import { getLevelLabel } from '../../lib/levels';
-import type { Item, Place, Staple } from './types';
+import { dateKindLabel, type Item, type Place, type Staple } from './types';
 
 function compareSwedish(a: string, b: string): number {
   return a.localeCompare(b, 'sv');
@@ -36,7 +36,7 @@ export function formatInventoryText(
         .sort((a, b) => compareSwedish(a.name, b.name))
         .map((item) => {
           const expiry = item.expires_on
-            ? ` (bäst före ${item.expires_on}${isExpired(item.expires_on, now) ? ', utgången' : ''})`
+            ? ` (${dateKindLabel(item.date_kind)} ${item.expires_on}${isExpired(item.expires_on, now) ? ', passerat' : ''})`
             : '';
           return `- ${item.name}: ${quantityText(item)}${expiry}`;
         });
@@ -78,6 +78,7 @@ export function formatInventoryJson(
             category: item.category,
             quantity,
             expires_on: item.expires_on,
+            date_kind: item.expires_on ? item.date_kind ?? null : null,
           };
         }),
     }));
