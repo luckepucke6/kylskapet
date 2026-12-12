@@ -24,7 +24,8 @@ export async function resetInventory(
     if (error.message.includes('Lagret ändrades, försök igen')) {
       throw new Error('Lagret ändrades, försök igen');
     }
-    throw new Error('Nollställningen misslyckades. Försök igen.');
+    const code = (error as { code?: string }).code ?? '?';
+    throw new Error(`Nollställningen misslyckades (${code}: ${error.message.slice(0, 120)}). Försök igen.`);
   }
   if (typeof data !== 'number') throw new Error('Nollställningen gav ett oväntat svar.');
   return data;
