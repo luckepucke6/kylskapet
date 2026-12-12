@@ -51,12 +51,15 @@ export function ResetInventoryDialog({
     setBusy(true);
     setError(null);
     try {
-      downloadInventoryJson(places, items, staples);
+      // Först nollställningen, sedan nedladdningen: på iPad öppnar nedladdningen en filvisare som avbryter pågående nätverksanrop.
+      // Kopian byggs av raderna som visades i dialogen, och servern sparar dessutom en egen kopia i 30 dagar.
+      const snapshot = { places, items, staples };
       await resetInventory(householdId, items.length, 'NOLLSTÄLL');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.items(householdId) }),
         queryClient.invalidateQueries({ queryKey: ['inventory-reset', householdId] }),
       ]);
+      downloadInventoryJson(snapshot.places, snapshot.items, snapshot.staples);
       onClose();
     } catch (reason) {
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
@@ -76,7 +79,7 @@ export function ResetInventoryDialog({
         <p className="m-0 text-ink-muted">
           Nollställningen gäller hela hushållet. Inköpslistan och skanningshistoriken ligger kvar, men deras länkar till varorna tas bort. Ångra återställer inte länkarna.
         </p>
-        <p className="m-0 text-ink-muted">En JSON-kopia laddas ner innan nollställningen genomförs.</p>
+        <p className="m-0 text-ink-muted">En JSON-kopia laddas ner när nollställningen är klar. Appen sparar också en egen kopia i 30 dagar som du kan ångra från.</p>
         {error && (
           <p role="alert" className="rounded-lg bg-status-expired-bg p-3 font-bold text-status-expired">
             {error}
@@ -98,7 +101,7 @@ export function ResetInventoryDialog({
           disabled={busy || confirmation.trim() !== 'NOLLSTÄLL'}
           onClick={() => void submitReset()}
         >
-          {busy ? 'Nollställer…' : 'Ladda ner kopia och nollställ'}
+          {busy ? 'Nollställer…' : 'Nollställ och ladda ner kopia'}
         </Button>
       </div>
     </BottomSheet>

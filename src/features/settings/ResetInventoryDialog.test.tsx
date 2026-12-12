@@ -77,7 +77,7 @@ describe('ResetInventoryDialog', () => {
     expect(resetInventory).not.toHaveBeenCalled();
   });
 
-  it('startar nedladdningen av JSON-kopian innan resetInventory anropas', async () => {
+  it('startar nedladdningen av JSON-kopian först efter att resetInventory lyckats', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date(2026, 11, 12, 12));
     const createObjectURL = vi.fn(() => 'blob:lagerkopia');
@@ -98,7 +98,7 @@ describe('ResetInventoryDialog', () => {
     }));
     expect(download).toHaveBeenCalledExactlyOnceWith('skafferi-lager-2026-12-12.json', 'blob:lagerkopia');
     expect(resetInventory).toHaveBeenCalledExactlyOnceWith('hh-1', 1, 'NOLLSTÄLL');
-    expect(download.mock.invocationCallOrder[0]).toBeLessThan(resetInventory.mock.invocationCallOrder[0]);
+    expect(resetInventory.mock.invocationCallOrder[0]).toBeLessThan(download.mock.invocationCallOrder[0]);
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:lagerkopia');
     expect(onClose).toHaveBeenCalledOnce();
   });
