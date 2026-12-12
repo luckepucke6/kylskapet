@@ -21,10 +21,12 @@ import {
   reduceBatchQueue,
   saveBatchQueue,
 } from './batchQueue';
-import { effectiveDetails, detailsSummary } from './scanDetails';
+import { effectiveDetails } from './scanDetails';
 import { ScanEntrySheet } from './ScanEntrySheet';
+import { QuickEntryPanel } from './QuickEntryPanel';
 import { playScanSound, unlockScanAudio } from './scanSound';
 import { useWakeLock } from '../../lib/useWakeLock';
+import { getLevelLabel, type Level } from '../../lib/levels';
 
 export function ScanBatchPage() {
   const queryClient = useQueryClient();
@@ -40,7 +42,7 @@ export function ScanBatchPage() {
   const [hydratedHousehold, setHydratedHousehold] = useState<string | null>(null);
   const [scanPausedMessage, setScanPausedMessage] = useState(false);
   const [rescueBarcode, setRescueBarcode] = useState<string | null>(null);
-  const [detailsBarcode, setDetailsBarcode] = useState<string | null>(null);
+  const [detailsRowId, setDetailsRowId] = useState<string | null>(null);
   const controllers = useRef(new Map<string, AbortController>());
   const scanMessageTimer = useRef<number | null>(null);
   const [slotTick, setSlotTick] = useState(0);
@@ -61,26 +63,32 @@ export function ScanBatchPage() {
 
   useEffect(() => {
     if (!started || !householdId || hydratedHousehold !== householdId || queue.requestId) return;
-    for (const entry of queue.entries) {
+    for (const [barcode, controller] of controllers.current) {
+      if (!(barcode in queue.lookups)) {
+        controller.abort();
+        controllers.current.delete(barcode);
+      }
+    }
+    for (const [barcode, lookup] of Object.entries(queue.lookups)) {
       if (controllers.current.size >= 3) break;
-      if (entry.status !== 'queued' || controllers.current.has(entry.barcode)) continue;
+      if (lookup.status !== 'pending' || controllers.current.has(barcode)) continue;
       const controller = new AbortController();
-      controllers.current.set(entry.barcode, controller);
-      dispatch({ type: 'start', barcode: entry.barcode });
-      void lookupProduct(entry.barcode, { householdId, signal: controller.signal })
+      controllers.current.set(barcode, controller);
+      dispatch({ type: 'start', barcode });
+      void lookupProduct(barcode, { householdId, signal: controller.signal })
         .then((result) => {
           if (controller.signal.aborted) return;
           if (result.status === 'hit') playScanSound('hit');
           if (result.status === 'unknown') playScanSound('unknown');
-          dispatch({ type: 'resolve', barcode: entry.barcode, result });
+          dispatch({ type: 'resolve', barcode, result });
         })
         .catch((reason: unknown) => {
           if (controller.signal.aborted) return;
           const message = reason instanceof Error ? reason.message : 'Uppslaget misslyckades.';
-          dispatch({ type: 'fail', barcode: entry.barcode, error: message });
+          dispatch({ type: 'fail', barcode, error: message });
         })
         .finally(() => {
-          controllers.current.delete(entry.barcode);
+          if (controllers.current.get(barcode) === controller) controllers.current.delete(barcode);
           if (!controller.signal.aborted) setSlotTick((tick) => tick + 1);
         });
     }
@@ -108,16 +116,53 @@ export function ScanBatchPage() {
 
   useEffect(() => register(receiveScan), [receiveScan, register]);
 
-  const found = useMemo(() => queue.entries.filter((entry) => entry.status === 'hit' && entry.product), [queue.entries]);
-  const unknown = useMemo(
-    () => queue.entries.filter((entry) => entry.status === 'unknown' || entry.status === 'error'),
-    [queue.entries],
+  const found = useMemo(
+    () => queue.rows.filter((row) => queue.lookups[row.barcode]?.status === 'found'
+      && queue.lookups[row.barcode]?.product),
+    [queue.lookups, queue.rows],
   );
-  const foundCount = found.reduce((sum, entry) => sum + entry.count, 0);
-  const activeCount = queue.entries.filter((entry) => entry.status === 'looking' || entry.status === 'queued').length;
-  const detailsEntry = detailsBarcode
-    ? queue.entries.find((entry) => entry.barcode === detailsBarcode && entry.product)
+  const unknown = useMemo(
+    () => queue.rows.filter((row) => ['unknown', 'error'].includes(queue.lookups[row.barcode]?.status ?? '')),
+    [queue.lookups, queue.rows],
+  );
+  const foundGroups = useMemo(() => {
+    const groups = new Map<string, { barcode: string; rows: typeof found; product: Product }>();
+    for (const row of found) {
+      const product = queue.lookups[row.barcode]?.product;
+      if (!product) continue;
+      const group = groups.get(row.barcode);
+      if (group) group.rows.push(row);
+      else groups.set(row.barcode, { barcode: row.barcode, rows: [row], product });
+    }
+    return [...groups.values()];
+  }, [found, queue.lookups]);
+  const unknownGroups = useMemo(() => {
+    const groups = new Map<string, typeof unknown>();
+    for (const row of unknown) {
+      const group = groups.get(row.barcode);
+      if (group) group.push(row);
+      else groups.set(row.barcode, [row]);
+    }
+    return [...groups.entries()];
+  }, [unknown]);
+  const foundCount = found.reduce((sum, row) => sum + row.count, 0);
+  const [stickyQuickId, setStickyQuickId] = useState<string | null>(null);
+  const activeQuickRow = found.find((row) => row.id === stickyQuickId && row.quick !== 'done')
+    ?? found.find((row) => row.quick !== 'done');
+  useEffect(() => {
+    setStickyQuickId(activeQuickRow?.id ?? null);
+  }, [activeQuickRow?.id]);
+  const activeQuickProduct = activeQuickRow
+    ? queue.lookups[activeQuickRow.barcode]?.product
     : undefined;
+  const quickWaiting = found.filter((row) => row.quick !== 'done').length - (activeQuickRow ? 1 : 0);
+  const activeCount = Object.values(queue.lookups).filter(
+    (lookup) => lookup.status === 'pending' || lookup.status === 'loading',
+  ).length;
+  const detailsEntry = detailsRowId
+    ? queue.rows.find((row) => row.id === detailsRowId && queue.lookups[row.barcode]?.status === 'found')
+    : undefined;
+  const detailsProduct = detailsEntry ? queue.lookups[detailsEntry.barcode]?.product : undefined;
   const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
 
   async function startScanning() {
@@ -136,9 +181,10 @@ export function ScanBatchPage() {
     setSaveError(null);
     let requestId: string | null = null;
     try {
-      const items = found.map((entry) => {
-        const product = entry.product!;
-        const details = effectiveDetails(entry, product, places);
+      const items = found.map((row) => {
+        const product = queue.lookups[row.barcode]?.product;
+        if (!product) throw new Error('Produkten saknas i uppslaget.');
+        const details = effectiveDetails(row, product, places);
         const place = places.find((candidate) => candidate.id === details.placeId);
         if (!place) throw new Error('Skafferiplatsen saknas. Skapa en plats innan du lägger till varor.');
         const name = Array.from(product.name.trim()).slice(0, 100).join('');
@@ -151,7 +197,7 @@ export function ScanBatchPage() {
           name,
           category: details.category,
           imageUrl: product.imageUrl,
-          scans: entry.count,
+          scans: row.count,
           qtyType: details.qtyType,
           count: details.count,
           level: details.level,
@@ -173,16 +219,17 @@ export function ScanBatchPage() {
       } catch (reason) {
         if (!isScannedItemsNetworkError(reason)) {
           dispatch({ type: 'setRequestId', requestId: null });
-          setStorageError(saveBatchQueue(householdId, { ...queue, requestId: null }));
+          setStorageError(saveBatchQueue(householdId, { rows: queue.rows, lookups: queue.lookups }));
         }
         throw reason;
       }
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
-      dispatch({ type: 'removeMany', barcodes: found.map((entry) => entry.barcode) });
+      dispatch({ type: 'setRequestId', requestId: null });
+      dispatch({ type: 'removeMany', ids: found.map((row) => row.id) });
     } catch (reason) {
       if (requestId === null && queue.requestId) {
         dispatch({ type: 'setRequestId', requestId: null });
-        setStorageError(saveBatchQueue(householdId, { ...queue, requestId: null }));
+        setStorageError(saveBatchQueue(householdId, { rows: queue.rows, lookups: queue.lookups }));
       }
       setSaveError(reason instanceof Error ? reason.message : 'Varorna kunde inte läggas till.');
     } finally {
@@ -199,7 +246,7 @@ export function ScanBatchPage() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto min-h-screen max-w-5xl px-5 pb-32 pt-8 outline-none md:px-8"
+      className="mx-auto min-h-screen max-w-5xl px-5 pb-64 pt-8 outline-none md:px-8"
     >
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
@@ -237,28 +284,55 @@ export function ScanBatchPage() {
           <h2 className="sk-title-2" id="scan-found-title">Hittade</h2>
           {found.length ? (
             <ul className="flex flex-col gap-3">
-              {found.map((entry) => {
-                const { barcode, count, product } = entry;
-                if (!product) return null;
-                const details = effectiveDetails(entry, product, places);
+              {foundGroups.map(({ barcode, rows, product }) => {
                 return (
                   <li key={barcode} className="flex flex-col gap-2 border-b border-border pb-3 last:border-0">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {product.imageUrl && (
+                        <img src={product.imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                      )}
                       <div>
-                        <p className="m-0 font-bold">{product.name} <span className="font-normal">× {count}</span></p>
-                        <p className="m-0 sk-small">{detailsSummary(details, places)}</p>
-                      </div>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                          variant="secondary"
-                          disabled={Boolean(queue.requestId) || saving}
-                          onClick={() => setDetailsBarcode(barcode)}
-                        >
-                          <Icon name="edit" /> Fyll i
-                        </Button>
-                        <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', barcode })}>Ta bort</Button>
+                        <p className="m-0 font-bold">{product.name}</p>
+                        <p className="m-0 sk-small">{barcode}</p>
                       </div>
                     </div>
+                    <ul className="flex flex-col gap-2">
+                      {rows.map((entry) => {
+                        const details = effectiveDetails(entry, product, places);
+                        const quantity = details.qtyType === 'count'
+                          ? `Oöppnad · ${details.count} st`
+                          : details.qtyType === 'level'
+                            ? getLevelLabel(details.level as Level)
+                            : `${details.amount ?? 0} ${details.unit ?? 'g'}`;
+                        const expiry = details.expiresOn
+                          ? ` · bäst före ${new Date(`${details.expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}`
+                          : '';
+                        return (
+                          <li key={entry.id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
+                            <p className="m-0 sk-small">{quantity}{expiry}</p>
+                            <div className="flex shrink-0 gap-2">
+                              <Button
+                                variant="secondary"
+                                disabled={Boolean(queue.requestId) || saving}
+                                onClick={() => setDetailsRowId(entry.id)}
+                              >
+                                <Icon name="edit" /> Fyll i
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                disabled={Boolean(queue.requestId)}
+                                onClick={() => dispatch({ type: 'remove', id: entry.id })}
+                              >
+                                Ta bort
+                              </Button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
                     <PreferenceFeedback
                       check={settingsReady && !settingsError
                         ? checkProduct({
@@ -282,24 +356,34 @@ export function ScanBatchPage() {
           <h2 className="sk-title-2" id="scan-unknown-title">Okända</h2>
           {unknown.length ? (
             <ul className="flex flex-col gap-3">
-              {unknown.map(({ barcode, status, error, count }) => (
-                <li key={barcode} className="flex items-start justify-between gap-3 border-b border-border pb-3 last:border-0">
-                  <div>
-                    <p className="m-0 font-bold">{status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
-                    <p className="m-0 sk-small">{barcode}{count > 1 ? ` × ${count}` : ''}</p>
-                    {error && <p className="m-0 sk-small" role="alert">{error}</p>}
-                  </div>
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <Button variant="secondary" disabled={Boolean(queue.requestId) || !householdId} onClick={() => setRescueBarcode(barcode)}>Rädda</Button>
-                    <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', barcode })}>Ta bort</Button>
-                  </div>
-                </li>
-              ))}
+              {unknownGroups.map(([barcode, rows]) => {
+                const lookup = queue.lookups[barcode];
+                return (
+                  <li key={barcode} className="flex flex-col gap-2 border-b border-border pb-3 last:border-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="m-0 font-bold">{lookup?.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
+                        <p className="m-0 sk-small">{barcode}</p>
+                        {lookup?.error && <p className="m-0 sk-small" role="alert">{lookup.error}</p>}
+                      </div>
+                      <Button variant="secondary" disabled={Boolean(queue.requestId) || !householdId} onClick={() => setRescueBarcode(barcode)}>Rädda</Button>
+                    </div>
+                    <ul className="flex flex-col gap-2">
+                      {rows.map((row) => (
+                        <li key={row.id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
+                          <span className="sk-small">{row.count > 1 ? `${row.count} st` : '1 st'}</span>
+                          <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', id: row.id })}>Ta bort</Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
             </ul>
           ) : <p className="sk-small">Inga okända varor.</p>}
-          {queue.entries.filter((entry) => entry.status === 'queued' || entry.status === 'looking').map((entry) => (
-            <p className="m-0 sk-small" key={entry.barcode}>
-              {entry.status === 'looking' ? 'Slår upp' : 'Väntar på uppslag'}: {entry.barcode}
+          {Object.entries(queue.lookups).filter(([, lookup]) => lookup.status === 'pending' || lookup.status === 'loading').map(([barcode, lookup]) => (
+            <p className="m-0 sk-small" key={barcode}>
+              {lookup.status === 'loading' ? 'Slår upp' : 'Väntar på uppslag'}: {barcode}
             </p>
           ))}
         </section>
@@ -318,23 +402,36 @@ export function ScanBatchPage() {
           )}
         </BottomSheet>
       )}
-      {detailsEntry?.product && (
+      {detailsEntry && detailsProduct && (
         <ScanEntrySheet
-          key={detailsEntry.barcode}
-          product={detailsEntry.product}
-          details={effectiveDetails(detailsEntry, detailsEntry.product, places)}
+          key={detailsEntry.id}
+          product={detailsProduct}
+          details={effectiveDetails(detailsEntry, detailsProduct, places)}
           places={places}
-          onSave={(details) => dispatch({ type: 'setDetails', barcode: detailsEntry.barcode, details })}
-          onClose={() => setDetailsBarcode(null)}
+          onSave={(details) => dispatch({ type: 'setDetails', id: detailsEntry.id, details })}
+          onClose={() => setDetailsRowId(null)}
         />
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg px-5 py-3">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 md:px-3">
-          <span className="font-bold">Hittade varor: {foundCount}</span>
-          <Button disabled={!found.length || saving || placesLoading || activeCount > 0} onClick={() => void addAll()}>
-            {saving ? 'Lägger till…' : activeCount ? 'Väntar på uppslag…' : `Lägg till alla (${foundCount})`}
-          </Button>
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 md:px-3">
+          {activeQuickRow && activeQuickProduct && (
+            <QuickEntryPanel
+              row={activeQuickRow}
+              product={activeQuickProduct}
+              waiting={quickWaiting}
+              disabled={Boolean(queue.requestId) || saving}
+              onLevel={(id, choice) => dispatch({ type: 'quickLevel', id, choice })}
+              onExpiry={(id, date) => dispatch({ type: 'quickExpiry', id, date })}
+              onSkipExpiry={(id) => dispatch({ type: 'quickSkipExpiry', id })}
+            />
+          )}
+          <div className="flex items-center justify-between gap-4">
+            <span className="font-bold">Hittade varor: {foundCount}</span>
+            <Button disabled={!found.length || saving || placesLoading || activeCount > 0} onClick={() => void addAll()}>
+              {saving ? 'Lägger till…' : activeCount ? 'Väntar på uppslag…' : `Lägg till alla (${foundCount})`}
+            </Button>
+          </div>
         </div>
       </div>
     </main>

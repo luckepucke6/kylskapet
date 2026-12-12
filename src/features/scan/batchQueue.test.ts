@@ -8,32 +8,35 @@ import {
   loadBatchQueue,
   reduceBatchQueue,
   saveBatchQueue,
+  type BatchQueueAction,
   type BatchQueueState,
 } from './batchQueue';
 
-const { lookupProduct, register, unlockScanAudio, playScanSound } = vi.hoisted(() => ({
+const { addScannedItems, lookupProduct, register, unlockScanAudio, playScanSound } = vi.hoisted(() => ({
+  addScannedItems: vi.fn(),
   lookupProduct: vi.fn(),
   register: vi.fn((_receive: (barcode: string) => void) => () => {}),
   unlockScanAudio: vi.fn(),
   playScanSound: vi.fn(),
 }));
 
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }));
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('react-router-dom', () => ({ Link: () => null }));
 vi.mock('../../components/BarcodeInput/BarcodeInputProvider', () => ({
   useBarcodeReceiver: () => ({ register }),
 }));
 vi.mock('../auth/useHousehold', () => ({ useHousehold: () => ({ householdId: 'hh-1' }) }));
-vi.mock('../inventory/hooks', () => ({ usePlaces: () => ({ places: [] }) }));
+vi.mock('../inventory/hooks', () => ({ usePlaces: () => ({ places: [pantry] }) }));
 vi.mock('../settings/hooks', () => ({
   useSettings: () => ({ settings: { allergies: [], diets: [], dislikes: [] }, ready: true }),
 }));
 vi.mock('../products/lookup', () => ({ lookupProduct }));
-vi.mock('./api', () => ({ addScannedItems: vi.fn() }));
+vi.mock('./api', () => ({ addScannedItems }));
 vi.mock('./scanSound', () => ({ unlockScanAudio, playScanSound }));
 
 import { ScanBatchPage } from './ScanBatchPage';
 
+const pantry = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
 const barcode = '01234567';
 const otherBarcode = '7312345678901';
 const requestId = 'c88ed568-6ace-4d54-aa4e-4e295b88116c';
@@ -67,15 +70,45 @@ function scan(barcodes: string[]) {
 }
 
 describe('reduceBatchQueue', () => {
-  it('räknar ihop samma kod och bevarar ordningen mellan olika koder', () => {
+  it('skapar en rad per skanning och bevarar ordningen mellan olika koder', () => {
     const initial = scan([barcode, otherBarcode]);
     const next = reduceBatchQueue(initial, { type: 'scan', barcode });
 
-    expect(next.entries).toEqual([
-      { barcode, count: 2, status: 'queued' },
-      { barcode: otherBarcode, count: 1, status: 'queued' },
+    expect(next.rows).toHaveLength(3);
+    expect(next.rows.map(({ barcode: code, count, quick }) => ({ barcode: code, count, quick }))).toEqual([
+      { barcode, count: 1, quick: 'level' },
+      { barcode: otherBarcode, count: 1, quick: 'level' },
+      { barcode, count: 1, quick: 'level' },
     ]);
-    expect(initial.entries[0].count).toBe(1);
+    expect(new Set(next.rows.map((row) => row.id)).size).toBe(3);
+    expect(initial.rows).toHaveLength(2);
+    expect(next.lookups).toEqual({
+      [barcode]: { status: 'pending' },
+      [otherBarcode]: { status: 'pending' },
+    });
+  });
+
+  it('ger två egna rader när samma kod skannas två gånger före nivåvalet', () => {
+    const { rows } = scan([barcode, barcode]);
+
+    expect(rows).toMatchObject([
+      { barcode, count: 1, quick: 'level' },
+      { barcode, count: 1, quick: 'level' },
+    ]);
+    expect(rows[0].id).not.toBe(rows[1].id);
+  });
+
+  it('behåller uppslaget så länge en rad med samma kod finns kvar', () => {
+    const initial = scan([barcode, barcode, otherBarcode]);
+    const [first, second, other] = initial.rows;
+    const remaining = reduceBatchQueue(initial, { type: 'remove', id: first.id });
+
+    expect(remaining.rows).toEqual([second, other]);
+    expect(remaining.lookups).toEqual(initial.lookups);
+
+    const lastRemoved = reduceBatchQueue(remaining, { type: 'remove', id: second.id });
+    expect(lastRemoved.rows).toEqual([other]);
+    expect(lastRemoved.lookups).toEqual({ [otherBarcode]: { status: 'pending' } });
   });
 
   it.each(['', '1234567', '123456789012345', '1234567x', ' 12345678'])(
@@ -84,23 +117,30 @@ describe('reduceBatchQueue', () => {
   );
 
   it('godtar en streckkod med 14 siffror', () => {
-    expect(scan(['01234567890123']).entries).toEqual([
-      { barcode: '01234567890123', count: 1, status: 'queued' },
+    expect(scan(['01234567890123']).rows).toMatchObject([
+      { barcode: '01234567890123', count: 1, quick: 'level' },
     ]);
   });
 
-  it('bevarar pågående och avslutat uppslag när samma kod skannas igen', () => {
-    const started = reduceBatchQueue(scan([barcode]), { type: 'start', barcode });
-    const repeated = reduceBatchQueue(started, { type: 'scan', barcode });
-    expect(repeated.entries).toEqual([{ barcode, count: 2, status: 'looking', error: undefined }]);
+  it('återanvänder ett enda uppslag per kod när samma kod skannas igen', () => {
+    const scanned = scan([barcode, barcode, barcode]);
+    expect(scanned.lookups).toEqual({ [barcode]: { status: 'pending' } });
 
-    const resolved = reduceBatchQueue(repeated, {
+    const started = reduceBatchQueue(scanned, { type: 'start', barcode });
+    expect(started.lookups).toEqual({ [barcode]: { status: 'loading' } });
+    expect(reduceBatchQueue(started, { type: 'start', barcode })).toBe(started);
+
+    const resolved = reduceBatchQueue(started, {
       type: 'resolve', barcode, result: { status: 'hit', product, from: 'cache' },
     });
-    const rescanned = reduceBatchQueue(resolved, { type: 'scan', barcode });
-    expect(reduceBatchQueue(rescanned, { type: 'start', barcode }).entries).toEqual([
-      { barcode, count: 3, status: 'hit', product, error: undefined },
+    expect(resolved.rows).toEqual(scanned.rows);
+    expect(resolved.rows).toHaveLength(3);
+    expect(resolved.rows.map((row) => resolved.lookups[row.barcode])).toEqual([
+      { status: 'found', product },
+      { status: 'found', product },
+      { status: 'found', product },
     ]);
+    expect(reduceBatchQueue(resolved, { type: 'start', barcode })).toBe(resolved);
   });
 
   it('registrerar okänd kod, returnerat fel och avvisat uppslag var för sig', () => {
@@ -114,11 +154,11 @@ describe('reduceBatchQueue', () => {
     });
     state = reduceBatchQueue(state, { type: 'fail', barcode: third, error: 'Nätverksfel' });
 
-    expect(state.entries).toMatchObject([
-      { barcode, count: 1, status: 'unknown' },
-      { barcode: otherBarcode, count: 1, status: 'error', error: 'Tjänsten svarar inte' },
-      { barcode: third, count: 1, status: 'error', error: 'Nätverksfel' },
-    ]);
+    expect(state.lookups).toEqual({
+      [barcode]: { status: 'unknown' },
+      [otherBarcode]: { status: 'error', error: 'Tjänsten svarar inte' },
+      [third]: { status: 'error', error: 'Nätverksfel' },
+    });
   });
 
   it('räddar en okänd kod som träff och bevarar antalet och produktens allergidata', () => {
@@ -129,27 +169,33 @@ describe('reduceBatchQueue', () => {
 
     const rescued = reduceBatchQueue(unknown, { type: 'rescue', barcode, product: rescuedProduct });
 
-    expect(rescued.entries).toEqual([
-      { barcode, count: 2, status: 'hit', product: rescuedProduct, error: undefined },
-      { barcode: otherBarcode, count: 1, status: 'queued' },
-    ]);
-    expect(rescued.entries[0].product).toMatchObject({
+    expect(rescued.rows).toHaveLength(3);
+    expect(rescued.lookups[barcode]).toEqual({ status: 'found', product: rescuedProduct });
+    expect(rescued.lookups[barcode].product).toMatchObject({
       allergens: ['gluten'],
       traces: ['sesam'],
       ingredientsKnown: true,
     });
-    expect(unknown.entries[0].status).toBe('unknown');
+    expect(unknown.lookups[barcode].status).toBe('unknown');
   });
 
   it('låser ändringar under sparförsöket och behåller övriga rader vid bekräftelse', () => {
     const initial = scan([barcode, otherBarcode, '12345678']);
     const pending = reduceBatchQueue(initial, { type: 'setRequestId', requestId });
     expect(reduceBatchQueue(pending, { type: 'scan', barcode })).toBe(pending);
-    expect(reduceBatchQueue(pending, { type: 'remove', barcode })).toBe(pending);
+    expect(reduceBatchQueue(pending, { type: 'remove', id: initial.rows[0].id })).toBe(pending);
 
-    const saved = reduceBatchQueue(pending, { type: 'removeMany', barcodes: [barcode, otherBarcode] });
-    expect(saved).toEqual(scan(['12345678']));
-    expect(reduceBatchQueue(saved, { type: 'remove', barcode: '12345678' })).toEqual(EMPTY_BATCH_QUEUE);
+    expect(reduceBatchQueue(pending, {
+      type: 'removeMany', ids: initial.rows.slice(0, 2).map((row) => row.id),
+    })).toBe(pending);
+    const saved = reduceBatchQueue(
+      reduceBatchQueue(pending, { type: 'setRequestId', requestId: null }),
+      { type: 'removeMany', ids: initial.rows.slice(0, 2).map((row) => row.id) },
+    );
+    expect(saved.rows.map((row) => row.barcode)).toEqual(['12345678']);
+    expect(saved.lookups).toEqual({ '12345678': { status: 'pending' } });
+    const emptied = reduceBatchQueue(saved, { type: 'remove', id: saved.rows[0].id });
+    expect(emptied).toEqual(EMPTY_BATCH_QUEUE);
     expect(reduceBatchQueue(EMPTY_BATCH_QUEUE, { type: 'restore', state: pending })).toEqual(pending);
   });
 });
@@ -161,10 +207,14 @@ describe('lagring av skanningskön', () => {
   it('återställer träffar och request-id per hushåll och köar om pågående uppslag', () => {
     const state: BatchQueueState = {
       requestId,
-      entries: [
-        { barcode, count: 2, status: 'hit', product },
-        { barcode: otherBarcode, count: 1, status: 'looking' },
+      rows: [
+        { id: 'one', barcode, count: 2, quick: 'done' },
+        { id: 'two', barcode: otherBarcode, count: 1, quick: 'level' },
       ],
+      lookups: {
+        [barcode]: { status: 'found', product },
+        [otherBarcode]: { status: 'loading' },
+      },
     };
 
     expect(saveBatchQueue('hh-1', state)).toBeNull();
@@ -172,35 +222,39 @@ describe('lagring av skanningskön', () => {
       error: null,
       state: {
         requestId,
-        entries: [state.entries[0], { barcode: otherBarcode, count: 1, status: 'queued' }],
+        rows: state.rows,
+        lookups: {
+          [barcode]: { status: 'found', product },
+          [otherBarcode]: { status: 'pending' },
+        },
       },
     });
     expect(loadBatchQueue('hh-2')).toEqual({ state: EMPTY_BATCH_QUEUE, error: null });
   });
 
   it('filtrerar ogiltiga rader och ogiltigt request-id', () => {
-    const valid = { barcode, count: 1, status: 'queued' };
+    const valid = { id: 'valid-row', barcode, count: 1, quick: 'level' };
     const getItem = vi.fn(() => JSON.stringify({
+      version: 2,
       requestId: 'ogiltigt',
-      entries: [
+      rows: [
         null,
         { ...valid, barcode: 'fel' },
         { ...valid, count: 0 },
         { ...valid, count: 1.5 },
-        { ...valid, status: 'fel' },
-        { ...valid, status: 'hit', product: {} },
-        { ...valid, status: 'hit', product: { ...product, barcode: otherBarcode } },
+        { ...valid, quick: 'fel' },
         valid,
       ],
+      lookups: {},
     }));
 
     expect(loadBatchQueue('hh-1', { getItem })).toEqual({
-      state: { entries: [valid], requestId: null }, error: null,
+      state: { rows: [valid], lookups: { [barcode]: { status: 'pending' } } }, error: null,
     });
     expect(getItem).toHaveBeenCalledExactlyOnceWith('skafferi-scan-batch:hh-1');
   });
 
-  it.each(['{', 'null', '{"entries":{}}'])('rapporterar oläsbar sparad kö %s', (value) => {
+  it.each(['{', 'null', '{"version":2,"rows":{},"lookups":{}}'])('rapporterar oläsbar sparad kö %s', (value) => {
     expect(loadBatchQueue('hh-1', { getItem: () => value })).toEqual({
       state: EMPTY_BATCH_QUEUE,
       error: 'Den sparade skanningskön kunde inte läsas.',
@@ -250,20 +304,68 @@ describe('uppslag på batchsidan', () => {
       // Gränsen sätts av sidans uppslagseffekt, så löftena styrs här via sidan.
       const receive = register.mock.lastCall![0];
       act(() => [barcode, otherBarcode, third, fourth, barcode].forEach(receive));
-      expect(lookupProduct.mock.calls.map(([code]) => code)).toEqual([barcode, otherBarcode, third]);
-      expect(container.textContent).toContain(`Väntar på uppslag: ${fourth}`);
+      const startedCodes = lookupProduct.mock.calls.map(([code]) => code);
+      expect(startedCodes).toHaveLength(3);
+      expect(new Set(startedCodes).size).toBe(3);
 
       act(() => receive(barcode));
       expect(lookupProduct).toHaveBeenCalledTimes(3);
 
       await act(async () => pending.get(barcode)?.({ status: 'unknown', barcode }));
       expect(playScanSound).toHaveBeenCalledExactlyOnceWith('unknown');
-      expect(container.textContent).toContain(`${barcode} × 3`);
       // En ledig plats ska räcka för att nästa streckkod ska starta.
-      expect(lookupProduct.mock.calls.map(([code]) => code)).toEqual([barcode, otherBarcode, third, fourth]);
+      expect(lookupProduct).toHaveBeenCalledTimes(4);
+      expect(new Set(lookupProduct.mock.calls.map(([code]) => code)).size).toBe(4);
     } finally {
       act(() => root.unmount());
     }
+  });
+
+  async function checkBatchSave(defaultPlaceId: string | null) {
+    const foundProduct = { ...product, defaultPlaceId };
+    lookupProduct.mockResolvedValue({ status: 'hit', product: foundProduct, from: 'cache' });
+    addScannedItems.mockResolvedValue(undefined);
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const button = (label: string) => [...container.querySelectorAll('button')]
+      .find((element) => element.textContent?.trim() === label)!;
+    try {
+      await act(async () => root.render(createElement(ScanBatchPage)));
+      await act(async () => button('Starta skanning').click());
+      const receive = register.mock.lastCall![0];
+      await act(async () => receive(barcode));
+      act(() => container.querySelector<HTMLButtonElement>('[role="radio"][aria-label="½"]')!.click());
+
+      // Nästa exemplar hamnar i kön medan den första raden väntar på bäst före.
+      await act(async () => receive(barcode));
+      expect(container.textContent).toContain('1 till väntar');
+      expect(lookupProduct).toHaveBeenCalledTimes(1);
+
+      const found = container.querySelector('[aria-labelledby="scan-found-title"]')!;
+      const groups = found.querySelectorAll(':scope > ul > li');
+      expect(groups).toHaveLength(1);
+      expect(groups[0].textContent).toContain('Knäckebröd');
+      expect([...groups[0].querySelectorAll('li > p')].map((row) => row.textContent)).toEqual([
+        '½ kvar', 'Oöppnad · 1 st',
+      ]);
+      await act(async () => button('Lägg till alla (2)').click());
+
+      expect(addScannedItems).toHaveBeenCalledExactlyOnceWith([
+        expect.objectContaining({ barcode, placeId: pantry.id, scans: 1, qtyType: 'level', level: 2 }),
+        expect.objectContaining({ barcode, placeId: pantry.id, scans: 1, qtyType: 'count', count: 1 }),
+      ], expect.any(String));
+    } finally {
+      act(() => root.unmount());
+    }
+  }
+
+  it('grupperar samma produkt, köar nästa skanning och skickar en post per rad', async () => {
+    await checkBatchSave(pantry.id);
+  });
+
+  // Snabbvalet sparar en tom plats, vilket hindrar Lägg till alla trots att Skafferi finns.
+  it('använder en befintlig skafferiplats när produkten saknar sparad standardplats', async () => {
+    await checkBatchSave(null);
   });
 });
 
@@ -275,50 +377,128 @@ describe('skanningsradens detaljer', () => {
 
   it('sparar detaljer på vald rad och låser dem när ett request-id har satts', () => {
     const initial = scan([barcode, otherBarcode]);
-    const next = reduceBatchQueue(initial, { type: 'setDetails', barcode, details });
+    const firstId = initial.rows[0].id;
+    const next = reduceBatchQueue(initial, { type: 'setDetails', id: firstId, details });
 
-    expect(next.entries).toEqual([{ ...initial.entries[0], details }, initial.entries[1]]);
-    expect(initial.entries[0].details).toBeUndefined();
+    expect(next.rows).toEqual([{ ...initial.rows[0], details, quick: 'done' }, initial.rows[1]]);
+    expect(initial.rows[0].details).toBeUndefined();
 
     const pending = reduceBatchQueue(next, { type: 'setRequestId', requestId });
     const updated = reduceBatchQueue(pending, {
-      type: 'setDetails', barcode, details: { ...details, count: 9 },
+      type: 'setDetails', id: firstId, details: { ...details, count: 9 },
     });
-    expect(updated.entries[0].details).toEqual(details);
+    expect(updated).toBe(pending);
   });
 
-  it('ökar både skanningsantalet och det redigerade antalet', () => {
-    const initial = reduceBatchQueue(scan([barcode]), { type: 'setDetails', barcode, details });
+  it('ökar antal och detaljer efter att oöppnad valts', () => {
+    const initial = scan([barcode]);
+    const level = reduceBatchQueue(initial, { type: 'quickLevel', id: initial.rows[0].id, choice: 'unopened' });
     const next = reduceBatchQueue(initial, { type: 'scan', barcode });
 
-    expect(next.entries[0]).toEqual({
-      barcode, count: 2, status: 'queued', details: { ...details, count: 8 },
+    const repeated = reduceBatchQueue(level, { type: 'scan', barcode });
+    expect(repeated.rows).toEqual([{
+      ...level.rows[0], count: 2, details: { ...level.rows[0].details, count: 2 },
+    }]);
+    expect(next.rows).toHaveLength(2);
+    expect(level.rows[0].details?.count).toBe(1);
+  });
+
+  it('lägger till en rad som väntar på nivå när senaste exemplaret är halvfullt', () => {
+    const initial = scan([barcode]);
+    const half = reduceBatchQueue(initial, { type: 'quickLevel', id: initial.rows[0].id, choice: 2 });
+    const next = reduceBatchQueue(half, { type: 'scan', barcode });
+
+    expect(next.rows).toMatchObject([
+      { id: initial.rows[0].id, count: 1, quick: 'expiry', details: { qtyType: 'level', level: 2 } },
+      { barcode, count: 1, quick: 'level' },
+    ]);
+    expect(next.rows[1].id).not.toBe(next.rows[0].id);
+  });
+
+  it('räknar bara upp den senaste raden även när en äldre rad är oöppnad', () => {
+    const initial = scan([barcode, barcode]);
+    const [first, second] = initial.rows;
+    const unopened = reduceBatchQueue(initial, { type: 'quickLevel', id: first.id, choice: 'unopened' });
+    const half = reduceBatchQueue(unopened, { type: 'quickLevel', id: second.id, choice: 2 });
+    const next = reduceBatchQueue(half, { type: 'scan', barcode });
+
+    expect(next.rows.slice(0, 2)).toEqual(half.rows);
+    expect(next.rows).toHaveLength(3);
+    expect(next.rows[2]).toMatchObject({ barcode, count: 1, quick: 'level' });
+
+    const newest = reduceBatchQueue(next, { type: 'quickLevel', id: next.rows[2].id, choice: 'unopened' });
+    const done = reduceBatchQueue(newest, { type: 'quickSkipExpiry', id: next.rows[2].id });
+    const repeated = reduceBatchQueue(done, { type: 'scan', barcode });
+
+    expect(repeated.rows.slice(0, 2)).toEqual(half.rows);
+    expect(repeated.rows).toHaveLength(3);
+    expect(repeated.rows[2]).toMatchObject({ id: next.rows[2].id, count: 2, quick: 'done', details: { count: 2 } });
+  });
+
+  it('ignorerar alla snabbval medan request-id är satt', () => {
+    const initial = scan([barcode]);
+    const id = initial.rows[0].id;
+    const expiry = reduceBatchQueue(initial, { type: 'quickLevel', id, choice: 'unopened' });
+    const pending = reduceBatchQueue(expiry, { type: 'setRequestId', requestId });
+    const actions: BatchQueueAction[] = [
+      { type: 'quickLevel', id, choice: 2 },
+      { type: 'quickExpiry', id, date: '2026-12-19' },
+      { type: 'quickSkipExpiry', id },
+    ];
+
+    for (const action of actions) {
+      expect(reduceBatchQueue(pending, action)).toBe(pending);
+    }
+  });
+
+  it('ger äldre rader egna id:n och behåller antal, detaljer och uppslag', () => {
+    const legacy = [
+      { barcode, count: 7, status: 'hit', product, details },
+      { barcode: otherBarcode, count: 3, status: 'looking', details: { ...details, count: 3 } },
+    ];
+    const restored = loadBatchQueue('hh-1', { getItem: () => JSON.stringify(legacy) });
+
+    expect(restored.error).toBeNull();
+    expect(restored.state.rows).toEqual(legacy.map((entry) => ({
+      id: expect.any(String), barcode: entry.barcode, count: entry.count, quick: 'done', details: entry.details,
+    })));
+    const ids = restored.state.rows.map((row) => row.id);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(2);
+    expect(restored.state.lookups).toEqual({
+      [barcode]: { status: 'found', product },
+      [otherBarcode]: { status: 'pending' },
     });
   });
 
   it('slänger ogiltiga detaljer från sparade data men behåller raden och giltiga detaljer', () => {
-    const [first, second] = scan([barcode, otherBarcode]).entries;
+    const [first, second] = scan([barcode, otherBarcode]).rows;
     const getItem = () => JSON.stringify({
       entries: [
-        { ...first, details: { ...details, qtyType: 'weight', amount: -1, unit: 'g' } },
-        { ...second, details },
+        { barcode: first.barcode, count: first.count, status: 'queued', details: { ...details, qtyType: 'weight', amount: -1, unit: 'g' } },
+        { barcode: second.barcode, count: second.count, status: 'queued', details },
       ],
     });
 
-    expect(loadBatchQueue('hh-1', { getItem })).toEqual({
-      state: { entries: [first, { ...second, details }], requestId: null }, error: null,
+    const restored = loadBatchQueue('hh-1', { getItem });
+    expect(restored.error).toBeNull();
+    expect(restored.state.rows).toMatchObject([
+      { barcode, quick: 'done' },
+      { barcode: otherBarcode, quick: 'done', details },
+    ]);
+    expect(restored.state.lookups).toEqual({
+      [barcode]: { status: 'pending' },
+      [otherBarcode]: { status: 'pending' },
     });
   });
 
   it('slänger detaljer med ett datum som inte finns i kalendern', () => {
-    const [entry] = scan([barcode]).entries;
-    const getItem = () => JSON.stringify({
-      entries: [{ ...entry, details: { ...details, expiresOn: '2026-02-30' } }],
-    });
-
-    expect(loadBatchQueue('hh-1', { getItem })).toEqual({
-      state: { entries: [entry], requestId: null }, error: null,
-    });
+    const getItem = () => JSON.stringify([
+      { barcode, count: 1, status: 'queued', details: { ...details, expiresOn: '2026-02-30' } },
+    ]);
+    const restored = loadBatchQueue('hh-1', { getItem });
+    expect(restored.state.rows).toMatchObject([{ barcode, count: 1, quick: 'done' }]);
+    expect(restored.state.rows[0].details).toBeUndefined();
   });
 
   it('återställer en äldre sparad produkt utan defaultPlaceId med null', () => {
@@ -328,9 +508,10 @@ describe('skanningsradens detaljer', () => {
       entries: [{ barcode, count: 2, status: 'hit', product: legacyProduct }],
     });
 
-    expect(loadBatchQueue('hh-1', { getItem })).toEqual({
-      state: { entries: [{ barcode, count: 2, status: 'hit', product }], requestId: null },
-      error: null,
-    });
+    const restored = loadBatchQueue('hh-1', { getItem });
+    expect(restored.error).toBeNull();
+    expect(restored.state.rows).toMatchObject([{ barcode, count: 2, quick: 'done' }]);
+    expect(restored.state.rows[0].id).toBeTruthy();
+    expect(restored.state.lookups[barcode]).toEqual({ status: 'found', product });
   });
 });
