@@ -1040,6 +1040,8 @@ main[tabindex="-1"]:focus {
 .sk-lvlpick button.on .bar i { background: var(--color-on-ink); }
 .sk-lvlpick--quick button { min-width: 48px; min-height: 56px; padding: 8px; }
 .sk-lvlpick--quick { touch-action: none; }
+.sk-lvlpick--quick button > span:last-child { font-size: var(--text-caption-size, 12px); letter-spacing: 0; }
+.sk-quick-entry .sk-stepper > button { height: 56px; width: 48px; }
 .sk-quick-entry .sk-chips button { min-width: 48px; min-height: 56px; }
 .sk-quick-expiry .sk-btn { min-width: 48px; min-height: 56px; }
 .sk-field-label { font-size: var(--text-label-size); font-weight: var(--text-label-weight); letter-spacing: 0; color: var(--color-ink-muted); margin-bottom: var(--space-2); display: block; }

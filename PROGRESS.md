@@ -139,6 +139,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Nivåindikatorn har 36 px tryckyta på smala skärmar (avvägning, kan återställas till 44 px)
 
 ## 📓 Logg
+- 2026-12-12 – Byggde radifyllning i Skanna flera (gren `feat/inline-radifyllning`, plan i `docs/plans/2026-12-12-inline-radifyllning.md`): nivå/antal/vikt och bäst före direkt på varje rad i Hittade och Okända, "Fler val" öppnar arket. Copilot skrev koden, Codex testerna. tsc rent, 597 tester gröna, testat i webbläsaren på 800 och 390 px. Ej committat, ingen migration.
 - 2026-12-12 – Planerade snabb nivå och bäst före vid skanning samt nollställning av lagret (`docs/plans/2026-12-12-snabbskanning.md`). Ändrade sedan kön till en rad per fysisk vara. Inget byggt.
 - 2026-11-30 – Testade resterande flöden, förbättrade felmeddelanden vid inloggning och byggde hushållsinbjudan. Inget är committat.
 - 2026-11-30 – Byggde streckkodsskanner och Open Food Facts-uppslag. Ej committat.

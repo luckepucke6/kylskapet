@@ -52,7 +52,7 @@ export type BatchQueueAction =
 
 export const EMPTY_BATCH_QUEUE: BatchQueueState = { rows: [], lookups: {} };
 
-function defaultRowDetails(row: BatchRow, product?: Product): BatchEntryDetails {
+export function defaultRowDetails(row: BatchRow, product?: Product): BatchEntryDetails {
   return {
     placeId: product?.defaultPlaceId ?? null,
     category: product?.category ?? 'other',
