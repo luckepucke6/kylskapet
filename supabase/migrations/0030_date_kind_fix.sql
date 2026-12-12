@@ -18,6 +18,56 @@ begin
   return new;
 end $$;
 
+create or replace function public.update_item_with_date_kind(item_id uuid, item_input jsonb)
+returns setof public.items
+language plpgsql security invoker set search_path = '' as $$
+declare
+  v_input public.items;
+  v_saved public.items;
+  v_previous_signal text;
+begin
+  if jsonb_typeof(item_input) is distinct from 'object'
+     or not (item_input ?& array['expires_on', 'date_kind']) then
+    raise exception 'item_input must include expires_on and date_kind' using errcode = '22023';
+  end if;
+
+  v_input := jsonb_populate_record(null::public.items, item_input);
+  if v_input.date_kind is not null
+     and (v_input.date_kind not in ('best_before', 'use_by') or v_input.expires_on is null) then
+    raise exception 'invalid date_kind' using errcode = '22023';
+  end if;
+
+  -- Bekräfta märkningen för just den här uppdateringen och återställ signalen efteråt.
+  v_previous_signal := pg_catalog.current_setting('kylskapet.keep_date_kind', true);
+  perform pg_catalog.set_config('kylskapet.keep_date_kind', item_id::text, true);
+  update public.items i
+    set place_id = v_input.place_id,
+        name = v_input.name,
+        category = v_input.category,
+        qty_type = v_input.qty_type,
+        level = v_input.level,
+        count = v_input.count,
+        amount = v_input.amount,
+        unit = v_input.unit,
+        barcode = v_input.barcode,
+        image_url = v_input.image_url,
+        nutrition = v_input.nutrition,
+        search_terms = case when item_input ? 'search_terms' then v_input.search_terms else i.search_terms end,
+        expires_on = v_input.expires_on,
+        date_kind = v_input.date_kind
+    where i.id = item_id and public.is_member(i.household_id)
+    returning i.* into v_saved;
+  if not found then
+    raise exception 'item not found or access denied' using errcode = '42501';
+  end if;
+  perform pg_catalog.set_config('kylskapet.keep_date_kind', coalesce(v_previous_signal, ''), true);
+
+  return next v_saved;
+end $$;
+
+revoke all on function public.update_item_with_date_kind(uuid, jsonb) from public, anon;
+grant execute on function public.update_item_with_date_kind(uuid, jsonb) to authenticated;
+
 -- Saknad märkning och JSON-null är tillåtna. Tom sträng är ogiltig.
 create or replace function public.add_scanned_items_v2(scanned_items jsonb) returns void
 language plpgsql security invoker set search_path = '' as $$

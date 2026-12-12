@@ -6,13 +6,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Item, Place } from '../types';
 
-const { updateItem, addItem, saveProduct, rememberPlacement, lookupProduct, household } = vi.hoisted(() => ({
+const { updateItem, addItem, saveProduct, rememberPlacement, lookupProduct, household, rpc } = vi.hoisted(() => ({
   lookupProduct: vi.fn(),
   household: { id: 'hh-1' },
   updateItem: vi.fn(),
   addItem: vi.fn(),
   saveProduct: vi.fn(),
   rememberPlacement: vi.fn(),
+  rpc: vi.fn(),
 }));
 
 const place: Place = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
@@ -24,7 +25,7 @@ const item: Item = {
 };
 let items: Item[] = [item];
 
-vi.mock('../../../lib/supabase', () => ({ supabase: {} }));
+vi.mock('../../../lib/supabase', () => ({ supabase: { rpc } }));
 vi.mock('../../auth/useHousehold', () => ({
   useHousehold: () => ({ householdId: household.id, loading: false, error: null }),
 }));
@@ -55,6 +56,9 @@ describe('ItemFormPage: använd även nästa gång', () => {
     items = [item];
     household.id = 'hh-1';
     updateItem.mockImplementation(async (_id: string, input: Partial<Item>) => ({ ...item, ...input }));
+    rpc.mockImplementation((_name: string, { item_input }: { item_input: Partial<Item> }) => ({
+      single: async () => ({ data: { ...items[0], ...item_input }, error: null }),
+    }));
     saveProduct.mockResolvedValue({});
     container = document.createElement('div');
     document.body.append(container);
@@ -209,7 +213,10 @@ describe('ItemFormPage: använd även nästa gång', () => {
       await act(async () => radio('Förpackningens datummärkning', 'Bäst före').click());
       await submit();
 
-      expect(updateItem.mock.calls[0][1]).toMatchObject({ expires_on: '2026-12-20', date_kind: 'best_before' });
+      expect(rpc).toHaveBeenCalledWith('update_item_with_date_kind', {
+        item_id: item.id,
+        item_input: expect.objectContaining({ expires_on: '2026-12-20', date_kind: 'best_before' }),
+      });
     });
 
     it('rensar märkningen när datumet rensas', async () => {
@@ -218,7 +225,10 @@ describe('ItemFormPage: använd även nästa gång', () => {
       await act(async () => radio('Datum', 'Inget datum').click());
       await submit();
 
-      expect(updateItem.mock.calls[0][1]).toMatchObject({ expires_on: null, date_kind: null });
+      expect(rpc).toHaveBeenCalledWith('update_item_with_date_kind', {
+        item_id: item.id,
+        item_input: expect.objectContaining({ expires_on: null, date_kind: null }),
+      });
       expect(container.querySelector('[aria-label="Förpackningens datummärkning"]')).toBeNull();
     });
 

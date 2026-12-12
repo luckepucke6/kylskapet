@@ -17,6 +17,7 @@ import type { Product } from '../../products/types';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { keys } from '../../../lib/queryKeys';
+import { supabase } from '../../../lib/supabase';
 import { useFocusTrap } from '../../../lib/useFocusTrap';
 import { useHousehold } from '../../auth/useHousehold';
 import { useRestockPrompt } from '../../shopping/RestockPrompt';
@@ -29,7 +30,7 @@ import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { NutritionPanel } from '../components/NutritionPanel';
 import { useItems, usePlaces } from '../hooks';
 import { expiryTip } from '../expiryTips';
-import { nextDateKind, type DateKind, type ItemCategory, type Nutrition, type QtyType } from '../types';
+import { nextDateKind, type DateKind, type Item, type ItemCategory, type Nutrition, type QtyType } from '../types';
 import type { Level } from '../../../lib/levels';
 
 const categories: { value: ItemCategory; label: string }[] = [
@@ -283,7 +284,18 @@ export function ItemFormPage({
     const dateInput = { expires_on: expiresOn || null, date_kind: expiresOn ? dateKind : null };
     try {
       if (id) {
-        const saved = await updateItem(id, dateEdited ? { ...input, ...dateInput } : input);
+        let saved: Item;
+        if (dateEdited) {
+          // RPC:n bekräftar märkningen även när bara datumets värde ändras.
+          const { data, error } = await supabase.rpc('update_item_with_date_kind', {
+            item_id: id,
+            item_input: { ...input, ...dateInput },
+          }).single();
+          if (error) throw new Error('Kunde inte spara ändringarna.');
+          saved = data as Item;
+        } else {
+          saved = await updateItem(id, input);
+        }
         // Blev varan slut? Fråga om den ska på inköpslistan.
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
       } else {

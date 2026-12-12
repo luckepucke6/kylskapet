@@ -30,6 +30,7 @@ declare
   marked_id uuid;
   cleared_id uuid;
   restored jsonb;
+  item_input jsonb;
 begin
   insert into public.items (household_id, place_id, name, qty_type, count, expires_on)
     values (hA, pA, 'Äldre vara', 'count', 1, current_date)
@@ -93,15 +94,24 @@ begin
   assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 1 and date_kind = 'use_by'),
     'När både datum och märkning ändras ska den nya märkningen sparas';
 
-  perform pg_catalog.set_config('kylskapet.keep_date_kind', marked_id::text, true);
-  update public.items set expires_on = current_date + 2, date_kind = 'use_by' where id = marked_id;
-  perform pg_catalog.set_config('kylskapet.keep_date_kind', '', true);
+  item_input := jsonb_build_object(
+    'place_id', pA, 'name', 'Märkt vara', 'category', 'other', 'qty_type', 'count',
+    'count', 2, 'expires_on', current_date + 2, 'date_kind', 'use_by'
+  );
+  perform public.update_item_with_date_kind(marked_id, item_input);
   assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 2 and date_kind = 'use_by'),
-    'När klienten bekräftar samma märkning vid datumbyte ska den bevaras';
+    'RPC:n ska bevara samma märkning vid datumbyte';
+
+  begin
+    perform public.update_item_with_date_kind(marked_id, item_input || '{"date_kind":"invalid"}'::jsonb);
+    assert false, 'RPC:n accepterade en ogiltig märkning';
+  exception when invalid_parameter_value then null;
+  end;
 
   update public.items set expires_on = current_date + 3 where id = marked_id;
   assert exists (select 1 from public.items where id = marked_id and expires_on = current_date + 3 and date_kind is null),
     'När datumet byts utan ny märkning ska den gamla märkningen rensas';
+  insert into t values ('markedA', marked_id);
 end $$;
 
 do $$
@@ -238,18 +248,28 @@ begin
     'V1 ska kunna räkna upp en omärkt rad';
 end $$;
 
--- B försöker skanna till A:s hushåll.
+-- B försöker uppdatera en vara och skanna till A:s hushåll.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000029b1","role":"authenticated"}', true);
 do $$
 declare
   hA uuid := (select v from t where k = 'hA');
   pA uuid := (select v from t where k = 'pA');
+  marked_id uuid := (select v from t where k = 'markedA');
   scanned jsonb := jsonb_build_array(jsonb_build_object(
     'household_id', hA, 'request_id', gen_random_uuid(), 'place_id', pA, 'barcode', '00290004',
     'name', 'Datumtest åtkomst', 'category', 'dry', 'count', 1, 'scans', 1,
     'expires_on', current_date, 'date_kind', 'best_before'
   ));
 begin
+  begin
+    perform public.update_item_with_date_kind(marked_id, jsonb_build_object(
+      'place_id', pA, 'name', 'Märkt vara', 'category', 'other', 'qty_type', 'count',
+      'count', 2, 'expires_on', current_date + 4, 'date_kind', 'use_by'
+    ));
+    assert false, 'Varuuppdatering accepterades för en användare utanför hushållet';
+  exception when insufficient_privilege then null;
+  end;
+
   begin
     perform public.add_scanned_items_v2(scanned);
     assert false, 'RPC accepterade en användare utanför hushållet';
