@@ -64,6 +64,7 @@ export function scannedToProduct(scanned: ScannedProduct, householdId: string): 
     nutriscore: scanned.nutrition?.nutriscore ?? null,
     nova: scanned.nutrition?.nova ?? null,
     packageWeightG: packageWeightFromQuantity(scanned.quantity),
+    defaultPlaceId: null,
     defaultLocation: null,
     category: scanned.category,
     imageUrl: scanned.imageUrl,

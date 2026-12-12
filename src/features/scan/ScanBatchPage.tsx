@@ -14,13 +14,15 @@ import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { useSettings } from '../settings/hooks';
 import { addScannedItems, isScannedItemsNetworkError } from './api';
 import { ProductRescueForm } from './ProductRescueForm';
+import { Icon } from '../../icons';
 import {
   EMPTY_BATCH_QUEUE,
   loadBatchQueue,
   reduceBatchQueue,
   saveBatchQueue,
 } from './batchQueue';
-import { choosePlace } from './choosePlace';
+import { effectiveDetails, detailsSummary } from './scanDetails';
+import { ScanEntrySheet } from './ScanEntrySheet';
 import { playScanSound, unlockScanAudio } from './scanSound';
 import { useWakeLock } from '../../lib/useWakeLock';
 
@@ -38,6 +40,7 @@ export function ScanBatchPage() {
   const [hydratedHousehold, setHydratedHousehold] = useState<string | null>(null);
   const [scanPausedMessage, setScanPausedMessage] = useState(false);
   const [rescueBarcode, setRescueBarcode] = useState<string | null>(null);
+  const [detailsBarcode, setDetailsBarcode] = useState<string | null>(null);
   const controllers = useRef(new Map<string, AbortController>());
   const scanMessageTimer = useRef<number | null>(null);
   const [slotTick, setSlotTick] = useState(0);
@@ -112,6 +115,9 @@ export function ScanBatchPage() {
   );
   const foundCount = found.reduce((sum, entry) => sum + entry.count, 0);
   const activeCount = queue.entries.filter((entry) => entry.status === 'looking' || entry.status === 'queued').length;
+  const detailsEntry = detailsBarcode
+    ? queue.entries.find((entry) => entry.barcode === detailsBarcode && entry.product)
+    : undefined;
   const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
 
   async function startScanning() {
@@ -132,7 +138,8 @@ export function ScanBatchPage() {
     try {
       const items = found.map((entry) => {
         const product = entry.product!;
-        const place = choosePlace(product, places);
+        const details = effectiveDetails(entry, product, places);
+        const place = places.find((candidate) => candidate.id === details.placeId);
         if (!place) throw new Error('Skafferiplatsen saknas. Skapa en plats innan du lägger till varor.');
         const name = Array.from(product.name.trim()).slice(0, 100).join('');
         if (!name) throw new Error('Produktnamnet saknas.');
@@ -142,14 +149,20 @@ export function ScanBatchPage() {
           barcode: product.barcode,
           placeId: place.id,
           name,
-          category: product.category ?? 'other',
+          category: details.category,
           imageUrl: product.imageUrl,
-          count: entry.count,
+          scans: entry.count,
+          qtyType: details.qtyType,
+          count: details.count,
+          level: details.level,
+          amount: details.amount,
+          unit: details.unit,
+          expiresOn: details.expiresOn,
         };
       });
-      const totalCount = items.reduce((sum, item) => sum + item.count, 0);
+      const totalScans = items.reduce((sum, item) => sum + item.scans, 0);
       if (items.length > 200) throw new Error('En batch kan innehålla högst 200 rader.');
-      if (totalCount > 1000) throw new Error('En batch kan innehålla högst 1000 varor.');
+      if (totalScans > 1000) throw new Error('En batch kan innehålla högst 1000 varor.');
 
       requestId = queue.requestId ?? crypto.randomUUID();
       const pendingQueue = { ...queue, requestId };
@@ -224,26 +237,43 @@ export function ScanBatchPage() {
           <h2 className="sk-title-2" id="scan-found-title">Hittade</h2>
           {found.length ? (
             <ul className="flex flex-col gap-3">
-              {found.map(({ barcode, count, product }) => product && (
-                <li key={barcode} className="flex flex-col gap-2 border-b border-border pb-3 last:border-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="m-0 font-bold">{product.name} <span className="font-normal">× {count}</span></p>
-                    <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', barcode })}>Ta bort</Button>
-                  </div>
-                  <PreferenceFeedback
-                    check={settingsReady && !settingsError
-                      ? checkProduct({
-                        allergens: product.allergens,
-                        traces: product.traces,
-                        ingredientsText: product.ingredientsText,
-                        ingredientsKnown: product.ingredientsKnown,
-                        name: product.name,
-                      }, settings)
-                      : { status: 'unknown', reasons: settingsError ? [settingsError] : [] }}
-                    hasPreferences={hasPreferences || !settingsReady || Boolean(settingsError)}
-                  />
-                </li>
-              ))}
+              {found.map((entry) => {
+                const { barcode, count, product } = entry;
+                if (!product) return null;
+                const details = effectiveDetails(entry, product, places);
+                return (
+                  <li key={barcode} className="flex flex-col gap-2 border-b border-border pb-3 last:border-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="m-0 font-bold">{product.name} <span className="font-normal">× {count}</span></p>
+                        <p className="m-0 sk-small">{detailsSummary(details, places)}</p>
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          disabled={Boolean(queue.requestId) || saving}
+                          onClick={() => setDetailsBarcode(barcode)}
+                        >
+                          <Icon name="edit" /> Fyll i
+                        </Button>
+                        <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', barcode })}>Ta bort</Button>
+                      </div>
+                    </div>
+                    <PreferenceFeedback
+                      check={settingsReady && !settingsError
+                        ? checkProduct({
+                          allergens: product.allergens,
+                          traces: product.traces,
+                          ingredientsText: product.ingredientsText,
+                          ingredientsKnown: product.ingredientsKnown,
+                          name: product.name,
+                        }, settings)
+                        : { status: 'unknown', reasons: settingsError ? [settingsError] : [] }}
+                      hasPreferences={hasPreferences || !settingsReady || Boolean(settingsError)}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           ) : <p className="sk-small">Inga hittade varor ännu.</p>}
         </section>
@@ -281,11 +311,22 @@ export function ScanBatchPage() {
             <ProductRescueForm
               barcode={rescueBarcode}
               householdId={householdId}
+              places={places}
               onSaved={completeRescue}
               onCancel={close}
             />
           )}
         </BottomSheet>
+      )}
+      {detailsEntry?.product && (
+        <ScanEntrySheet
+          key={detailsEntry.barcode}
+          product={detailsEntry.product}
+          details={effectiveDetails(detailsEntry, detailsEntry.product, places)}
+          places={places}
+          onSave={(details) => dispatch({ type: 'setDetails', barcode: detailsEntry.barcode, details })}
+          onClose={() => setDetailsBarcode(null)}
+        />
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg px-5 py-3">

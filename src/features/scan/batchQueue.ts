@@ -1,6 +1,18 @@
 import type { Product, LookupResult } from '../products/types';
+import type { ItemCategory } from '../inventory/types';
 
 export type BatchEntryStatus = 'queued' | 'looking' | 'hit' | 'unknown' | 'error';
+
+export interface BatchEntryDetails {
+  placeId: string | null;
+  category: ItemCategory;
+  qtyType: 'count' | 'level' | 'weight';
+  count: number;
+  level: number;
+  amount: number | null;
+  unit: 'g' | 'ml' | null;
+  expiresOn: string | null;
+}
 
 export interface BatchQueueEntry {
   barcode: string;
@@ -8,6 +20,7 @@ export interface BatchQueueEntry {
   status: BatchEntryStatus;
   product?: Product;
   error?: string;
+  details?: BatchEntryDetails;
 }
 
 export interface BatchQueueState {
@@ -20,6 +33,7 @@ export type BatchQueueAction =
   | { type: 'start'; barcode: string }
   | { type: 'resolve'; barcode: string; result: LookupResult }
   | { type: 'rescue'; barcode: string; product: Product }
+  | { type: 'setDetails'; barcode: string; details: BatchEntryDetails }
   | { type: 'fail'; barcode: string; error: string }
   | { type: 'remove'; barcode: string }
   | { type: 'removeMany'; barcodes: string[] }
@@ -30,13 +44,30 @@ export const EMPTY_BATCH_QUEUE: BatchQueueState = { entries: [], requestId: null
 
 export function reduceBatchQueue(state: BatchQueueState, action: BatchQueueAction): BatchQueueState {
   if (action.type === 'restore') return action.state;
+  if (action.type === 'setDetails') {
+    if (state.requestId) return state;
+    return {
+      ...state,
+      entries: state.entries.map((entry) => (
+        entry.barcode === action.barcode ? { ...entry, details: action.details } : entry
+      )),
+    };
+  }
   if (action.type === 'scan') {
     if (state.requestId || !/^\d{8,14}$/.test(action.barcode)) return state;
     const existing = state.entries.find((entry) => entry.barcode === action.barcode);
     if (existing) {
       return {
         entries: state.entries.map((entry) => (
-          entry.barcode === action.barcode ? { ...entry, count: entry.count + 1 } : entry
+          entry.barcode === action.barcode
+            ? {
+              ...entry,
+              count: entry.count + 1,
+              ...(entry.details?.qtyType === 'count'
+                ? { details: { ...entry.details, count: entry.details.count + 1 } }
+                : {}),
+            }
+            : entry
         )),
         requestId: state.requestId,
       };
@@ -102,8 +133,12 @@ function isStringArray(value: unknown): value is string[] {
 function isProduct(value: unknown): value is Product {
   if (!isRecord(value) || !isRecord(value.baseNutrition)) return false;
   const nutrition = value.baseNutrition;
+  const hasDefaultPlaceId = !('defaultPlaceId' in value)
+    || value.defaultPlaceId === null
+    || typeof value.defaultPlaceId === 'string';
   const nutrients = ['kcal', 'protein', 'carbs', 'fat', 'sugar', 'salt', 'fiber'];
   return (
+    hasDefaultPlaceId &&
     typeof value.householdId === 'string' &&
     typeof value.barcode === 'string' &&
     typeof value.name === 'string' &&
@@ -126,6 +161,38 @@ function isProduct(value: unknown): value is Product {
   );
 }
 
+const itemCategories: ItemCategory[] = [
+  'dairy', 'meat', 'produce', 'dry', 'spice', 'frozen', 'bread', 'drink', 'other',
+];
+
+function isBatchEntryDetails(value: unknown): value is BatchEntryDetails {
+  if (!isRecord(value)) return false;
+  const validCategory = typeof value.category === 'string'
+    && itemCategories.includes(value.category as ItemCategory);
+  const validQtyType = value.qtyType === 'count' || value.qtyType === 'level' || value.qtyType === 'weight';
+  const validPlace = value.placeId === null || typeof value.placeId === 'string';
+  const validCount = typeof value.count === 'number' && Number.isInteger(value.count)
+    && value.count >= 1 && value.count <= 1000;
+  const validLevel = typeof value.level === 'number' && Number.isInteger(value.level)
+    && value.level >= 0 && value.level <= 4;
+  const validAmount = value.amount === null
+    || (typeof value.amount === 'number' && Number.isFinite(value.amount));
+  const validUnit = value.unit === null || value.unit === 'g' || value.unit === 'ml';
+  const validWeight = value.qtyType !== 'weight'
+    || (typeof value.amount === 'number' && Number.isFinite(value.amount) && value.amount > 0
+      && (value.unit === 'g' || value.unit === 'ml'));
+  const validExpiry = value.expiresOn === null
+    || (typeof value.expiresOn === 'string' && isCalendarDate(value.expiresOn));
+  return validCategory && validQtyType && validPlace && validCount && validLevel
+    && validAmount && validUnit && validWeight && validExpiry;
+}
+
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function restoreEntry(value: unknown): BatchQueueEntry | null {
   if (!isRecord(value) || typeof value.barcode !== 'string' || !/^\d{8,14}$/.test(value.barcode)) return null;
   if (typeof value.count !== 'number' || !Number.isSafeInteger(value.count) || value.count < 1) return null;
@@ -134,11 +201,15 @@ function restoreEntry(value: unknown): BatchQueueEntry | null {
   const status: BatchEntryStatus = value.status === 'looking' ? 'queued' : value.status as BatchEntryStatus;
   const product = value.product;
   if (status === 'hit' && (!isProduct(product) || product.barcode !== value.barcode)) return null;
+  const restoredProduct = isProduct(product)
+    ? { ...product, defaultPlaceId: product.defaultPlaceId ?? null }
+    : undefined;
   return {
     barcode: value.barcode,
     count: value.count,
     status,
-    ...(status === 'hit' && isProduct(product) ? { product } : {}),
+    ...(status === 'hit' && restoredProduct ? { product: restoredProduct } : {}),
+    ...(isBatchEntryDetails(value.details) ? { details: value.details } : {}),
     ...(typeof value.error === 'string' ? { error: value.error } : {}),
   };
 }

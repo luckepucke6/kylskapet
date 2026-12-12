@@ -8,3 +8,8 @@ dist
 deno.lock
 .DS_Store
 .claude/
+
+# Supabase CLI lokal state
+supabase/.temp/
+# Tillverkarens skannermanual (upphovsrätt, publikt repo)
+docs/skanner/manual.pdf

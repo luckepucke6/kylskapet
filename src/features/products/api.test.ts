@@ -1,21 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode } = vi.hoisted(() => {
+const { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode, update, placementHousehold, placementBarcode } = vi.hoisted(() => {
   const maybeSingle = vi.fn();
   const abortSignal = vi.fn(() => ({ maybeSingle }));
   const byBarcode = vi.fn(() => ({ maybeSingle, abortSignal }));
   const eq = vi.fn(() => ({ eq: byBarcode }));
   const select = vi.fn(() => ({ eq }));
   const upsert = vi.fn();
-  const from = vi.fn(() => ({ select, upsert }));
-  return { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode };
+  const placementBarcode = vi.fn();
+  const placementHousehold = vi.fn(() => ({ eq: placementBarcode }));
+  const update = vi.fn(() => ({ eq: placementHousehold }));
+  const from = vi.fn(() => ({ select, upsert, update }));
+  return { maybeSingle, abortSignal, eq, select, upsert, from, byBarcode, update, placementHousehold, placementBarcode };
 });
 
 vi.mock('../../lib/supabase', () => ({
   supabase: { from },
 }));
 
-import { fetchProduct, fromRow, saveOffProduct, saveProduct, toRow } from './api';
+import { fetchProduct, fromRow, rememberPlacement, saveOffProduct, saveProduct, toRow } from './api';
 import type { Product } from './types';
 
 const product: Product = {
@@ -28,6 +31,7 @@ const product: Product = {
   nutriscore: 'b',
   nova: 2,
   packageWeightG: 500,
+  defaultPlaceId: null,
   defaultLocation: 'pantry',
   category: 'bread',
   imageUrl: 'https://example.com/bread.jpg',
@@ -92,6 +96,7 @@ describe('toRow och fromRow', () => {
       nutriscore: null,
       nova: null,
       packageWeightG: null,
+      defaultPlaceId: null,
       defaultLocation: null,
       category: null,
       imageUrl: null,
@@ -195,5 +200,53 @@ describe('produktfrågor mot Supabase', () => {
     upsert.mockResolvedValue({ error: { message: 'Sparningen misslyckades' } });
 
     await expect(save(product)).rejects.toThrow(new Error('Sparningen misslyckades'));
+  });
+});
+
+describe('produktens standardplats', () => {
+  it('läser plats-id från databasen men utelämnar kolumnen vid vanlig produktsparning', () => {
+    const restored = fromRow({ ...toRow(product), default_place_id: 'fridge-2' });
+
+    expect(restored.defaultPlaceId).toBe('fridge-2');
+    expect(toRow({ ...product, defaultPlaceId: 'fridge-2' })).not.toHaveProperty('default_place_id');
+  });
+});
+
+describe('rememberPlacement', () => {
+  const place = { id: 'fridge-2', kind: 'fridge' } as const;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    placementBarcode.mockReset().mockResolvedValue({ error: null });
+  });
+
+  it('uppdaterar plats och kategori för rätt hushåll och streckkod', async () => {
+    await rememberPlacement(product.householdId, product.barcode, place, 'dairy');
+
+    expect(from).toHaveBeenCalledExactlyOnceWith('products');
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      default_place_id: 'fridge-2', default_location: 'fridge', category: 'dairy',
+    });
+    expect(placementHousehold).toHaveBeenCalledExactlyOnceWith('household_id', product.householdId);
+    expect(placementBarcode).toHaveBeenCalledExactlyOnceWith('barcode', product.barcode);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('utelämnar default_location för en egen plats', async () => {
+    await rememberPlacement(product.householdId, product.barcode, { id: 'custom-1', kind: 'custom' }, 'bread');
+
+    expect(update).toHaveBeenCalledExactlyOnceWith({ default_place_id: 'custom-1', category: 'bread' });
+  });
+
+  it.each(['42703', 'PGRST204'])('ignorerar felkod %s för en saknad kolumn', async (code) => {
+    placementBarcode.mockResolvedValueOnce({ error: { code, message: 'Kolumn saknas' } });
+
+    await expect(rememberPlacement(product.householdId, product.barcode, place, 'dairy')).resolves.toBeUndefined();
+  });
+
+  it('kastar andra databasfel', async () => {
+    placementBarcode.mockResolvedValueOnce({ error: { code: '42501', message: 'Åtkomst nekad' } });
+
+    await expect(rememberPlacement(product.householdId, product.barcode, place, 'dairy')).rejects.toThrow('Åtkomst nekad');
   });
 });

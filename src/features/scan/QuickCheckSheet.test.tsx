@@ -58,6 +58,7 @@ const product: Product = {
   nutriscore: 'b',
   nova: 2,
   packageWeightG: 500,
+  defaultPlaceId: null,
   defaultLocation: 'pantry',
   category: 'bread',
   imageUrl: null,
@@ -191,7 +192,13 @@ describe('QuickCheckSheet', () => {
       name: product.name,
       category: product.category,
       imageUrl: null,
+      scans: 1,
+      qtyType: 'count',
       count: 1,
+      level: 4,
+      amount: null,
+      unit: null,
+      expiresOn: null,
     }], expect.any(String));
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: keys.items('hh-1') });
     expect(container.querySelector('[role="status"]')?.textContent).toContain('lagts till i skafferiet');

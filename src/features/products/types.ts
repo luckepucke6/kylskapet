@@ -22,6 +22,7 @@ export interface Product {
   nutriscore: Nutrition['nutriscore'];
   nova: Nutrition['nova'];
   packageWeightG: number | null;
+  defaultPlaceId: string | null;
   defaultLocation: PlaceKind | null;
   category: ItemCategory | null;
   imageUrl: string | null;

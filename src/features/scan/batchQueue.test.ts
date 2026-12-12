@@ -47,6 +47,7 @@ const product: Product = {
   nutriscore: 'b',
   nova: 2,
   packageWeightG: 500,
+  defaultPlaceId: null,
   defaultLocation: 'pantry',
   category: 'bread',
   imageUrl: null,
@@ -263,5 +264,73 @@ describe('uppslag på batchsidan', () => {
     } finally {
       act(() => root.unmount());
     }
+  });
+});
+
+describe('skanningsradens detaljer', () => {
+  const details = {
+    placeId: 'pantry-1', category: 'bread', qtyType: 'count', count: 7,
+    level: 4, amount: null, unit: null, expiresOn: '2026-12-14',
+  } as const;
+
+  it('sparar detaljer på vald rad och låser dem när ett request-id har satts', () => {
+    const initial = scan([barcode, otherBarcode]);
+    const next = reduceBatchQueue(initial, { type: 'setDetails', barcode, details });
+
+    expect(next.entries).toEqual([{ ...initial.entries[0], details }, initial.entries[1]]);
+    expect(initial.entries[0].details).toBeUndefined();
+
+    const pending = reduceBatchQueue(next, { type: 'setRequestId', requestId });
+    const updated = reduceBatchQueue(pending, {
+      type: 'setDetails', barcode, details: { ...details, count: 9 },
+    });
+    expect(updated.entries[0].details).toEqual(details);
+  });
+
+  it('ökar både skanningsantalet och det redigerade antalet', () => {
+    const initial = reduceBatchQueue(scan([barcode]), { type: 'setDetails', barcode, details });
+    const next = reduceBatchQueue(initial, { type: 'scan', barcode });
+
+    expect(next.entries[0]).toEqual({
+      barcode, count: 2, status: 'queued', details: { ...details, count: 8 },
+    });
+  });
+
+  it('slänger ogiltiga detaljer från sparade data men behåller raden och giltiga detaljer', () => {
+    const [first, second] = scan([barcode, otherBarcode]).entries;
+    const getItem = () => JSON.stringify({
+      entries: [
+        { ...first, details: { ...details, qtyType: 'weight', amount: -1, unit: 'g' } },
+        { ...second, details },
+      ],
+    });
+
+    expect(loadBatchQueue('hh-1', { getItem })).toEqual({
+      state: { entries: [first, { ...second, details }], requestId: null }, error: null,
+    });
+  });
+
+  it('slänger detaljer med ett datum som inte finns i kalendern', () => {
+    const [entry] = scan([barcode]).entries;
+    const getItem = () => JSON.stringify({
+      entries: [{ ...entry, details: { ...details, expiresOn: '2026-02-30' } }],
+    });
+
+    expect(loadBatchQueue('hh-1', { getItem })).toEqual({
+      state: { entries: [entry], requestId: null }, error: null,
+    });
+  });
+
+  it('återställer en äldre sparad produkt utan defaultPlaceId med null', () => {
+    const legacyProduct: Partial<Product> = { ...product };
+    delete legacyProduct.defaultPlaceId;
+    const getItem = () => JSON.stringify({
+      entries: [{ barcode, count: 2, status: 'hit', product: legacyProduct }],
+    });
+
+    expect(loadBatchQueue('hh-1', { getItem })).toEqual({
+      state: { entries: [{ barcode, count: 2, status: 'hit', product }], requestId: null },
+      error: null,
+    });
   });
 });

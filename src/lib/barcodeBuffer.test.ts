@@ -6,14 +6,21 @@ import {
 } from './barcodeBuffer';
 
 describe('barcodeBuffer', () => {
-  it('buffers digits and starts a fresh buffer after a gap over 50 ms', () => {
+  it('buffers digits and starts a fresh buffer after a gap over 150 ms', () => {
     const first = pushBarcodeKey(EMPTY_BARCODE_BUFFER, '1', 0);
     const second = pushBarcodeKey(first.buffer, '2', 10);
-    const afterGap = pushBarcodeKey(second.buffer, '3', 61);
+    const afterGap = pushBarcodeKey(second.buffer, '3', 161);
 
     expect(first.buffer.digits).toBe('1');
     expect(second.buffer.digits).toBe('12');
     expect(afterGap.buffer.digits).toBe('3');
+  });
+
+  it('gives no shortcut when shortcuts are off', () => {
+    const lone = pushBarcodeKey(EMPTY_BARCODE_BUFFER, '1', 0).buffer;
+    expect(pushBarcodeKey(lone, 'Enter', 10, { shortcuts: false }).shortcut).toBeUndefined();
+    expect(pushBarcodeKey(lone, '2', 2000, { shortcuts: false }).shortcut).toBeUndefined();
+    expect(flushBarcodeBuffer(lone, 2000, 60, false).shortcut).toBeUndefined();
   });
 
   it.each([8, 14])('accepts Enter after a %i-digit scan', (length) => {
@@ -52,5 +59,34 @@ describe('barcodeBuffer', () => {
       consumed: false,
       shortcut: '4',
     });
+  });
+});
+
+describe('skannerns sluttecken', () => {
+  function feed(keys: string[]) {
+    let buffer = EMPTY_BARCODE_BUFFER;
+    // Minnesläget kan skicka nästa kod direkt, utan paus efter sluttecknet.
+    return keys.map((key, index) => {
+      const result = pushBarcodeKey(buffer, key, index * 5);
+      buffer = result.buffer;
+      return result;
+    });
+  }
+
+  it('avslutar en giltig kod med Tab', () => {
+    expect(feed([...'01234567', 'Tab']).at(-1)).toMatchObject({
+      scan: '01234567', consumed: true, buffer: EMPTY_BARCODE_BUFFER,
+    });
+  });
+
+  it.each(['', '1234567', '123456789012345'])('släpper igenom Tab efter bufferten %j', (digits) => {
+    const result = feed([...digits, 'Tab']).at(-1);
+    expect(result?.consumed).toBe(false);
+    expect(result?.scan).toBeUndefined();
+  });
+
+  it('ger två skanningar när minnesläget skickar två Enter-avslutade koder', () => {
+    const results = feed([...'01234567', 'Enter', ...'7312345678901', 'Enter']);
+    expect(results.flatMap(({ scan }) => scan === undefined ? [] : [scan])).toEqual(['01234567', '7312345678901']);
   });
 });

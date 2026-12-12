@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { CameraCapture } from '../../components/CameraCapture';
 import { supabase } from '../../lib/supabase';
-import { saveProduct } from '../products/api';
+import { rememberPlacement, saveProduct } from '../products/api';
+import { categories } from '../shopping/PutAwayFields';
+import { Chips } from '../../components/Choice';
+import type { ItemCategory, Place } from '../inventory/types';
 import { NUTRITION_UNCERTAIN_TEXT, nutritionStatus } from '../products/nutritionStatus';
 import type { BaseNutrition, Product } from '../products/types';
 
@@ -20,6 +24,8 @@ interface ProductVisionResult {
 interface ProductRescueFormProps {
   barcode: string;
   householdId: string;
+  /** Med platser visas platsval, och valet sparas som produktens standardplats. */
+  places?: Place[];
   onSaved: (product: Product) => void;
   onCancel: () => void;
 }
@@ -144,9 +150,12 @@ function numberValue(value: string): number | null {
 export function ProductRescueForm({
   barcode,
   householdId,
+  places = [],
   onSaved,
   onCancel,
 }: ProductRescueFormProps) {
+  const [category, setCategory] = useState<ItemCategory>('other');
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [nutrition, setNutrition] = useState<BaseNutrition>(emptyNutrition);
@@ -156,6 +165,7 @@ export function ProductRescueForm({
   const [source, setSource] = useState<'ai' | 'manual'>('manual');
   const [editing, setEditing] = useState(false);
   const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const status = nutritionStatus(nutrition);
@@ -213,6 +223,7 @@ export function ProductRescueForm({
       setError('Streckkoden är ogiltig.');
       return;
     }
+    const chosenPlace = places.find((place) => place.id === placeId);
     const product: Product = {
       householdId,
       barcode,
@@ -222,8 +233,9 @@ export function ProductRescueForm({
       nutriscore: null,
       nova: null,
       packageWeightG: numberValue(packageWeight),
-      defaultLocation: null,
-      category: 'other',
+      defaultPlaceId: chosenPlace?.id ?? null,
+      defaultLocation: chosenPlace && chosenPlace.kind !== 'custom' ? chosenPlace.kind : null,
+      category,
       imageUrl: null,
       allergens: [],
       traces: [],
@@ -237,6 +249,10 @@ export function ProductRescueForm({
     setError(null);
     try {
       await saveProduct(product);
+      if (chosenPlace) {
+        // Kolumnen default_place_id kommer med migration 0026; ett fel här ska inte stoppa räddningen.
+        await rememberPlacement(householdId, barcode, chosenPlace, category).catch(() => undefined);
+      }
       onSaved(product);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Produkten kunde inte sparas.');
@@ -252,14 +268,23 @@ export function ProductRescueForm({
           <h2 className="sk-title-2">Rädda okänd vara</h2>
           <p className="sk-small">{barcode}</p>
         </div>
-        <Button disabled={loadingPhoto} onClick={() => document.getElementById(`rescue-photo-${barcode}`)?.click()}>
-          {loadingPhoto ? 'Läser bilden…' : 'Fota förpackningen'}
-        </Button>
+        {cameraOpen ? (
+          <CameraCapture
+            onDone={(files) => {
+              setCameraOpen(false);
+              void readPhotos(files);
+            }}
+            onCancel={() => setCameraOpen(false)}
+          />
+        ) : (
+          <Button disabled={loadingPhoto} onClick={() => setCameraOpen(true)}>
+            {loadingPhoto ? 'Läser bilden…' : 'Fota förpackningen'}
+          </Button>
+        )}
         <input
           id={`rescue-photo-${barcode}`}
           type="file"
           accept="image/*"
-          capture="environment"
           multiple
           className="hidden"
           disabled={loadingPhoto}
@@ -269,6 +294,14 @@ export function ProductRescueForm({
             void readPhotos(files);
           }}
         />
+        <Button
+          variant="secondary"
+          className="self-start underline"
+          disabled={loadingPhoto}
+          onClick={() => document.getElementById(`rescue-photo-${barcode}`)?.click()}
+        >
+          Välj bild från telefonen
+        </Button>
         <Button variant="secondary" disabled={loadingPhoto} onClick={startManualEntry}>Fyll i själv</Button>
         {error && <p className="sk-small text-status-expired" role="alert">{error}</p>}
         <Button variant="secondary" onClick={onCancel}>Stäng</Button>
@@ -290,6 +323,22 @@ export function ProductRescueForm({
         <span className="sk-field-label">Märke</span>
         <input maxLength={80} value={brand} onChange={(event) => setBrand(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
       </label>
+      <div className="flex flex-col gap-2">
+        <span className="sk-field-label">Kategori</span>
+        <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
+      </div>
+      {places.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="sk-field-label">Plats</span>
+          <Chips
+            scroll
+            label="Plats"
+            options={places.map((place) => ({ value: place.id, label: place.name }))}
+            value={placeId ?? ''}
+            onChange={setPlaceId}
+          />
+        </div>
+      )}
       <fieldset className="flex flex-col gap-3">
         <legend className="sk-field-label">
           {basis === 'unknown'

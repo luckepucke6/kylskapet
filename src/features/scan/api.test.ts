@@ -14,7 +14,13 @@ const item: ScannedItemInput = {
   name: 'Knäckebröd',
   category: 'bread',
   imageUrl: 'https://example.com/bread.jpg',
+  scans: 2,
+  qtyType: 'count',
   count: 2,
+  level: 4,
+  amount: null,
+  unit: null,
+  expiresOn: null,
 };
 
 describe('addScannedItems', () => {
@@ -28,7 +34,7 @@ describe('addScannedItems', () => {
       { ...item, barcode: '01234567', name: 'Ris', category: 'dry', imageUrl: null, count: 1 },
     ], requestId)).resolves.toBeUndefined();
 
-    expect(rpc).toHaveBeenCalledExactlyOnceWith('add_scanned_items', {
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', {
       scanned_items: [
         {
           household_id: 'hh-1',
@@ -37,7 +43,13 @@ describe('addScannedItems', () => {
           name: 'Knäckebröd',
           category: 'bread',
           image_url: 'https://example.com/bread.jpg',
+          scans: 2,
+          qty_type: 'count',
           count: 2,
+          level: null,
+          amount: null,
+          unit: null,
+          expires_on: null,
           request_id: requestId,
         },
         {
@@ -47,7 +59,13 @@ describe('addScannedItems', () => {
           name: 'Ris',
           category: 'dry',
           image_url: null,
+          scans: 2,
+          qty_type: 'count',
           count: 1,
+          level: null,
+          amount: null,
+          unit: null,
+          expires_on: null,
           request_id: requestId,
         },
       ],
@@ -72,5 +90,69 @@ describe('addScannedItems', () => {
     rpc.mockResolvedValue({ error: { message: 'Hushållsåtkomst saknas' } });
 
     await expect(addScannedItems([item], requestId)).rejects.toThrow(new Error('Hushållsåtkomst saknas'));
+  });
+});
+
+describe('mängd och kompatibilitet vid batchregistrering', () => {
+  beforeEach(() => {
+    rpc.mockReset().mockResolvedValue({ error: null });
+  });
+
+  it('skickar nivå och vikt till v2 med null för mängdfält som inte används', async () => {
+    await addScannedItems([
+      { ...item, qtyType: 'level', level: 2, amount: 500, unit: 'g' },
+      { ...item, barcode: '01234567', qtyType: 'weight', amount: 250, unit: 'ml', expiresOn: '2026-12-14' },
+    ], requestId);
+
+    const common = {
+      household_id: 'hh-1', request_id: requestId, place_id: 'pantry-1',
+      name: 'Knäckebröd', category: 'bread', image_url: 'https://example.com/bread.jpg', scans: 2,
+    };
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', {
+      scanned_items: [
+        { ...common, barcode: item.barcode, qty_type: 'level', count: null, level: 2, amount: null, unit: null, expires_on: null },
+        { ...common, barcode: '01234567', qty_type: 'weight', count: null, level: null, amount: 250, unit: 'ml', expires_on: '2026-12-14' },
+      ],
+    });
+  });
+
+  it.each(['PGRST202', '42883'])('använder äldre RPC för antal utan datum vid %s', async (code) => {
+    rpc.mockResolvedValueOnce({ error: { code, message: 'RPC saknas' } });
+    await expect(addScannedItems([item, { ...item, barcode: '01234567', scans: 5, count: 5 }], requestId))
+      .resolves.toBeUndefined();
+
+    const legacyRow = {
+      household_id: 'hh-1', place_id: 'pantry-1', name: 'Knäckebröd',
+      category: 'bread', image_url: item.imageUrl, request_id: requestId,
+    };
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenNthCalledWith(1, 'add_scanned_items_v2', expect.any(Object));
+    expect(rpc).toHaveBeenNthCalledWith(2, 'add_scanned_items', {
+      scanned_items: [
+        { ...legacyRow, barcode: item.barcode, count: 2 },
+        { ...legacyRow, barcode: '01234567', count: 5 },
+      ],
+    });
+  });
+
+  it.each<Partial<ScannedItemInput>>([
+    { qtyType: 'level' },
+    { qtyType: 'weight', amount: 250, unit: 'g' },
+    { expiresOn: '2026-12-14' },
+    // Äldre RPC skapar en skanning per styck, så antal ≠ skanningar kräver v2.
+    { count: 5 },
+  ])('rapporterar att databasen behöver uppdateras för %j', async (change) => {
+    rpc.mockResolvedValueOnce({ error: { code: 'PGRST202', message: 'RPC saknas' } });
+    // En enda rad som kräver v2 ska hindra reservanropet för hela batchen.
+    await expect(addScannedItems([item, { ...item, barcode: '01234567', ...change }], requestId))
+      .rejects.toThrow('Databasen behöver uppdateras');
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', expect.any(Object));
+  });
+
+  it('kastar ett vanligt databasfel utan att prova äldre RPC', async () => {
+    rpc.mockResolvedValueOnce({ error: { code: '42501', message: 'Åtkomst nekad' } });
+
+    await expect(addScannedItems([item], requestId)).rejects.toThrow('Åtkomst nekad');
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', expect.any(Object));
   });
 });

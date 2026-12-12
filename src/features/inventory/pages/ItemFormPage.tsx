@@ -10,6 +10,7 @@ import { SkeletonCard } from '../../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
 import { lookupProduct, productToScanned } from '../../products/lookup';
+import { rememberPlacement } from '../../products/api';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { keys } from '../../../lib/queryKeys';
@@ -98,6 +99,9 @@ export function ItemFormPage({
   // Versionsvakt: bara det senaste uppslaget får skriva till formuläret
   const lookupVersion = useRef(0);
   const lookupAbort = useRef<AbortController | null>(null);
+  // handleDetected fångar lookup en gång: läs platserna via ref så att listan är aktuell.
+  const placesRef = useRef(places);
+  placesRef.current = places;
   const [imageZoom, setImageZoom] = useState(false);
   const zoomRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? '');
@@ -176,6 +180,12 @@ export function ItemFormPage({
         // Blev varan slut? Fråga om den ska på inköpslistan.
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
       } else await addItem({ household_id: householdId, ...input });
+      const savedBarcode = input.barcode;
+      const savedPlace = places.find((place) => place.id === placeId);
+      if (savedBarcode && savedPlace) {
+        // Minnet är en bonus: ett fel här ska inte stoppa sparandet.
+        await rememberPlacement(householdId, savedBarcode, savedPlace, category).catch(() => undefined);
+      }
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
       if (!mounted.current) return;
       const target = `/plats/${placeId}`;
@@ -228,6 +238,8 @@ export function ItemFormPage({
       setBarcode(product.barcode);
       setName(product.name);
       setCategory(product.category);
+      const rememberedPlace = placesRef.current.find((place) => place.id === result.product.defaultPlaceId);
+      if (rememberedPlace && !id) setPlaceId(rememberedPlace.id);
       setImageUrl(product.imageUrl);
       setNutrition(product.nutrition);
       setSearchTerms(product.searchTerms);

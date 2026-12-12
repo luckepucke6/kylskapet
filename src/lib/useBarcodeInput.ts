@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { dispatchShortcut } from '../components/KeyboardShortcuts/KeyboardShortcutsOverlay';
 import {
   BARCODE_FLUSH_DELAY_MS,
+  BARCODE_MAX_GAP_MS,
+  BARCODE_TOUCH_MAX_GAP_MS,
   EMPTY_BARCODE_BUFFER,
   flushBarcodeBuffer,
   pushBarcodeKey,
@@ -13,6 +15,13 @@ import { isEditableTarget } from './keyboardShortcuts';
 export interface UseBarcodeInputOptions extends BarcodeBufferOptions {
   onScan: (barcode: string) => void;
   enabled: boolean;
+}
+
+// Pekskärm (iPhone, iPad även med tangentbord/styrplatta): Bluetooth-skannrar skickar för
+// långsamt för den snäva gränsen, och sifferkortkommandon behövs inte där.
+function isTouchDevice(): boolean {
+  return navigator.maxTouchPoints > 0 ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
 }
 
 function isBlocked(target: EventTarget | null = null): boolean {
@@ -29,7 +38,8 @@ export function useBarcodeInput({
   enabled,
   minLength = 8,
   maxLength = 14,
-  maxGapMs = 50,
+  maxGapMs,
+  shortcuts,
 }: UseBarcodeInputOptions): void {
   const onScanRef = useRef(onScan);
   useEffect(() => {
@@ -39,9 +49,12 @@ export function useBarcodeInput({
   useEffect(() => {
     if (!enabled) return;
 
+    const touch = isTouchDevice();
+    const gapMs = maxGapMs ?? (touch ? BARCODE_TOUCH_MAX_GAP_MS : BARCODE_MAX_GAP_MS);
+    const allowShortcuts = shortcuts ?? !touch;
     let buffer = EMPTY_BARCODE_BUFFER;
     let timer: number | undefined;
-    const flushDelay = Math.max(BARCODE_FLUSH_DELAY_MS, maxGapMs);
+    const flushDelay = Math.max(BARCODE_FLUSH_DELAY_MS, gapMs);
 
     function reset() {
       window.clearTimeout(timer);
@@ -55,7 +68,7 @@ export function useBarcodeInput({
       }
 
       const now = performance.now();
-      const result = flushBarcodeBuffer(buffer, now, flushDelay);
+      const result = flushBarcodeBuffer(buffer, now, flushDelay, allowShortcuts);
       buffer = result.buffer;
       if (buffer.digits) {
         timer = window.setTimeout(flush, Math.ceil(flushDelay - (now - buffer.lastAt)));
@@ -76,7 +89,12 @@ export function useBarcodeInput({
       if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
 
       window.clearTimeout(timer);
-      const result = pushBarcodeKey(buffer, event.key, performance.now(), { minLength, maxLength, maxGapMs });
+      const result = pushBarcodeKey(buffer, event.key, performance.now(), {
+        minLength,
+        maxLength,
+        maxGapMs: gapMs,
+        shortcuts: allowShortcuts,
+      });
       buffer = result.buffer;
 
       if (result.consumed) {
@@ -97,5 +115,5 @@ export function useBarcodeInput({
       window.removeEventListener('blur', reset);
       reset();
     };
-  }, [enabled, minLength, maxLength, maxGapMs]);
+  }, [enabled, minLength, maxLength, maxGapMs, shortcuts]);
 }

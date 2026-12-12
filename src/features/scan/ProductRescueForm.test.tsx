@@ -3,14 +3,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { invoke, saveProduct } = vi.hoisted(() => ({
+const { invoke, rememberPlacement, saveProduct } = vi.hoisted(() => ({
   invoke: vi.fn(),
+  rememberPlacement: vi.fn(),
   saveProduct: vi.fn(),
 }));
 
 vi.mock('../../lib/supabase', () => ({ supabase: { functions: { invoke } } }));
-vi.mock('../products/api', () => ({ saveProduct }));
+vi.mock('../products/api', () => ({ rememberPlacement, saveProduct }));
 
+import type { Place } from '../inventory/types';
 import { ProductRescueForm } from './ProductRescueForm';
 
 const barcode = '7312345678901';
@@ -34,6 +36,7 @@ describe('ProductRescueForm', () => {
     vi.resetAllMocks();
     invoke.mockResolvedValue({ data: visionProduct, error: null });
     saveProduct.mockResolvedValue(undefined);
+    rememberPlacement.mockResolvedValue(undefined);
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -102,6 +105,31 @@ describe('ProductRescueForm', () => {
     expect(saveProduct).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       barcode, householdId, name: 'Havregryn', source: 'manual',
     }));
+  });
+
+  it('sparar vald kategori och plats och lämnar dem vidare till onSaved', async () => {
+    const pantry: Place = { id: 'pantry-1', household_id: householdId, name: 'Skafferi', kind: 'pantry', sort_order: 0 };
+    const fridge: Place = { ...pantry, id: 'fridge-1', kind: 'fridge', name: 'Kyl' };
+    act(() => root.render(
+      <ProductRescueForm
+        barcode={barcode} householdId={householdId} places={[pantry, fridge]} onSaved={onSaved} onCancel={onCancel}
+      />,
+    ));
+    act(() => button('Fyll i själv')?.click());
+    const input = nameInput();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setValue.call(input, 'Yoghurt');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      button('Mejeri')?.click();
+      button('Kyl')?.click();
+    });
+    await act(async () => button('Spara vara')?.click());
+
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      name: 'Yoghurt', category: 'dairy', defaultPlaceId: fridge.id, defaultLocation: 'fridge',
+    }));
+    expect(rememberPlacement).toHaveBeenCalledExactlyOnceWith(householdId, barcode, fridge, 'dairy');
   });
 
   it('sparar fototolkade produktuppgifter med source ai', async () => {

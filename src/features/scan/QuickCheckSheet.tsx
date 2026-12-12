@@ -64,7 +64,13 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       name: Array.from(product.name.trim()).slice(0, 100).join(''),
       category: product.category ?? 'other',
       imageUrl: product.imageUrl,
+      scans: 1,
+      qtyType: 'count',
       count: 1,
+      level: 4,
+      amount: null,
+      unit: null,
+      expiresOn: null,
     }], requestId);
     await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
     setAddRequestId(null);
@@ -126,6 +132,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
               <ProductRescueForm
                 barcode={result.barcode}
                 householdId={householdId}
+                places={places}
                 onSaved={(savedProduct) => {
                   setResult({ status: 'hit', product: savedProduct, from: 'cache' });
                   setRescuing(false);

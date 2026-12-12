@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import type { ItemCategory, PlaceKind } from '../inventory/types';
+import type { ItemCategory, Place, PlaceKind } from '../inventory/types';
 import type { BaseNutrition, NutritionStatus, Product, ProductSource } from './types';
 
 type ProductRow = {
@@ -11,6 +11,7 @@ type ProductRow = {
   nutriscore: Product['nutriscore'];
   nova: Product['nova'];
   package_weight_g: number | null;
+  default_place_id?: string | null;
   default_location: PlaceKind | null;
   category: ItemCategory | null;
   image_url: string | null;
@@ -72,6 +73,7 @@ export function toRow(product: Product): ProductRow {
     nutriscore: product.nutriscore,
     nova: product.nova,
     package_weight_g: product.packageWeightG,
+    // Migration 0026 adds this column; only the RPC and rememberPlacement write it.
     default_location: product.defaultLocation,
     category: product.category,
     image_url: product.imageUrl,
@@ -100,6 +102,7 @@ export function fromRow(value: unknown): Product {
       ? nova as NonNullable<Product['nova']>
       : null,
     packageWeightG: finiteNumberOrNull(row.package_weight_g),
+    defaultPlaceId: stringOrNull(row.default_place_id),
     defaultLocation: enumValue(row.default_location, places),
     category: enumValue(row.category, categories),
     imageUrl: stringOrNull(row.image_url),
@@ -141,4 +144,25 @@ export async function saveProduct(product: Product): Promise<void> {
     .from('products')
     .upsert(toRow(product), { onConflict: 'household_id,barcode' });
   if (error) throw new Error(error.message);
+}
+
+// Kommer ihåg var och som vad en produkt senast lades in, så att nästa skanning förifylls.
+// Uppdaterar bara en produkt som redan finns (ingen upsert). Kräver migration 0026;
+// saknas kolumnen ignoreras felet så att sparandet av varan inte stoppas.
+export async function rememberPlacement(
+  householdId: string,
+  barcode: string,
+  place: Pick<Place, 'id' | 'kind'>,
+  category: ItemCategory,
+): Promise<void> {
+  const { error } = await supabase
+    .from('products')
+    .update({
+      default_place_id: place.id,
+      ...(place.kind !== 'custom' ? { default_location: place.kind } : {}),
+      category,
+    })
+    .eq('household_id', householdId)
+    .eq('barcode', barcode);
+  if (error && error.code !== 'PGRST204' && error.code !== '42703') throw new Error(error.message);
 }
