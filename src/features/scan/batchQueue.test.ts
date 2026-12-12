@@ -201,8 +201,8 @@ describe('reduceBatchQueue', () => {
 });
 
 describe('lagring av skanningskön', () => {
-  beforeEach(() => window.sessionStorage.clear());
-  afterEach(() => window.sessionStorage.clear());
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => window.localStorage.clear());
 
   it('återställer träffar och request-id per hushåll och köar om pågående uppslag', () => {
     const state: BatchQueueState = {
@@ -278,11 +278,11 @@ describe('uppslag på batchsidan', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
-    window.sessionStorage.clear();
+    window.localStorage.clear();
   });
 
   afterEach(() => {
-    window.sessionStorage.clear();
+    window.localStorage.clear();
     vi.unstubAllGlobals();
   });
 

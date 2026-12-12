@@ -288,7 +288,7 @@ export function loadBatchQueue(
   storage?: Pick<Storage, 'getItem'>,
 ): { state: BatchQueueState; error: string | null } {
   try {
-    const stored = (storage ?? window.sessionStorage).getItem(`skafferi-scan-batch:${householdId}`);
+    const stored = (storage ?? window.localStorage).getItem(`skafferi-scan-batch:${householdId}`);
     if (!stored) return { state: EMPTY_BATCH_QUEUE, error: null };
     const parsed: unknown = JSON.parse(stored);
     if (Array.isArray(parsed)) return { state: migrateLegacyQueue(parsed), error: null };
@@ -361,7 +361,7 @@ export function saveBatchQueue(
       lookups: state.lookups,
       ...(state.requestId ? { requestId: state.requestId } : {}),
     };
-    (storage ?? window.sessionStorage).setItem(`skafferi-scan-batch:${householdId}`, JSON.stringify(saved));
+    (storage ?? window.localStorage).setItem(`skafferi-scan-batch:${householdId}`, JSON.stringify(saved));
     return null;
   } catch {
     return 'Skanningskön kunde inte sparas i den här webbläsaren.';

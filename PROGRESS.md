@@ -139,6 +139,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Nivåindikatorn har 36 px tryckyta på smala skärmar (avvägning, kan återställas till 44 px)
 
 ## 📓 Logg
+- 2026-12-12 – Radifyllningen är mergad till main och pushad. Unslop-fixar (stegare 48x56, kortare etiketter, fieldset utan överflöde). Bäst före går nu tillbaka till 2020: migration 0028 (`current_date - 3650`) körd i produktion via `db query -f` med Lucas OK, plus klientkontroll av datum och vikt före sparning och fler år i ExpiryPicker. Versionsetikett "v.N" uppe till höger (antal commits vid bygget, `fetch-depth: 0` i Pages-workflowen), commit 573bde9, v.78. Gren `feat/inline-radifyllning` finns kvar.
 - 2026-12-12 – Byggde radifyllning i Skanna flera (gren `feat/inline-radifyllning`, plan i `docs/plans/2026-12-12-inline-radifyllning.md`): nivå/antal/vikt och bäst före direkt på varje rad i Hittade och Okända, "Fler val" öppnar arket. Copilot skrev koden, Codex testerna. tsc rent, 597 tester gröna, testat i webbläsaren på 800 och 390 px. Ej committat, ingen migration.
 - 2026-12-12 – Planerade snabb nivå och bäst före vid skanning samt nollställning av lagret (`docs/plans/2026-12-12-snabbskanning.md`). Ändrade sedan kön till en rad per fysisk vara. Inget byggt.
 - 2026-11-30 – Testade resterande flöden, förbättrade felmeddelanden vid inloggning och byggde hushållsinbjudan. Inget är committat.

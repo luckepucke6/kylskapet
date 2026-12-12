@@ -60,7 +60,7 @@ describe('ScanBatchPage', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
-    window.sessionStorage.clear();
+    window.localStorage.clear();
     container = document.createElement('div');
     root = createRoot(container);
     lookupProduct.mockImplementation(async (code: string) => code === barcode
@@ -71,7 +71,7 @@ describe('ScanBatchPage', () => {
 
   afterEach(() => {
     act(() => root.unmount());
-    window.sessionStorage.clear();
+    window.localStorage.clear();
     vi.unstubAllGlobals();
   });
 
