@@ -12,7 +12,7 @@ import { PlaceCard } from '../../../components/PlaceCard';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { SkeletonPlaceCard } from '../../../components/Skeleton/SkeletonPlaceCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
-import { daysUntil } from '../../../lib/dates';
+import { daysUntil, expiryStatus } from '../../../lib/dates';
 import { prefetchPlace } from '../../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { useHousehold } from '../../auth/useHousehold';
@@ -51,7 +51,7 @@ export function HomePage() {
   const autoStartHandled = useRef(false);
   const returnPlaceId = (location.state as { returnPlaceId?: string } | null)?.returnPlaceId;
   const placeEntranceShown = useRef(false);
-  const now = new Date();
+  const [now, setNow] = useState(() => new Date());
   const { signOut } = useAuth();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
@@ -62,6 +62,24 @@ export function HomePage() {
   const returningToPlace = Boolean(returnPlaceId) || (navigationType === 'POP' && location.key !== 'default');
   const animatePlaces = !placeEntranceShown.current && !returningToPlace;
   if (!placesPending && places.length) placeEntranceShown.current = true;
+
+  useEffect(() => {
+    const updateWhenVisible = () => {
+      if (document.visibilityState === 'visible') setNow(new Date());
+    };
+    // Håll datumstatus aktuell även om sidan ligger öppen över midnatt.
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const midnightTimeout = window.setTimeout(
+      () => setNow(new Date()),
+      nextMidnight.getTime() - Date.now(),
+    );
+
+    document.addEventListener('visibilitychange', updateWhenVisible);
+    return () => {
+      window.clearTimeout(midnightTimeout);
+      document.removeEventListener('visibilitychange', updateWhenVisible);
+    };
+  }, [now]);
 
   useEffect(() => {
     if (guideOpen) return;
@@ -101,8 +119,8 @@ export function HomePage() {
 
   const availableItems = items.filter(isAvailable);
   const soon = availableItems
-    .filter((item) => item.expires_on && (daysUntil(item.expires_on) ?? Infinity) <= 3)
-    .sort((a, b) => (daysUntil(a.expires_on) ?? 0) - (daysUntil(b.expires_on) ?? 0))
+    .filter((item) => expiryStatus(item.expires_on, now) === 'soon')
+    .sort((a, b) => (daysUntil(a.expires_on, now) ?? 0) - (daysUntil(b.expires_on, now) ?? 0))
     .map((item) => ({
       namn: item.name,
       kategori: categoryLabel(item.category),
@@ -149,8 +167,9 @@ export function HomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {places.map((place, index) => {
               const placeItems = availableItems.filter((item) => item.place_id === place.id);
-              const expiring = placeItems.filter(
-                (item) => item.expires_on && (daysUntil(item.expires_on) ?? Infinity) <= 3,
+              const antalSnart = placeItems.filter((item) => expiryStatus(item.expires_on, now) === 'soon').length;
+              const antalPasserat = placeItems.filter(
+                (item) => expiryStatus(item.expires_on, now) === 'expired',
               ).length;
               return (
                 <Enter index={index} enabled={animatePlaces} key={place.id}>
@@ -159,7 +178,8 @@ export function HomePage() {
                     transitionBack={returnPlaceId === place.id || navigationType === 'POP'}
                     plats={place.name}
                     antalVaror={placeItems.length}
-                    antalSnart={expiring}
+                    antalSnart={antalSnart}
+                    antalPasserat={antalPasserat}
                     onClick={() => navigate(`/plats/${place.id}`, { state: { name: place.name, fromPlaceCard: true } })}
                     onPointerDown={() => {
                       if (householdId) void prefetchPlace(queryClient, householdId, place.id);

@@ -81,6 +81,10 @@ describe('ScanBatchPage', () => {
     return control!;
   }
 
+  function queueRows() {
+    return [...container.querySelectorAll('[aria-labelledby="scan-queue-title"] > ul > li')];
+  }
+
   async function scanFoundAndUnknown() {
     await act(async () => root.render(<ScanBatchPage />));
     await act(async () => button('Starta skanning').click());
@@ -91,12 +95,54 @@ describe('ScanBatchPage', () => {
     });
   }
 
+  it.each([
+    ['vid inläsning', false],
+    ['efter automatiskt produktuppslag', true],
+  ] as const)('autosparar inte över ett osäkrat råvärde %s', async (_description, startScanning) => {
+    const queueKey = 'skafferi-scan-batch:hh-1';
+    const backupKey = `${queueKey}:backup`;
+    const raw = JSON.stringify({
+      version: 2,
+      rows: [{ id: 'sparad-rad', barcode, count: 1, quick: 'done' }, null],
+      lookups: { [barcode]: { status: 'pending' } },
+    });
+    window.localStorage.setItem(queueKey, raw);
+    window.localStorage.setItem(backupKey, 'tidigare säkerhetskopia');
+
+    // Bara backupskrivningar blockeras, så en autosparning kan skriva över originalet.
+    const originalSetItem = Storage.prototype.setItem;
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === backupKey || key.startsWith(`${backupKey}:`)) {
+        throw new DOMException('Säkerhetskopiering blockerad', 'QuotaExceededError');
+      }
+      originalSetItem.call(this, key, value);
+    });
+    try {
+      await act(async () => root.render(<ScanBatchPage />));
+      expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/inte säkerhetskopieras/i);
+      expect(queueRows()).toHaveLength(1);
+
+      if (startScanning) {
+        await act(async () => button('Starta skanning').click());
+        expect(queueRows()[0].textContent).toContain(product.name);
+      }
+
+      expect(window.localStorage.getItem(queueKey)).toBe(raw);
+      expect(window.localStorage.getItem(backupKey)).toBe('tidigare säkerhetskopia');
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
   it('fäller ut vald rad och stänger den när en annan rad öppnas', async () => {
     await scanFoundAndUnknown();
-    const found = container.querySelector('[aria-labelledby="scan-found-title"]')!;
-    const unknown = container.querySelector('[aria-labelledby="scan-unknown-title"]')!;
+    const rows = queueRows();
+    const found = rows.find((row) => row.textContent?.includes(barcode))!;
+    const unknown = rows.find((row) => row.textContent?.includes(otherBarcode))!;
     const editor = '[role="group"][aria-label="Antal"]';
 
+    expect(found).toBeDefined();
+    expect(unknown).toBeDefined();
     expect(container.querySelector(editor)).toBeNull();
 
     act(() => button('Oöppnad · 1 st', found).click());
@@ -104,7 +150,7 @@ describe('ScanBatchPage', () => {
     expect(found.querySelector(editor)).not.toBeNull();
     expect(unknown.querySelector(editor)).toBeNull();
 
-    // En öppen hittad rad ska stängas även när nästa rad finns under Okända.
+    // Bara en rad ska vara öppen åt gången, oavsett uppslagsstatus.
     act(() => button('Oöppnad · 1 st', unknown).click());
 
     expect(found.querySelector(editor)).toBeNull();
@@ -120,6 +166,9 @@ describe('ScanBatchPage', () => {
     expect(addScannedItems).toHaveBeenCalledExactlyOnceWith([
       expect.objectContaining({ barcode, placeId: pantry.id, scans: 1, qtyType: 'count', count: 1 }),
     ], expect.any(String));
-    expect(container.querySelector('[aria-labelledby="scan-unknown-title"]')?.textContent).toContain(otherBarcode);
+    const rows = queueRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Okänd streckkod');
+    expect(rows[0].textContent).toContain(otherBarcode);
   });
 });

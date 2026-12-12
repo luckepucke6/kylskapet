@@ -202,3 +202,12 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 - 2026-12-12: Fotoflödet i ProductRescueForm fixat (FileList tömdes av value='' före läsning; nu Array.from först). Provat med riktig bild: product-vision fungerar. Ej committat. Kvar: verifiera kvoträkning, batch-test (Wake Lock, snabbkoll), PR.
 - 2026-12-12: Kvot räknas (rad i product_vision_usage), rescue-flöde + Lägg till alla OK. Kvar: snabbkoll/Wake Lock-test, PR.
 - 2026-12-12: Batch /skanna och snabbkoll provade OK i desktop. Wake Lock ej verifierad (visas bara på mobil/HTTPS). Kvar: PR (väntar på Lucas OK att committa).
+
+## Förbättringar, leverans A (gren feat/forbattringar-a, plan docs/plans/2026-12-12-forbattringar.md, ej committat)
+- 2026-12-12: Steg 0 klart (kö-backup vid oläsbar kö, version > 2 räknas som oläsbar). Steg 1 klart (Datum passerat på Hem och platskort). Steg 3 klart (en rad per skanning, MAX_BATCH_ROWS 200 med varning från 180). 319 tester gröna, tsc OK. Kvar i A: steg 4 (tre senaste), steg 9 (sök), sedan helsvit, bygge, webbläsarkontroll 390/1024, unslop och codex-reviewer på steg 0 och 3.
+- 2026-12-12: Steg 4 klart (gemensam kölista ScanQueueList, tre senaste, Senast, Visa alla, N behöver fyllas i). 626 tester gröna, tsc OK. Ej kontrollerat i webbläsare ännu. Kvar i A: steg 9 (sök), helsvit, bygge, webbläsare 390/1024, unslop, codex-reviewer.
+- 2026-12-12: Steg 9 klart (sök i lager och plats, filterInventoryItems med NFC-normalisering, InventorySearch). Kvar i A: webbläsarkontroll 390/1024, unslop, codex-reviewer på steg 0 och 3.
+
+- Leverans A, webbläsarkontroll klar (390 och 1024 px): sök i Lager (en rensaknapp, träffantal), skanningskö (tre senaste, Senast, Visa alla, N behöver fyllas i). Hela sviten 647/647 och bygget OK. Kvar: unslop-audit, codex-reviewer på steg 0 och 3. Inget committat.
+
+- Leverans A, granskningsfynd 1-4 åtgärdade (codex-reviewer): råvärdesskydd vid misslyckad backup (protectRaw, inget autospar över originalet), delvis avvisade detaljer behålls och säkras, okända radfält bevaras, dubblett-id får nytt id med backup (båda format). Singularformer i kölistan. Hela sviten 653/653, bygget OK. Kvar: fynd 5-8 (mindre), commit efter Lucas OK.

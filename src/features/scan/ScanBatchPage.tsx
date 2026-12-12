@@ -9,41 +9,22 @@ import { usePlaces } from '../inventory/hooks';
 import { keys } from '../../lib/queryKeys';
 import { lookupProduct } from '../products/lookup';
 import type { Product } from '../products/types';
-import { checkProduct } from '../shopping/preferences';
-import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { useSettings } from '../settings/hooks';
 import { addScannedItems, isScannedItemsNetworkError } from './api';
 import { ProductRescueForm } from './ProductRescueForm';
 import {
   EMPTY_BATCH_QUEUE,
-  defaultRowDetails,
+  MAX_BATCH_ROWS,
   loadBatchQueue,
   reduceBatchQueue,
   saveBatchQueue,
-  type BatchEntryDetails,
 } from './batchQueue';
 import { effectiveDetails } from './scanDetails';
 import { ScanEntrySheet } from './ScanEntrySheet';
 import { QuickEntryPanel } from './QuickEntryPanel';
-import { RowInlineEditor } from './RowInlineEditor';
+import { ScanQueueList } from './ScanQueueList';
 import { playScanSound, unlockScanAudio } from './scanSound';
 import { useWakeLock } from '../../lib/useWakeLock';
-import { getLevelLabel, type Level } from '../../lib/levels';
-
-function detailsSummary(details: BatchEntryDetails): string {
-  const quantity = details.qtyType === 'count'
-    ? `Oöppnad · ${details.count} st`
-    : details.qtyType === 'level'
-      ? getLevelLabel(details.level as Level)
-      : `${details.amount ?? 0} ${details.unit ?? 'g'}`;
-  const expiry = details.expiresOn
-    ? ` · bäst före ${new Date(`${details.expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
-      day: 'numeric',
-      month: 'short',
-    })}`
-    : '';
-  return `${quantity}${expiry}`;
-}
 
 export function ScanBatchPage() {
   const queryClient = useQueryClient();
@@ -55,6 +36,7 @@ export function ScanBatchPage() {
   const [started, setStarted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [hydratedHousehold, setHydratedHousehold] = useState<string | null>(null);
   const [scanPausedMessage, setScanPausedMessage] = useState(false);
@@ -63,6 +45,8 @@ export function ScanBatchPage() {
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const controllers = useRef(new Map<string, AbortController>());
   const scanMessageTimer = useRef<number | null>(null);
+  const protectedRawQueue = useRef<{ householdId: string; state: typeof queue } | null>(null);
+  const userChangePending = useRef(false);
   const [slotTick, setSlotTick] = useState(0);
   const wakeLock = useWakeLock(started);
 
@@ -70,14 +54,30 @@ export function ScanBatchPage() {
     if (!householdId || hydratedHousehold === householdId) return;
     const loaded = loadBatchQueue(householdId);
     dispatch({ type: 'restore', state: loaded.state });
-    setStorageError(loaded.error);
+    protectedRawQueue.current = loaded.protectRaw
+      ? { householdId, state: loaded.state }
+      : null;
+    setLoadError(loaded.error);
     setHydratedHousehold(householdId);
   }, [householdId, hydratedHousehold]);
 
   useEffect(() => {
     if (!householdId || hydratedHousehold !== householdId) return;
+    const protectedQueue = protectedRawQueue.current;
+    if (protectedQueue?.householdId === householdId) {
+      if (queue === protectedQueue.state) return;
+      // Lookup progress must not release protection for an unbacked raw value.
+      if (!userChangePending.current) return;
+      protectedRawQueue.current = null;
+    }
+    userChangePending.current = false;
     setStorageError(saveBatchQueue(householdId, queue));
   }, [householdId, hydratedHousehold, queue]);
+
+  function dispatchUserChange(action: Parameters<typeof dispatch>[0]) {
+    if (reduceBatchQueue(queue, action) !== queue) userChangePending.current = true;
+    dispatch(action);
+  }
 
   useEffect(() => {
     if (!started || !householdId || hydratedHousehold !== householdId || queue.requestId) return;
@@ -129,7 +129,7 @@ export function ScanBatchPage() {
       }, 2500);
       return;
     }
-    dispatch({ type: 'scan', barcode });
+    dispatchUserChange({ type: 'scan', barcode });
   }, [queue.requestId, started]);
 
   useEffect(() => register(receiveScan), [receiveScan, register]);
@@ -139,30 +139,6 @@ export function ScanBatchPage() {
       && queue.lookups[row.barcode]?.product),
     [queue.lookups, queue.rows],
   );
-  const unknown = useMemo(
-    () => queue.rows.filter((row) => ['unknown', 'error'].includes(queue.lookups[row.barcode]?.status ?? '')),
-    [queue.lookups, queue.rows],
-  );
-  const foundGroups = useMemo(() => {
-    const groups = new Map<string, { barcode: string; rows: typeof found; product: Product }>();
-    for (const row of found) {
-      const product = queue.lookups[row.barcode]?.product;
-      if (!product) continue;
-      const group = groups.get(row.barcode);
-      if (group) group.rows.push(row);
-      else groups.set(row.barcode, { barcode: row.barcode, rows: [row], product });
-    }
-    return [...groups.values()];
-  }, [found, queue.lookups]);
-  const unknownGroups = useMemo(() => {
-    const groups = new Map<string, typeof unknown>();
-    for (const row of unknown) {
-      const group = groups.get(row.barcode);
-      if (group) group.push(row);
-      else groups.set(row.barcode, [row]);
-    }
-    return [...groups.entries()];
-  }, [unknown]);
   const foundCount = found.reduce((sum, row) => sum + row.count, 0);
   const [stickyQuickId, setStickyQuickId] = useState<string | null>(null);
   const activeQuickRow = found.find((row) => row.id === stickyQuickId && row.quick !== 'done')
@@ -181,8 +157,6 @@ export function ScanBatchPage() {
     ? queue.rows.find((row) => row.id === detailsRowId && queue.lookups[row.barcode]?.status === 'found')
     : undefined;
   const detailsProduct = detailsEntry ? queue.lookups[detailsEntry.barcode]?.product : undefined;
-  const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
-
   async function startScanning() {
     setSaveError(null);
     try {
@@ -236,7 +210,7 @@ export function ScanBatchPage() {
         };
       });
       const totalScans = items.reduce((sum, item) => sum + item.scans, 0);
-      if (items.length > 200) throw new Error('En batch kan innehålla högst 200 rader.');
+      if (items.length > MAX_BATCH_ROWS) throw new Error('En batch kan innehålla högst 200 rader.');
       if (totalScans > 1000) throw new Error('En batch kan innehålla högst 1000 varor.');
 
       requestId = queue.requestId ?? crypto.randomUUID();
@@ -254,6 +228,7 @@ export function ScanBatchPage() {
       }
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
       dispatch({ type: 'setRequestId', requestId: null });
+      userChangePending.current = true;
       dispatch({ type: 'removeMany', ids: found.map((row) => row.id) });
     } catch (reason) {
       if (requestId === null && queue.requestId) {
@@ -267,7 +242,7 @@ export function ScanBatchPage() {
   }
 
   function completeRescue(product: Product) {
-    dispatch({ type: 'rescue', barcode: product.barcode, product });
+    dispatchUserChange({ type: 'rescue', barcode: product.barcode, product });
     setRescueBarcode(null);
   }
 
@@ -291,9 +266,9 @@ export function ScanBatchPage() {
         </Button>
       </header>
 
-      {(householdError || placesError || settingsError || storageError || saveError) && (
+      {(householdError || placesError || settingsError || loadError || storageError || saveError) && (
         <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
-          {householdError || placesError || settingsError || storageError || saveError}
+          {householdError || placesError || settingsError || loadError || storageError || saveError}
         </p>
       )}
       {started && (
@@ -307,145 +282,34 @@ export function ScanBatchPage() {
       {scanPausedMessage && (
         <p className="mb-4 sk-small" role="status">Sparar – skanna igen om en stund.</p>
       )}
+      {queue.rows.length >= 180 && (
+        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
+          {queue.rows.length >= MAX_BATCH_ROWS
+            ? 'Kön är full (200 rader). Spara innan du skannar fler.'
+            : `${queue.rows.length} av ${MAX_BATCH_ROWS} rader. Spara kön innan du skannar fler.`}
+        </p>
+      )}
 
-      <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
-        <section className="sk-card flex flex-col gap-3" aria-labelledby="scan-found-title">
-          <h2 className="sk-title-2" id="scan-found-title">Hittade</h2>
-          {found.length ? (
-            <ul className="flex flex-col gap-3">
-              {foundGroups.map(({ barcode, rows, product }) => {
-                return (
-                  <li key={barcode} className="flex flex-col gap-2 border-b border-border pb-3 last:border-0">
-                    <div className="flex items-center gap-3">
-                      {product.imageUrl && (
-                        <img src={product.imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
-                      )}
-                      <div>
-                        <p className="m-0 font-bold">{product.name}</p>
-                        <p className="m-0 sk-small">{barcode}</p>
-                      </div>
-                    </div>
-                    <ul className="flex flex-col gap-2">
-                      {rows.map((entry) => {
-                        const details = effectiveDetails(entry, product, places);
-                        return (
-                          <li key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-2">
-                            <p className="m-0 min-w-0">
-                              <Button
-                                variant="secondary"
-                                className="min-h-14 w-full justify-start text-left"
-                                disabled={Boolean(queue.requestId)}
-                                onClick={() => setOpenRowId(openRowId === entry.id ? null : entry.id)}
-                              >
-                                {detailsSummary(details)}
-                              </Button>
-                            </p>
-                            <Button
-                              variant="secondary"
-                              className="min-h-14"
-                              disabled={Boolean(queue.requestId)}
-                              onClick={() => dispatch({ type: 'remove', id: entry.id })}
-                            >
-                              Ta bort
-                            </Button>
-                            {openRowId === entry.id && (
-                              <div className="col-span-2">
-                                <RowInlineEditor
-                                  details={details}
-                                  disabled={Boolean(queue.requestId) || saving}
-                                  onChange={(updated) => dispatch({ type: 'setDetails', id: entry.id, details: updated })}
-                                  onMore={() => {
-                                    setOpenRowId(null);
-                                    setDetailsRowId(entry.id);
-                                  }}
-                                />
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <PreferenceFeedback
-                      check={settingsReady && !settingsError
-                        ? checkProduct({
-                          allergens: product.allergens,
-                          traces: product.traces,
-                          ingredientsText: product.ingredientsText,
-                          ingredientsKnown: product.ingredientsKnown,
-                          name: product.name,
-                        }, settings)
-                        : { status: 'unknown', reasons: settingsError ? [settingsError] : [] }}
-                      hasPreferences={hasPreferences || !settingsReady || Boolean(settingsError)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <p className="sk-small">Inga hittade varor ännu.</p>}
-        </section>
-
-        <section className="sk-card flex flex-col gap-3" aria-labelledby="scan-unknown-title">
-          <h2 className="sk-title-2" id="scan-unknown-title">Okända</h2>
-          {unknown.length ? (
-            <ul className="flex flex-col gap-3">
-              {unknownGroups.map(([barcode, rows]) => {
-                const lookup = queue.lookups[barcode];
-                return (
-                  <li key={barcode} className="flex flex-col gap-2 border-b border-border pb-3 last:border-0">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="m-0 font-bold">{lookup?.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
-                        <p className="m-0 sk-small">{barcode}</p>
-                        {lookup?.error && <p className="m-0 sk-small" role="alert">{lookup.error}</p>}
-                      </div>
-                      <Button variant="secondary" disabled={Boolean(queue.requestId) || !householdId} onClick={() => setRescueBarcode(barcode)}>Rädda</Button>
-                    </div>
-                    <ul className="flex flex-col gap-2">
-                      {rows.map((row) => {
-                        const details = row.details ?? defaultRowDetails(row, undefined);
-                        return (
-                          <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-2">
-                            <p className="m-0 min-w-0">
-                              <Button
-                                variant="secondary"
-                                className="min-h-14 w-full justify-start text-left"
-                                disabled={Boolean(queue.requestId)}
-                                onClick={() => setOpenRowId(openRowId === row.id ? null : row.id)}
-                              >
-                                {detailsSummary(details)}
-                              </Button>
-                            </p>
-                            <Button variant="secondary" className="min-h-14" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', id: row.id })}>Ta bort</Button>
-                            {openRowId === row.id && (
-                              <div className="col-span-2">
-                                <RowInlineEditor
-                                  details={details}
-                                  disabled={Boolean(queue.requestId) || saving}
-                                  onChange={(updated) => dispatch({ type: 'setDetails', id: row.id, details: updated })}
-                                  onMore={() => {
-                                    setOpenRowId(null);
-                                    setDetailsRowId(row.id);
-                                    setRescueBarcode(row.barcode);
-                                  }}
-                                />
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <p className="sk-small">Inga okända varor.</p>}
-          {Object.entries(queue.lookups).filter(([, lookup]) => lookup.status === 'pending' || lookup.status === 'loading').map(([barcode, lookup]) => (
-            <p className="m-0 sk-small" key={barcode}>
-              {lookup.status === 'loading' ? 'Slår upp' : 'Väntar på uppslag'}: {barcode}
-            </p>
-          ))}
-        </section>
-      </div>
+      <ScanQueueList
+        rows={queue.rows}
+        lookups={queue.lookups}
+        places={places}
+        preferences={settings}
+        settingsReady={settingsReady}
+        settingsError={settingsError}
+        openRowId={openRowId}
+        disabled={Boolean(queue.requestId)}
+        saving={saving}
+        canRescue={Boolean(householdId)}
+        onOpenRow={setOpenRowId}
+        onRemove={(id) => dispatchUserChange({ type: 'remove', id })}
+        onChangeDetails={(id, details) => dispatchUserChange({ type: 'setDetails', id, details })}
+        onMore={(row, status) => {
+          setOpenRowId(null);
+          if (status === 'found') setDetailsRowId(row.id);
+          if (status === 'unknown' || status === 'error') setRescueBarcode(row.barcode);
+        }}
+      />
 
       {rescueBarcode && householdId && (
         <BottomSheet label="Rädda okänd vara" onClose={() => setRescueBarcode(null)}>
@@ -479,9 +343,9 @@ export function ScanBatchPage() {
               product={activeQuickProduct}
               waiting={quickWaiting}
               disabled={Boolean(queue.requestId) || saving}
-              onLevel={(id, choice) => dispatch({ type: 'quickLevel', id, choice })}
-              onExpiry={(id, date) => dispatch({ type: 'quickExpiry', id, date })}
-              onSkipExpiry={(id) => dispatch({ type: 'quickSkipExpiry', id })}
+              onLevel={(id, choice) => dispatchUserChange({ type: 'quickLevel', id, choice })}
+              onExpiry={(id, date) => dispatchUserChange({ type: 'quickExpiry', id, date })}
+              onSkipExpiry={(id) => dispatchUserChange({ type: 'quickSkipExpiry', id })}
             />
           )}
           <div className="flex items-center justify-between gap-4">

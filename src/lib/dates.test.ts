@@ -29,15 +29,22 @@ describe('daysUntil', () => {
 });
 
 describe('expiryStatus', () => {
-  const today = new Date(2026, 10, 30, 12);
+  it('skiljer passerade, snart utgående och senare datum strax före midnatt', () => {
+    const now = new Date(2026, 10, 30, 23, 59);
 
-  it('markerar idag och tre dagar framåt som snart, men inte fyra dagar', () => {
-    expect(expiryStatus('2026-11-30', today)).toBe('soon');
-    expect(expiryStatus('2026-12-03', today)).toBe('soon');
-    expect(expiryStatus('2026-12-04', today)).toBe('ok');
+    expect(expiryStatus('2026-11-29', now)).toBe('expired');
+    expect(expiryStatus('2026-11-30', now)).toBe('soon');
+    expect(expiryStatus('2026-12-03', now)).toBe('soon');
+    expect(expiryStatus('2026-12-04', now)).toBe('ok');
+    expect(expiryStatus(null, now)).toBeNull();
   });
 
-  it('markerar passerat datum som utgånget', () => {
-    expect(expiryStatus('2026-11-29', today)).toBe('expired');
+  it('flyttar gränserna när den lokala kalenderdagen ändras vid midnatt', () => {
+    const now = new Date(2026, 11, 1, 0, 1);
+
+    expect(expiryStatus('2026-11-30', now)).toBe('expired');
+    expect(expiryStatus('2026-12-01', now)).toBe('soon');
+    expect(expiryStatus('2026-12-04', now)).toBe('soon');
+    expect(expiryStatus('2026-12-05', now)).toBe('ok');
   });
 });

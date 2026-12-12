@@ -16,6 +16,7 @@ export interface PlaceCardProps {
   plats: PantryPlace | string;
   antalVaror: number;
   antalSnart?: number;
+  antalPasserat?: number;
   transitionId?: string;
   transitionBack?: boolean;
   onClick?: () => void;
@@ -38,6 +39,7 @@ export function PlaceCard({
   plats,
   antalVaror,
   antalSnart = 0,
+  antalPasserat = 0,
   transitionId,
   transitionBack = false,
   onClick,
@@ -46,7 +48,7 @@ export function PlaceCard({
   onMouseEnter,
 }: PlaceCardProps) {
   const place = placeStyles[plats.toLocaleLowerCase('sv')] ?? placeStyles['egen plats'];
-  const status = antalSnart > 0 ? `${antalSnart} går ut snart` : 'Allt ok';
+  const hasExpiryStatus = antalSnart > 0 || antalPasserat > 0;
   const count = useCountUp(antalVaror);
   const reduced = useReducedMotion();
   const transition = {
@@ -88,9 +90,24 @@ export function PlaceCard({
         >
           {plats}
         </motion.span>
-        <span className={`sk-pill sk-pill--${antalSnart > 0 ? 'soon' : 'ok'}`}>
-          <Icon name={antalSnart > 0 ? 'clock' : 'check'} />
-          {status}
+        <span className="flex flex-wrap">
+          {antalPasserat > 0 && (
+            <span className="sk-pill sk-pill--expired">
+              <Icon name="warning" />
+              {antalPasserat} datum passerat
+            </span>
+          )}
+          {antalSnart > 0 ? (
+            <span className="sk-pill sk-pill--soon">
+              <Icon name="clock" />
+              {antalSnart} går ut snart
+            </span>
+          ) : !hasExpiryStatus ? (
+            <span className="sk-pill sk-pill--ok">
+              <Icon name="check" />
+              Allt ok
+            </span>
+          ) : null}
         </span>
       </span>
     </motion.button>

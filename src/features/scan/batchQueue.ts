@@ -21,6 +21,7 @@ export interface BatchRow {
   count: number;
   quick: BatchQuickStep;
   details?: BatchEntryDetails;
+  extra?: Record<string, unknown>;
 }
 
 export interface BatchLookup {
@@ -51,6 +52,7 @@ export type BatchQueueAction =
   | { type: 'restore'; state: BatchQueueState };
 
 export const EMPTY_BATCH_QUEUE: BatchQueueState = { rows: [], lookups: {} };
+export const MAX_BATCH_ROWS = 200;
 
 export function defaultRowDetails(row: BatchRow, product?: Product): BatchEntryDetails {
   return {
@@ -83,21 +85,7 @@ export function reduceBatchQueue(state: BatchQueueState, action: BatchQueueActio
     return action.requestId ? { ...state, requestId: action.requestId } : withoutRequestId;
   }
   if (action.type === 'scan') {
-    if (state.requestId || !/^\d{8,14}$/.test(action.barcode)) return state;
-    const latest = [...state.rows].reverse().find((row) => row.barcode === action.barcode);
-    if (latest?.details?.qtyType === 'count'
-      && (latest.quick === 'expiry' || latest.quick === 'done')) {
-      return {
-        ...state,
-        rows: state.rows.map((row) => row.id === latest.id
-          ? {
-            ...row,
-            count: row.count + 1,
-            details: { ...row.details!, count: row.details!.count + 1 },
-          }
-          : row),
-      };
-    }
+    if (state.requestId || state.rows.length >= MAX_BATCH_ROWS || !/^\d{8,14}$/.test(action.barcode)) return state;
     return {
       ...state,
       rows: [...state.rows, {
@@ -247,19 +235,84 @@ function isCalendarDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function restoreEntry(value: unknown, legacy = false): BatchRow | null {
-  if (!isRecord(value) || typeof value.barcode !== 'string' || !/^\d{8,14}$/.test(value.barcode)) return null;
-  if (typeof value.count !== 'number' || !Number.isSafeInteger(value.count) || value.count < 1) return null;
+interface RestoredEntry {
+  row: BatchRow | null;
+  invalidDetails: boolean;
+}
+
+function partialEntryDetails(value: unknown, row: BatchRow): BatchEntryDetails | undefined {
+  if (!isRecord(value)) return undefined;
+  const details = defaultRowDetails(row);
+  const validCategory = typeof value.category === 'string'
+    && itemCategories.includes(value.category as ItemCategory);
+  const validCount = typeof value.count === 'number' && Number.isInteger(value.count)
+    && value.count >= 1 && value.count <= 1000;
+  const validLevel = typeof value.level === 'number' && Number.isInteger(value.level)
+    && value.level >= 0 && value.level <= 4;
+  const validExpiry = value.expiresOn === null
+    || (typeof value.expiresOn === 'string' && isCalendarDate(value.expiresOn));
+  const validPlace = value.placeId === null || typeof value.placeId === 'string';
+  const validAmount = value.amount === null
+    || (typeof value.amount === 'number' && Number.isFinite(value.amount));
+  const validUnit = value.unit === null || value.unit === 'g' || value.unit === 'ml';
+  const validQtyType = value.qtyType === 'count' || value.qtyType === 'level' || value.qtyType === 'weight';
+  const validWeight = value.qtyType !== 'weight'
+    || (typeof value.amount === 'number' && Number.isFinite(value.amount) && value.amount > 0
+      && (value.unit === 'g' || value.unit === 'ml'));
+  if (validCategory) details.category = value.category as ItemCategory;
+  if (validCount) details.count = value.count as number;
+  if (validLevel) details.level = value.level as number;
+  if (validExpiry) details.expiresOn = value.expiresOn as string | null;
+  if (validPlace) details.placeId = value.placeId as string | null;
+  if (validQtyType && validWeight) {
+    details.qtyType = value.qtyType as BatchEntryDetails['qtyType'];
+    if (validAmount) details.amount = value.amount as number | null;
+    if (validUnit) details.unit = value.unit as BatchEntryDetails['unit'];
+  } else if (value.qtyType !== 'weight') {
+    if (validAmount) details.amount = value.amount as number | null;
+    if (validUnit) details.unit = value.unit as BatchEntryDetails['unit'];
+  }
+  return details;
+}
+
+function restoreEntry(value: unknown, legacy = false): RestoredEntry {
+  if (!isRecord(value) || typeof value.barcode !== 'string' || !/^\d{8,14}$/.test(value.barcode)) {
+    return { row: null, invalidDetails: false };
+  }
+  if (typeof value.count !== 'number' || !Number.isSafeInteger(value.count) || value.count < 1) {
+    return { row: null, invalidDetails: false };
+  }
   const id = typeof value.id === 'string' && value.id.length > 0 ? value.id : legacy ? crypto.randomUUID() : null;
   const quick = legacy ? 'done' : value.quick;
-  if (!id || (quick !== 'level' && quick !== 'expiry' && quick !== 'done')) return null;
-  return {
+  if (!id || (quick !== 'level' && quick !== 'expiry' && quick !== 'done')) {
+    return { row: null, invalidDetails: false };
+  }
+  const row: BatchRow = {
     id,
     barcode: value.barcode,
     count: value.count,
-    quick,
-    ...(isBatchEntryDetails(value.details) ? { details: value.details } : {}),
+    quick: quick as BatchQuickStep,
   };
+  const hasDetails = 'details' in value;
+  const validDetails = isBatchEntryDetails(value.details);
+  const details = validDetails
+    ? value.details as BatchEntryDetails
+    : partialEntryDetails(value.details, row);
+  if (details) row.details = details;
+  const knownFields = new Set(['id', 'barcode', 'count', 'quick', 'details', 'extra']);
+  if (legacy) {
+    knownFields.add('status');
+    knownFields.add('product');
+    knownFields.add('error');
+  }
+  const extra = {
+    ...(isRecord(value.extra) ? value.extra : {}),
+    ...Object.fromEntries(Object.entries(value).filter(([key]) => !knownFields.has(key))),
+  };
+  if (Object.keys(extra).length > 0) row.extra = extra;
+  const invalidDetails = hasDetails && !validDetails;
+  if (invalidDetails && row.quick === 'done') row.quick = 'expiry';
+  return { row, invalidDetails };
 }
 
 function restoreLookup(value: unknown, barcode: string): BatchLookup | null {
@@ -285,23 +338,71 @@ function restoreLookup(value: unknown, barcode: string): BatchLookup | null {
 
 export function loadBatchQueue(
   householdId: string,
-  storage?: Pick<Storage, 'getItem'>,
-): { state: BatchQueueState; error: string | null } {
+  storage?: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>,
+): { state: BatchQueueState; error: string | null; protectRaw?: true } {
+  const unreadableError = 'Den sparade skanningskön kunde inte läsas. En kopia har sparats.';
+  let stored: string | null = null;
   try {
-    const stored = (storage ?? window.localStorage).getItem(`skafferi-scan-batch:${householdId}`);
-    if (!stored) return { state: EMPTY_BATCH_QUEUE, error: null };
+    stored = (storage ?? window.localStorage).getItem(`skafferi-scan-batch:${householdId}`);
+    if (stored === null) return { state: EMPTY_BATCH_QUEUE, error: null };
     const parsed: unknown = JSON.parse(stored);
-    if (Array.isArray(parsed)) return { state: migrateLegacyQueue(parsed), error: null };
+    if (Array.isArray(parsed)) {
+      const restored = migrateLegacyQueue(parsed);
+      if (restored.invalidRows || restored.invalidDetails || restored.duplicateIds) {
+        return withBackup(
+          householdId,
+          stored,
+          storage,
+          restored.state,
+          'Några sparade rader kunde inte läsas. En kopia har sparats.',
+        );
+      }
+      return { state: restored.state, error: null };
+    }
     if (!isRecord(parsed)) {
-      return { state: EMPTY_BATCH_QUEUE, error: 'Den sparade skanningskön kunde inte läsas.' };
+      return withBackup(householdId, stored, storage, EMPTY_BATCH_QUEUE, unreadableError);
+    }
+    if (typeof parsed.version === 'number' && parsed.version > 2) {
+      return withBackup(householdId, stored, storage, EMPTY_BATCH_QUEUE, unreadableError);
     }
     if (Array.isArray(parsed.entries)) {
-      return { state: migrateLegacyQueue(parsed.entries, validRequestId(parsed.requestId)), error: null };
+      const restored = migrateLegacyQueue(parsed.entries, validRequestId(parsed.requestId));
+      if (restored.invalidRows || restored.invalidDetails || restored.duplicateIds) {
+        return withBackup(
+          householdId,
+          stored,
+          storage,
+          restored.state,
+          'Några sparade rader kunde inte läsas. En kopia har sparats.',
+        );
+      }
+      return { state: restored.state, error: null };
     }
     if (parsed.version !== 2 || !Array.isArray(parsed.rows) || !isRecord(parsed.lookups)) {
-      return { state: EMPTY_BATCH_QUEUE, error: 'Den sparade skanningskön kunde inte läsas.' };
+      return withBackup(householdId, stored, storage, EMPTY_BATCH_QUEUE, unreadableError);
     }
-    const rows = parsed.rows.map((row) => restoreEntry(row)).filter((row): row is BatchRow => row !== null);
+    const rows: BatchRow[] = [];
+    const ids = new Set<string>();
+    let invalidRows = false;
+    let invalidDetails = false;
+    let duplicateIds = false;
+    for (const value of parsed.rows) {
+      const restored = restoreEntry(value);
+      if (!restored.row) {
+        invalidRows = true;
+        continue;
+      }
+      const row = restored.row;
+      invalidDetails ||= restored.invalidDetails;
+      if (ids.has(row.id)) {
+        duplicateIds = true;
+        do {
+          row.id = crypto.randomUUID();
+        } while (ids.has(row.id));
+      }
+      ids.add(row.id);
+      rows.push(row);
+    }
     const activeBarcodes = new Set(rows.map((row) => row.barcode));
     const lookups: Record<string, BatchLookup> = {};
     for (const [barcode, rawLookup] of Object.entries(parsed.lookups)) {
@@ -313,13 +414,72 @@ export function loadBatchQueue(
       if (!(row.barcode in lookups)) lookups[row.barcode] = { status: 'pending' };
     }
     const requestId = validRequestId(parsed.requestId);
-    return {
-      state: { rows, lookups, ...(requestId ? { requestId } : {}) },
-      error: null,
-    };
+    const state = { rows, lookups, ...(requestId ? { requestId } : {}) };
+    if (!invalidRows && !invalidDetails && !duplicateIds) return { state, error: null };
+    return withBackup(
+      householdId,
+      stored,
+      storage,
+      state,
+      'Några sparade rader kunde inte läsas. En kopia har sparats.',
+    );
   } catch {
+    if (stored !== null) {
+      return withBackup(householdId, stored, storage, EMPTY_BATCH_QUEUE, unreadableError);
+    }
     return { state: EMPTY_BATCH_QUEUE, error: 'Den sparade skanningskön kunde inte läsas.' };
   }
+}
+
+function withBackup(
+  householdId: string,
+  stored: string,
+  storage: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>> | undefined,
+  state: BatchQueueState,
+  successError: string,
+): { state: BatchQueueState; error: string | null; protectRaw?: true } {
+  if (backupBatchQueue(householdId, stored, storage)) {
+    return { state, error: successError };
+  }
+  return {
+    state,
+    error: 'Den sparade skanningskön kunde inte läsas. Den kunde inte säkerhetskopieras.',
+    protectRaw: true,
+  };
+}
+
+function backupBatchQueue(
+  householdId: string,
+  stored: string,
+  storage?: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>,
+): boolean {
+  let target: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>;
+  try {
+    target = storage ?? window.localStorage;
+  } catch {
+    return false;
+  }
+  const backupKey = `skafferi-scan-batch:${householdId}:backup`;
+  try {
+    if (target.getItem(backupKey) === stored) return true;
+    if (target.getItem(backupKey) === null && target.setItem) {
+      target.setItem(backupKey, stored);
+      if (target.getItem(backupKey) === stored) return true;
+    }
+  } catch {
+    // Continue with a separate backup key if the main backup cannot be used.
+  }
+  if (!target.setItem) return false;
+  const extraBackupKey = `${backupKey}:${Date.now()}:${crypto.randomUUID()}`;
+  try {
+    if (target.getItem(extraBackupKey) === null) {
+      target.setItem(extraBackupKey, stored);
+      return target.getItem(extraBackupKey) === stored;
+    }
+  } catch {
+    // The raw queue remains protected from autosaving when no backup can be confirmed.
+  }
+  return false;
 }
 
 function validRequestId(value: unknown): string | undefined {
@@ -329,12 +489,31 @@ function validRequestId(value: unknown): string | undefined {
     : undefined;
 }
 
-function migrateLegacyQueue(entries: unknown[], requestId?: string): BatchQueueState {
+function migrateLegacyQueue(
+  entries: unknown[],
+  requestId?: string,
+): { state: BatchQueueState; invalidRows: boolean; invalidDetails: boolean; duplicateIds: boolean } {
   const rows: BatchRow[] = [];
   const lookups: Record<string, BatchLookup> = {};
+  const ids = new Set<string>();
+  let invalidRows = false;
+  let invalidDetails = false;
+  let duplicateIds = false;
   for (const value of entries) {
-    const row = restoreEntry(value, true);
-    if (!row) continue;
+    const restored = restoreEntry(value, true);
+    if (!restored.row) {
+      invalidRows = true;
+      continue;
+    }
+    const row = restored.row;
+    invalidDetails ||= restored.invalidDetails;
+    if (ids.has(row.id)) {
+      duplicateIds = true;
+      do {
+        row.id = crypto.randomUUID();
+      } while (ids.has(row.id));
+    }
+    ids.add(row.id);
     rows.push(row);
     if (!(row.barcode in lookups) && isRecord(value)) {
       const status = typeof value.status === 'string' ? value.status : 'queued';
@@ -346,7 +525,12 @@ function migrateLegacyQueue(entries: unknown[], requestId?: string): BatchQueueS
       lookups[row.barcode] = lookup ?? { status: 'pending' };
     }
   }
-  return { rows, lookups, ...(requestId ? { requestId } : {}) };
+  return {
+    state: { rows, lookups, ...(requestId ? { requestId } : {}) },
+    invalidRows,
+    invalidDetails,
+    duplicateIds,
+  };
 }
 
 export function saveBatchQueue(
