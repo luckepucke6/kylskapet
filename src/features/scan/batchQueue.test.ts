@@ -390,6 +390,68 @@ describe('skanningsradens detaljer', () => {
     expect(updated).toBe(pending);
   });
 
+  function unknownQueue() {
+    return reduceBatchQueue(scan([barcode]), {
+      type: 'resolve', barcode, result: { status: 'unknown', barcode },
+    });
+  }
+
+  it('sparar detaljer på en rad med okänt uppslag', () => {
+    const initial = unknownQueue();
+    const [row] = initial.rows;
+    const edited = reduceBatchQueue(initial, { type: 'setDetails', id: row.id, details });
+
+    expect(edited.rows).toEqual([{ ...row, quick: 'done', details }]);
+    expect(edited.lookups[barcode]).toEqual({ status: 'unknown' });
+  });
+
+  it('behåller radens detaljer när samma streckkod räddas', () => {
+    const initial = unknownQueue();
+    const [row] = initial.rows;
+    const edited = reduceBatchQueue(initial, { type: 'setDetails', id: row.id, details });
+    const rescuedProduct: Product = { ...product, source: 'manual' };
+
+    const rescued = reduceBatchQueue(edited, { type: 'rescue', barcode, product: rescuedProduct });
+
+    expect(rescued.rows).toEqual([{ ...row, quick: 'done', details }]);
+    expect(rescued.lookups[barcode]).toEqual({ status: 'found', product: rescuedProduct });
+  });
+
+  it('ändrar bara vald rad när flera rader har samma streckkod', () => {
+    const initial = scan([barcode, barcode]);
+    const [first, second] = initial.rows;
+    const firstDetails = { ...details, count: 2 };
+    const previous = reduceBatchQueue(initial, { type: 'setDetails', id: first.id, details: firstDetails });
+
+    const edited = reduceBatchQueue(previous, { type: 'setDetails', id: second.id, details });
+
+    expect(edited.rows).toEqual([
+      { ...first, quick: 'done', details: firstDetails },
+      { ...second, quick: 'done', details },
+    ]);
+  });
+
+  it('räknar upp en färdig antalsrad och skapar en ny rad efter en färdig nivårad', () => {
+    const initial = scan([barcode]);
+    const [row] = initial.rows;
+    // Redigerat antal och antal skanningar ska båda öka från sina egna värden.
+    const count = reduceBatchQueue(initial, { type: 'setDetails', id: row.id, details });
+    const repeatedCount = reduceBatchQueue(count, { type: 'scan', barcode });
+    expect(repeatedCount.rows).toEqual([{
+      ...row, quick: 'done', count: 2, details: { ...details, count: 8 },
+    }]);
+
+    const level = reduceBatchQueue(initial, {
+      type: 'setDetails', id: row.id, details: { ...details, qtyType: 'level', level: 2, count: 1 },
+    });
+    const repeatedLevel = reduceBatchQueue(level, { type: 'scan', barcode });
+    expect(repeatedLevel.rows).toEqual([
+      level.rows[0],
+      { id: expect.any(String), barcode, count: 1, quick: 'level' },
+    ]);
+    expect(repeatedLevel.rows[1].id).not.toBe(row.id);
+  });
+
   it('ökar antal och detaljer efter att oöppnad valts', () => {
     const initial = scan([barcode]);
     const level = reduceBatchQueue(initial, { type: 'quickLevel', id: initial.rows[0].id, choice: 'unopened' });

@@ -14,19 +14,36 @@ import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { useSettings } from '../settings/hooks';
 import { addScannedItems, isScannedItemsNetworkError } from './api';
 import { ProductRescueForm } from './ProductRescueForm';
-import { Icon } from '../../icons';
 import {
   EMPTY_BATCH_QUEUE,
+  defaultRowDetails,
   loadBatchQueue,
   reduceBatchQueue,
   saveBatchQueue,
+  type BatchEntryDetails,
 } from './batchQueue';
 import { effectiveDetails } from './scanDetails';
 import { ScanEntrySheet } from './ScanEntrySheet';
 import { QuickEntryPanel } from './QuickEntryPanel';
+import { RowInlineEditor } from './RowInlineEditor';
 import { playScanSound, unlockScanAudio } from './scanSound';
 import { useWakeLock } from '../../lib/useWakeLock';
 import { getLevelLabel, type Level } from '../../lib/levels';
+
+function detailsSummary(details: BatchEntryDetails): string {
+  const quantity = details.qtyType === 'count'
+    ? `Oöppnad · ${details.count} st`
+    : details.qtyType === 'level'
+      ? getLevelLabel(details.level as Level)
+      : `${details.amount ?? 0} ${details.unit ?? 'g'}`;
+  const expiry = details.expiresOn
+    ? ` · bäst före ${new Date(`${details.expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
+      day: 'numeric',
+      month: 'short',
+    })}`
+    : '';
+  return `${quantity}${expiry}`;
+}
 
 export function ScanBatchPage() {
   const queryClient = useQueryClient();
@@ -43,6 +60,7 @@ export function ScanBatchPage() {
   const [scanPausedMessage, setScanPausedMessage] = useState(false);
   const [rescueBarcode, setRescueBarcode] = useState<string | null>(null);
   const [detailsRowId, setDetailsRowId] = useState<string | null>(null);
+  const [openRowId, setOpenRowId] = useState<string | null>(null);
   const controllers = useRef(new Map<string, AbortController>());
   const scanMessageTimer = useRef<number | null>(null);
   const [slotTick, setSlotTick] = useState(0);
@@ -299,36 +317,39 @@ export function ScanBatchPage() {
                     <ul className="flex flex-col gap-2">
                       {rows.map((entry) => {
                         const details = effectiveDetails(entry, product, places);
-                        const quantity = details.qtyType === 'count'
-                          ? `Oöppnad · ${details.count} st`
-                          : details.qtyType === 'level'
-                            ? getLevelLabel(details.level as Level)
-                            : `${details.amount ?? 0} ${details.unit ?? 'g'}`;
-                        const expiry = details.expiresOn
-                          ? ` · bäst före ${new Date(`${details.expiresOn}T00:00:00`).toLocaleDateString('sv-SE', {
-                            day: 'numeric',
-                            month: 'short',
-                          })}`
-                          : '';
                         return (
-                          <li key={entry.id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
-                            <p className="m-0 sk-small">{quantity}{expiry}</p>
-                            <div className="flex shrink-0 gap-2">
+                          <li key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-2">
+                            <p className="m-0 min-w-0">
                               <Button
                                 variant="secondary"
-                                disabled={Boolean(queue.requestId) || saving}
-                                onClick={() => setDetailsRowId(entry.id)}
-                              >
-                                <Icon name="edit" /> Fyll i
-                              </Button>
-                              <Button
-                                variant="secondary"
+                                className="min-h-14 w-full justify-start text-left"
                                 disabled={Boolean(queue.requestId)}
-                                onClick={() => dispatch({ type: 'remove', id: entry.id })}
+                                onClick={() => setOpenRowId(openRowId === entry.id ? null : entry.id)}
                               >
-                                Ta bort
+                                {detailsSummary(details)}
                               </Button>
-                            </div>
+                            </p>
+                            <Button
+                              variant="secondary"
+                              className="min-h-14"
+                              disabled={Boolean(queue.requestId)}
+                              onClick={() => dispatch({ type: 'remove', id: entry.id })}
+                            >
+                              Ta bort
+                            </Button>
+                            {openRowId === entry.id && (
+                              <div className="col-span-2">
+                                <RowInlineEditor
+                                  details={details}
+                                  disabled={Boolean(queue.requestId) || saving}
+                                  onChange={(updated) => dispatch({ type: 'setDetails', id: entry.id, details: updated })}
+                                  onMore={() => {
+                                    setOpenRowId(null);
+                                    setDetailsRowId(entry.id);
+                                  }}
+                                />
+                              </div>
+                            )}
                           </li>
                         );
                       })}
@@ -369,12 +390,38 @@ export function ScanBatchPage() {
                       <Button variant="secondary" disabled={Boolean(queue.requestId) || !householdId} onClick={() => setRescueBarcode(barcode)}>Rädda</Button>
                     </div>
                     <ul className="flex flex-col gap-2">
-                      {rows.map((row) => (
-                        <li key={row.id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
-                          <span className="sk-small">{row.count > 1 ? `${row.count} st` : '1 st'}</span>
-                          <Button variant="secondary" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', id: row.id })}>Ta bort</Button>
-                        </li>
-                      ))}
+                      {rows.map((row) => {
+                        const details = row.details ?? defaultRowDetails(row, undefined);
+                        return (
+                          <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-2">
+                            <p className="m-0 min-w-0">
+                              <Button
+                                variant="secondary"
+                                className="min-h-14 w-full justify-start text-left"
+                                disabled={Boolean(queue.requestId)}
+                                onClick={() => setOpenRowId(openRowId === row.id ? null : row.id)}
+                              >
+                                {detailsSummary(details)}
+                              </Button>
+                            </p>
+                            <Button variant="secondary" className="min-h-14" disabled={Boolean(queue.requestId)} onClick={() => dispatch({ type: 'remove', id: row.id })}>Ta bort</Button>
+                            {openRowId === row.id && (
+                              <div className="col-span-2">
+                                <RowInlineEditor
+                                  details={details}
+                                  disabled={Boolean(queue.requestId) || saving}
+                                  onChange={(updated) => dispatch({ type: 'setDetails', id: row.id, details: updated })}
+                                  onMore={() => {
+                                    setOpenRowId(null);
+                                    setDetailsRowId(row.id);
+                                    setRescueBarcode(row.barcode);
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </li>
                 );
