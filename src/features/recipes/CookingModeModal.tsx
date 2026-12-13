@@ -82,7 +82,7 @@ export function CookingModeModal({ title, meta, ingredients, steps, onClose }: C
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium ${
                             done ? 'bg-status-ok text-surface' : 'bg-surface-muted text-ink'
                           }`}
                           aria-hidden="true"

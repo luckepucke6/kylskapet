@@ -238,7 +238,7 @@ export function CookConfirmDialog({
               return (
                 <li key={key} className="flex flex-col gap-2 rounded-lg bg-surface p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold">
+                    <span className="font-medium">
                       {item?.name ?? ingredientName}
                       {packageCount > 0 && ` · ${packageCount} ${packageCount === 1 ? 'förpackning' : 'förpackningar'}`}
                     </span>
@@ -274,7 +274,7 @@ export function CookConfirmDialog({
                     <>
                       <p className="sk-small m-0 text-ink-muted">{packageDetails(selection.item, candidate, placeNames)}</p>
                       <p className="sk-small m-0 text-ink-muted">Finns i lagret: {stockDescription(selection.item)}</p>
-                      <p className="m-0 font-bold">
+                      <p className="m-0 font-medium">
                         Avdrag: {numberFormat.format(usageValue(selection.entry))} {amountUnit(selection.item)}
                       </p>
                       <div className="[&_button]:min-h-14! [&_button]:min-w-12! [&_input]:min-h-14! [&_input]:min-w-12!">
@@ -310,13 +310,13 @@ export function CookConfirmDialog({
                   {picking && (
                     <div className="flex flex-col gap-2">
                       {candidates.length === 0 && <p className="sk-small m-0">Inga förpackningar kvar att välja.</p>}
-                      {candidates.length > 0 && <p className="m-0 font-bold">Välj förpackning</p>}
+                      {candidates.length > 0 && <p className="m-0 font-medium">Välj förpackning</p>}
                       {[false, true].map((needsReview) => {
                         const choices = candidates.filter((choice) => choice.needsReview === needsReview);
                         if (!choices.length) return null;
                         return (
                           <div key={String(needsReview)} className="flex flex-col gap-2">
-                            {needsReview && <p className="sk-small m-0 font-bold">Bäst före passerat, bedöm själv</p>}
+                            {needsReview && <p className="sk-small m-0">Bäst före passerat, bedöm själv</p>}
                             {choices.map((choice) => (
                               <div key={choice.item.id} className="flex flex-col gap-2">
                                 <Button

@@ -24,7 +24,7 @@ const LUCIDE = {
   barcode: 'scan-barcode', receipt: 'receipt', clock: 'clock', calendar: 'calendar',
   sparkle: 'lightbulb', trash: 'trash-2', household: 'users', warning: 'triangle-alert',
   settings: 'settings', edit: 'pencil', filter: 'funnel', info: 'info', help: 'circle-question-mark',
-  heart: 'heart', bell: 'bell', camera: 'camera', user: 'user', sort: 'arrow-up-down', undo: 'undo-2',
+  heart: 'heart', star: 'star', bell: 'bell', camera: 'camera', user: 'user', sort: 'arrow-up-down', undo: 'undo-2',
   list: 'list', sun: 'sun', moon: 'moon',
   fridge: 'refrigerator', freezer: 'thermometer-snowflake', pantry: 'wheat', spice: 'sprout',
   fruitbowl: 'salad', cabinet: 'archive', snowflake: 'snowflake',

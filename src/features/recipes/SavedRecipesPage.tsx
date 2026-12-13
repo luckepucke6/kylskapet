@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { Enter } from '../../components/Motion/Enter';
 import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
+import { Icon } from '../../icons';
 import { nextStockholmMidnight } from '../../lib/dateRules';
 import { keys } from '../../lib/queryKeys';
 import { useFocusTrap } from '../../lib/useFocusTrap';
@@ -200,7 +201,7 @@ export function SavedRecipesPage() {
 
   return (
     <InventoryFrame back title="Mina recept" active="recipe">
-      <BackButton />
+      <BackButton className="min-h-12 min-w-12" />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
@@ -217,7 +218,7 @@ export function SavedRecipesPage() {
       </Button>
 
       <section aria-label="Filtrera recept" className="flex flex-col gap-3">
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Sök recept
           <input
             type="search"
@@ -229,13 +230,13 @@ export function SavedRecipesPage() {
           />
         </label>
         <div className="flex flex-col gap-2">
-          <p className="m-0 font-bold">Kategori</p>
+          <p className="m-0 font-medium">Kategori</p>
           <div className="flex flex-wrap gap-2">
             {categoryOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                className="sk-quick-chip"
+                className="sk-quick-chip min-h-12! min-w-12"
                 aria-pressed={category === option.value}
                 onClick={() => setCategory(option.value)}
               >
@@ -264,7 +265,7 @@ export function SavedRecipesPage() {
                 <h2 className="sk-title-2">{recipe.title}</h2>
                 <Button
                   variant="icon"
-                  className="sk-btn--soft min-h-11 min-w-11"
+                  className="sk-btn--soft min-h-12 min-w-12 shrink-0"
                   aria-label={recipe.favorite ? `Ta bort ${recipe.title} från favoriter` : `Lägg ${recipe.title} till favoriter`}
                   aria-pressed={recipe.favorite}
                   disabled={busyId === recipe.id}
@@ -272,7 +273,7 @@ export function SavedRecipesPage() {
                     await updateSavedRecipe(recipe.id, { favorite: !recipe.favorite });
                   })}
                 >
-                  {recipe.favorite ? '★' : '☆'}
+                  <Icon name="star" size={20} className={recipe.favorite ? '[&_svg]:fill-current' : undefined} />
                 </Button>
               </header>
               <p className="sk-small m-0">
@@ -280,7 +281,7 @@ export function SavedRecipesPage() {
                 {' · '}{recipe.portions} portioner · {recipe.minutes} min
               </p>
               <details className="rounded-lg bg-surface-muted p-4">
-                <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa recept</summary>
+                <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa recept</summary>
                 <div className="flex flex-col gap-4 pt-3">
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
                     <section>
@@ -291,12 +292,12 @@ export function SavedRecipesPage() {
                             <li key={`${index}-${ingredient.raw}`} className="pl-1">
                               <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
                               {pantryPending || pantryError ? (
-                                <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-bold text-ink-muted">
+                                <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-semibold text-ink-muted">
                                   Status ej tillgänglig
                                 </span>
                               ) : (
                                 <span
-                                  className={`ml-2 inline-flex rounded-full px-2 py-1 text-xs font-bold ${
+                                  className={`ml-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
                                     status === 'have'
                                       ? 'bg-status-ok-bg text-status-ok'
                                       : 'bg-status-soon-bg text-status-soon'
@@ -334,7 +335,7 @@ export function SavedRecipesPage() {
                   </div>
                   {recipe.source_url && (
                     <a
-                      className="min-h-11 self-start py-2 font-bold text-ink underline"
+                      className="min-h-12 min-w-12 self-start py-2 font-medium text-ink underline"
                       href={recipe.source_url}
                       target="_blank"
                       rel="noopener noreferrer"

@@ -231,7 +231,7 @@ function RecipeCard({
     try {
       await onAddToMealPlan(recipe, planDay, planMeal);
       setPlanOpen(false);
-      setPlannedMessage('Tillagd i matsedeln ✓');
+      setPlannedMessage('Tillagd i matsedeln');
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Kunde inte lägga till i matsedeln.');
     } finally {
@@ -301,7 +301,7 @@ function RecipeCard({
             <h3 className="sk-title-3">SAKNADE VAROR</h3>
             {missing.length ? (
               <>
-                <p className="m-0 font-bold">Saknas: {missing.join(', ')}</p>
+                <p className="m-0 font-medium">Saknas: {missing.join(', ')}</p>
                 {missing.map((name, index) => (
                   <PantryCandidateHint
                     key={`${index}-${name}`}
@@ -321,7 +321,7 @@ function RecipeCard({
         </div>
 
         <details className="rounded-lg bg-surface-muted p-4">
-          <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa steg</summary>
+          <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa steg</summary>
           <ol className="flex list-decimal flex-col gap-2 pl-5">
             {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
           </ol>
@@ -338,13 +338,19 @@ function RecipeCard({
           Matlagningsläge
         </Button>
         <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
-          {saved ? 'Sparad ✓' : saving ? 'Sparar…' : 'Spara som favorit'}
+          {saved && <Icon name="check" size={20} />}
+          {saved ? 'Sparad' : saving ? 'Sparar…' : 'Spara som favorit'}
         </Button>
         <Button variant="soft" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>
           Lägg i matsedeln
         </Button>
       </div>
-      {plannedMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{plannedMessage}</p>}
+      {plannedMessage && (
+        <p role="status" className="sk-pill sk-pill--ok self-start">
+          <Icon name="check" size={14} />
+          {plannedMessage}
+        </p>
+      )}
       {planOpen && (
         <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Lägg i matsedeln">
           <label className="flex flex-col gap-1 sk-small">
@@ -382,7 +388,7 @@ function RecipeCard({
                 </ul>
               )}
               {missing.length > 0 && (
-                <p className="m-0 rounded-lg bg-status-soon-bg p-3 text-base font-bold">
+                <p className="m-0 rounded-lg bg-status-soon-bg p-3 text-base font-medium">
                   Saknas: {missing.join(', ')}
                 </p>
               )}
@@ -666,19 +672,21 @@ export function RecipesPage() {
         <p className="sk-small">Få receptförslag utifrån varorna du har hemma.</p>
         <Illustration name="recipe" />
       </div>
-      <SegmentedControl
-        label="Recept"
-        value="forslag"
-        onChange={(next) => {
-          if (next === 'mina') navigate('/recept/sparade');
-          else if (next === 'matsedel') navigate('/matsedel');
-        }}
-        options={[
-          { value: 'forslag', label: 'Förslag' },
-          { value: 'mina', label: 'Mina recept' },
-          { value: 'matsedel', label: 'Matsedel' },
-        ]}
-      />
+      <div className="[&_button]:min-h-12 [&_button]:min-w-12">
+        <SegmentedControl
+          label="Recept"
+          value="forslag"
+          onChange={(next) => {
+            if (next === 'mina') navigate('/recept/sparade');
+            else if (next === 'matsedel') navigate('/matsedel');
+          }}
+          options={[
+            { value: 'forslag', label: 'Förslag' },
+            { value: 'mina', label: 'Mina recept' },
+            { value: 'matsedel', label: 'Matsedel' },
+          ]}
+        />
+      </div>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}

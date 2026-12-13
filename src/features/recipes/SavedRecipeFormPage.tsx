@@ -199,7 +199,7 @@ export function SavedRecipeFormPage() {
   if (id && (householdLoading || recipesLoading)) {
     return (
       <InventoryFrame back title="Redigera recept" active="recipe">
-        <BackButton />
+        <BackButton className="min-h-12 min-w-12" />
         <div className="flex flex-col gap-5" aria-busy="true">
           {[0, 1, 2, 3].map((index) => <SkeletonCard key={index} visible={showFormSkeletons} lines={2} />)}
         </div>
@@ -209,18 +209,18 @@ export function SavedRecipeFormPage() {
   if (id && !recipe) {
     return (
       <InventoryFrame back title="Recept" active="recipe">
-        <BackButton />
+        <BackButton className="min-h-12 min-w-12" />
         {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
         {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
         {!recipesError && !householdError && <ErrorMessage>Receptet kunde inte hittas.</ErrorMessage>}
-        <Link className="min-h-11 self-start py-2 font-bold text-ink underline" to="/recept/sparade">Till mina recept</Link>
+        <Link className="min-h-12 min-w-12 self-start py-2 font-medium text-ink underline" to="/recept/sparade">Till mina recept</Link>
       </InventoryFrame>
     );
   }
 
   return (
     <InventoryFrame back title={id ? 'Redigera recept' : 'Nytt recept'} active="recipe">
-      <BackButton />
+      <BackButton className="min-h-12 min-w-12" />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -287,7 +287,7 @@ export function SavedRecipeFormPage() {
         </section>
       )}
       <form className="flex flex-col gap-5" onSubmit={(event) => void submit(event)}>
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Titel
           <input
             required
@@ -297,11 +297,11 @@ export function SavedRecipeFormPage() {
             className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
-        <div>
+        <div className="[&_button]:min-h-12 [&_button]:min-w-12">
           <span className="sk-field-label">Kategori</span>
           <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
         </div>
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Portioner
           <input
             type="number"
@@ -314,7 +314,7 @@ export function SavedRecipeFormPage() {
             className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Minuter
           <input
             type="number"
@@ -327,7 +327,7 @@ export function SavedRecipeFormPage() {
             className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Ingredienser (en per rad, högst 60)
           <textarea
             rows={6}
@@ -336,7 +336,7 @@ export function SavedRecipeFormPage() {
             className="min-h-32 rounded-lg border border-border bg-surface p-4 text-ink"
           />
         </label>
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Steg (ett per rad, högst 40)
           <textarea
             rows={6}
@@ -345,7 +345,7 @@ export function SavedRecipeFormPage() {
             className="min-h-32 rounded-lg border border-border bg-surface p-4 text-ink"
           />
         </label>
-        <label className="flex flex-col gap-2 font-bold">
+        <label className="flex flex-col gap-2 font-medium">
           Källänk (valfri)
           <input
             type="url"
@@ -355,7 +355,7 @@ export function SavedRecipeFormPage() {
             className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
           />
         </label>
-        <label className="flex min-h-11 items-center gap-3 font-bold">
+        <label className="flex min-h-12 min-w-12 items-center gap-3 font-medium">
           <input
             type="checkbox"
             checked={favorite}
