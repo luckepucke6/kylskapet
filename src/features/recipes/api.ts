@@ -10,6 +10,8 @@ interface RecipesResponse {
   recipes: Recipe[];
 }
 
+const dateCheckMessage = 'Några varor behöver kontroll av märkningen innan de kan användas i recept';
+
 export type RecipeCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'lunchbox' | 'dessert';
 export type HealthLevel = 'any' | 'healthy' | 'balanced' | 'indulgent';
 
@@ -54,10 +56,9 @@ export async function fetchRecipes(options: RecipeOptions, householdId?: string)
     const [items, places] = await Promise.all([fetchItems(householdId), getPlaces(householdId)]);
     const placeKinds = new Map(places.map((place) => [place.id, place.kind]));
     const inStock = items.filter((item) => isAvailable(item) && placeKinds.has(item.place_id));
+    if (inStock.length === 0) throw new Error('Lägg till några varor först');
     const eligible = filterRecipeItems(inStock, placeKinds);
-    if (eligible.length === 0) {
-      throw new Error('AI-förslag är pausade tills datummärkningen i lagret kan kontrolleras.');
-    }
+    if (eligible.length === 0) throw new Error(dateCheckMessage);
     allowedIds = new Set(eligible.map((item) => item.id));
     const allowedNames = new Set(eligible.map((item) => item.name.trim().toLocaleLowerCase('sv-SE')));
     mustUse = mustUse?.filter((name) => allowedNames.has(name.trim().toLocaleLowerCase('sv-SE')));
@@ -79,7 +80,13 @@ export async function fetchRecipes(options: RecipeOptions, householdId?: string)
   if (error) {
     const status = functionErrorStatus(error);
     if (status === 429) throw new Error('För många förfrågningar, försök igen om en stund');
-    if (status === 422) throw new Error('Lägg till några varor först');
+    if (status === 422) {
+      if (error.context instanceof Response) {
+        const body = await error.context.json().catch(() => null);
+        if (body?.code === 'DATE_CHECK_REQUIRED') throw new Error(dateCheckMessage);
+      }
+      throw new Error('Lägg till några varor först');
+    }
     throw new Error('Kunde inte hämta recept');
   }
   if (!data || !Array.isArray(data.recipes)) throw new Error('Kunde inte hämta recept');

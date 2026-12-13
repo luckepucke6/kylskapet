@@ -1,1 +1,7 @@
-{ "nodeModulesDir": "none" }
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "../../../src/features/inventory/types": "../../../src/features/inventory/types.ts",
+    "../../../src/lib/levels": "../../../src/lib/levels.ts"
+  }
+}

@@ -1,6 +1,7 @@
 // Rena funktioner för receptfunktionen (inga nätverksanrop, lätta att testa).
 import { z } from "npm:zod@3";
 import { isAllergyLikeDiet } from "./allergens.ts";
+import { assessDate, calendarDay, type DateKind, type PlaceKind } from "./dateRules.ts";
 
 // Rad från items-tabellen (de kolumner vi använder)
 export interface ItemRow {
@@ -13,7 +14,8 @@ export interface ItemRow {
   amount: number | null;
   unit: string | null;
   expires_on: string | null;
-  place?: { name: string } | null;
+  date_kind?: DateKind | null;
+  place?: { name: string; kind?: PlaceKind } | null;
 }
 
 // Mängd i ord: Full/¾/½/¼, antal eller g/ml
@@ -32,13 +34,19 @@ export function inStock(i: ItemRow): boolean {
   return (i.amount ?? 0) > 0;
 }
 
-// Dagar kvar till utgång (negativt = redan gått ut), null om datum saknas
+// Dagar kvar enligt svensk kalenderdag (negativt = redan gått ut).
 export function daysLeft(expires: string | null, now: Date = new Date()): number | null {
-  if (!expires) return null;
-  const [y, m, d] = expires.split("-").map(Number);
-  const exp = Date.UTC(y, m - 1, d);
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Math.round((exp - today) / 86400000);
+  const exp = calendarDay(expires);
+  const today = calendarDay(now);
+  return exp === null || today === null ? null : exp - today;
+}
+
+// Uteslut varor som datumreglerna stoppar eller vars förvaring är okänd.
+export function filterRecipeItems(items: ItemRow[], now: Date = new Date()): ItemRow[] {
+  return items.filter((i) => i.place?.kind && !assessDate({
+    name: i.name, category: i.category, placeKind: i.place.kind,
+    expiresOn: i.expires_on, dateKind: i.date_kind, now,
+  }).excludeFromSuggestions);
 }
 
 // Bygger indata-listan till prompten: max 150 varor, närmast utgång först

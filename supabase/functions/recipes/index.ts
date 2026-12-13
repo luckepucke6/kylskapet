@@ -1,7 +1,7 @@
 // Supabase Edge Function: föreslår 3 recept från hushållets lager via Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  buildInventory, createRateLimiter, extractJson, salvageRecipes, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, parseProfile, mergeProfile, validateRecipes, type ItemRow, type Reasons,
+  buildInventory, createRateLimiter, extractJson, filterRecipeItems, inStock, salvageRecipes, buildSystemPrompt, buildUserMessage, maxTokensFor, parseOptions, parseProfile, mergeProfile, validateRecipes, type ItemRow, type Reasons,
 } from "./logic.ts";
 
 const cors = {
@@ -49,26 +49,47 @@ Deno.serve(async (req) => {
   if (!member) return json({ error: "Inget hushåll hittades för användaren." }, 404);
   const hid = member.household_id;
 
+  const readItems = async () => {
+    const { data, error } = await supabase.from("items")
+      .select("id,name,category,qty_type,level,count,amount,unit,expires_on,date_kind,place:places(name,kind)")
+      .eq("household_id", hid);
+    // place kan komma som objekt eller lista beroende på relationstolkning.
+    const items = (data ?? []).map((r) => ({
+      ...r,
+      place: Array.isArray(r.place) ? r.place[0] ?? null : r.place,
+    })) as ItemRow[];
+    return { items, error };
+  };
+
   // Lager och grundvaror
   const [itemsRes, staplesRes, settingsRes] = await Promise.all([
-    supabase.from("items")
-      .select("id,name,category,qty_type,level,count,amount,unit,expires_on,place:places(name)")
-      .eq("household_id", hid),
+    readItems(),
     supabase.from("staples").select("name").eq("household_id", hid),
     supabase.from("household_settings").select("allergies,diets,dislikes,tools").eq("household_id", hid).maybeSingle(),
   ]);
   if (itemsRes.error || staplesRes.error || settingsRes.error) {
     return json({ error: "Kunde inte läsa lagret." }, 500);
   }
-  // place kan komma som objekt eller lista beroende på relationstolkning
-  const items = (itemsRes.data ?? []).map((r: any) => ({
-    ...r,
-    place: Array.isArray(r.place) ? r.place[0] ?? null : r.place,
-  })) as ItemRow[];
-  const inventory = buildInventory(items);
-  if (inventory.length === 0) {
+  const stockItems = itemsRes.items.filter((i) => inStock(i) && i.place?.kind);
+  if (stockItems.length === 0) {
     return json({ error: "Lagret är tomt, inga recept kan föreslås." }, 422);
   }
+  const now = new Date();
+  const eligibleItems = filterRecipeItems(stockItems, now);
+  const inventory = buildInventory(eligibleItems, now);
+  if (inventory.length === 0) {
+    return json({
+      code: "DATE_CHECK_REQUIRED",
+      error: "Några varor behöver kontroll av märkningen innan de kan användas i recept",
+    }, 422);
+  }
+  const inventoryIds = new Set(inventory.map((i) => i.item_id));
+  const promptItems = eligibleItems.filter((i) => inventoryIds.has(i.id));
+  // Även valda varunamn måste komma från lagret som skickas till modellen.
+  const normalizeName = (name: string) => name.replace(/\s+/g, " ").trim().slice(0, 60).toLocaleLowerCase("sv-SE");
+  const allowedNames = new Set(promptItems.map((i) => normalizeName(i.name)));
+  opts.mustUse = opts.mustUse?.filter((name) => allowedNames.has(normalizeName(name)));
+
   // Profil läses från databasen; klientens override kan bara lägga till allergier
   // och ersätta kost/ogillar/redskap, och saneras i mergeProfile
   const override = body && typeof body === "object" ? (body as Record<string, unknown>).profile_override : undefined;
@@ -139,11 +160,20 @@ Deno.serve(async (req) => {
   if (extractFailed && rawCount === 0) {
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
   }
+
+  // Lagret och det svenska datumet kan ha ändrats under AI-anropet.
+  const latest = await readItems();
+  if (latest.error) return json({ error: "Kunde inte läsa lagret." }, 500);
+  const validItems = filterRecipeItems(
+    latest.items.filter((i) => inventoryIds.has(i.id) && inStock(i)),
+    new Date(),
+  );
+  const itemNames = new Map(validItems.map((i) => [i.id, i.name]));
   const reasons: Reasons = {};
   let recipes;
   try {
-    recipes = validateRecipes(raw, new Set(inventory.map((i) => i.item_id)), opts.maxMissing, opts.count, profile,
-      new Map(items.map((i) => [i.id, i.name])), staples, reasons, opts.category);
+    recipes = validateRecipes(raw, new Set(itemNames.keys()), opts.maxMissing, opts.count, profile,
+      itemNames, staples, reasons, opts.category);
   } catch {
     console.error("validateRecipes kastade");
     return json({ error: "Receptstjänsten gav ett oläsligt svar. Försök igen." }, 502);
