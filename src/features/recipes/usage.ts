@@ -1,6 +1,6 @@
-import type { Item, Staple } from '../inventory/types';
-import { matchPantry } from '../shopping/match';
+import type { Item, PlaceKind, Staple } from '../inventory/types';
 import type { HealthLevel, RecipeCategory } from './api';
+import { pantryCandidates } from './pantryCandidates';
 import type { ParsedIngredient } from './saved';
 
 export interface RecipeUse {
@@ -87,16 +87,18 @@ export function buildSavedUsage(
   parsed: ParsedIngredient[],
   items: Item[],
   staples: Staple[],
+  now: Date = new Date(),
+  placeKinds?: ReadonlyMap<string, PlaceKind>,
 ): ItemUsage[] {
   return parsed.flatMap<ItemUsage>((ingredient) => {
-    const match = matchPantry(ingredient.name, items, staples);
-    if (match?.type !== 'item') return [];
+    const [candidate] = pantryCandidates(ingredient.name, items, staples, now, placeKinds);
+    if (!candidate || candidate.needsReview) return [];
 
     const note = ingredient.raw !== ''
       ? ingredient.raw
       : ingredient.amount !== null
         ? `${ingredient.amount} ${ingredient.unit ?? ''}`
         : '';
-    return [usageForItem(match.item, note)];
+    return [usageForItem(candidate.item, note)];
   });
 }

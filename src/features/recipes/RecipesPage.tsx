@@ -20,7 +20,7 @@ import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/compone
 import { isAvailable } from '../inventory/availability';
 import { CookingModeModal } from './CookingModeModal';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
-import type { Item, PlaceKind } from '../inventory/types';
+import type { Item, PlaceKind, Staple } from '../inventory/types';
 import { useSettings } from '../settings/hooks';
 import { useShoppingItems } from '../shopping/hooks';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
@@ -30,7 +30,9 @@ import { CookConfirmDialog } from './CookConfirmDialog';
 import { ProfileOverrideEditor } from './ProfileOverrideEditor';
 import { buildProfileOverride, draftFromProfile, effectiveProfile, type ProfileDraft } from './profileOverride';
 import { addSavedRecipe, recipeToSaved } from './saved';
-import { buildUsage, type ItemUsage, type Recipe } from './usage';
+import { usageForItem, type ItemUsage, type Recipe } from './usage';
+import { pantryCandidates } from './pantryCandidates';
+import { PantryCandidateHint } from './SavedRecipesPage';
 import { rankRecipes, shouldFallbackToAI, type RankedRecipe } from './libraryMatch';
 import { LibraryHits } from './LibraryHits';
 // Filändelsen skiljer komponenten från cravingSearch.ts på skiftlägesokänsliga filsystem.
@@ -124,7 +126,10 @@ function readSavedRecipes(storageKey: string): Recipe[] {
 function RecipeCard({
   recipe,
   items,
+  candidateItems,
+  staples,
   placeKinds,
+  placeNames,
   now,
   refreshItems,
   addMissingFromRecipe,
@@ -136,7 +141,10 @@ function RecipeCard({
 }: {
   recipe: Recipe;
   items: Item[];
+  candidateItems: Item[];
+  staples: Staple[];
   placeKinds: ReadonlyMap<string, PlaceKind>;
+  placeNames: ReadonlyMap<string, string>;
   now: Date;
   refreshItems: () => Promise<void>;
   addMissingFromRecipe: (names: string[], title: string) => Promise<void>;
@@ -169,8 +177,14 @@ function RecipeCard({
   const [shoppingMessage, setShoppingMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const itemById = new Map(items.map((item) => [item.id, item]));
-  const initialUsage = useMemo(() => buildUsage(recipe, items), [recipe, items]);
+  const uses = recipe.uses.map((use) => {
+    const candidates = pantryCandidates(use.name, candidateItems, staples, now, placeKinds);
+    // AI:ns id gäller bara när det redan motsvarar den första kandidaten.
+    return { use, candidates, suggested: candidates[0] };
+  });
+  const initialUsage = uses.flatMap(({ use, suggested }) => (
+    suggested && !suggested.needsReview ? [usageForItem(suggested.item, use.amount_note)] : []
+  ));
   const missing = recipe.missing.slice(0, 3);
 
   async function addMissing() {
@@ -251,10 +265,10 @@ function RecipeCard({
             <h3 className="sk-title-3">Använder:</h3>
             {recipe.uses.length ? (
               <ul className="flex list-disc flex-col gap-2 pl-5">
-                {recipe.uses.map((use, index) => {
-                  const item = itemById.get(use.item_id);
+                {uses.map(({ use, candidates, suggested }, index) => {
+                  const item = suggested?.item;
                   return (
-                    <li key={`${use.item_id}-${index}`}>
+                    <li key={`${use.name}-${index}`}>
                       <span>{item?.name ?? use.name}</span>
                       {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
                       {item && (
@@ -269,6 +283,7 @@ function RecipeCard({
                           />
                         </span>
                       )}
+                      <PantryCandidateHint candidates={candidates} placeNames={placeNames} />
                     </li>
                   );
                 })}
@@ -283,6 +298,13 @@ function RecipeCard({
             {missing.length ? (
               <>
                 <p className="m-0 font-bold">Saknas: {missing.join(', ')}</p>
+                {missing.map((name, index) => (
+                  <PantryCandidateHint
+                    key={`${index}-${name}`}
+                    candidates={pantryCandidates(name, candidateItems, staples, now, placeKinds)}
+                    placeNames={placeNames}
+                  />
+                ))}
                 <Button variant="soft" onClick={() => void addMissing()} disabled={addingMissing}>
                   <Icon name="cart" />
                   {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
@@ -346,15 +368,12 @@ function RecipeCard({
             <div className="flex flex-col gap-4">
               {recipe.uses.length > 0 && (
                 <ul className="flex list-disc flex-col gap-2 pl-5">
-                  {recipe.uses.map((use, index) => {
-                    const item = itemById.get(use.item_id);
-                    return (
-                      <li key={`${use.item_id}-${index}`}>
-                        <span>{item?.name ?? use.name}</span>
-                        {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
-                      </li>
-                    );
-                  })}
+                  {uses.map(({ use, suggested }, index) => (
+                    <li key={`${use.name}-${index}`}>
+                      <span>{suggested?.item.name ?? use.name}</span>
+                      {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
+                    </li>
+                  ))}
                 </ul>
               )}
               {missing.length > 0 && (
@@ -451,6 +470,7 @@ export function RecipesPage() {
   const effective = effectiveProfile(householdSettings, profileDraft);
   const hasDietProfile = effective.allergies.length + effective.diets.length > 0;
   const placeKinds = useMemo(() => new Map(places.map((place) => [place.id, place.kind])), [places]);
+  const placeNames = useMemo(() => new Map(places.map((place) => [place.id, place.name])), [places]);
   const eligibleItems = useMemo(() => (
     pantryPending || placesError || itemsError
       ? []
@@ -458,7 +478,9 @@ export function RecipesPage() {
   ), [items, placeKinds, pantryPending, placesError, itemsError, now]);
   const eligibleIds = new Set(eligibleItems.map((item) => item.id));
   const visibleRecipes = recipes.flatMap((recipe, index) => (
-    recipe.uses.every((use) => eligibleIds.has(use.item_id)) ? [{ recipe, index }] : []
+    recipe.uses.every((use) => eligibleIds.has(use.item_id)
+      || pantryCandidates(use.name, eligibleItems, staples, now, placeKinds).length > 0)
+      ? [{ recipe, index }] : []
   ));
   const stockItems = useMemo(() => eligibleItems.filter(isAvailable), [eligibleItems]);
   const stockIdsKey = stockItems.map((item) => item.id).join('|');
@@ -827,7 +849,10 @@ export function RecipesPage() {
               <RecipeCard
                 recipe={recipe}
                 items={items}
+                candidateItems={staplesLoading || staplesError ? [] : eligibleItems}
+                staples={staples}
                 placeKinds={placeKinds}
+                placeNames={placeNames}
                 now={now}
                 refreshItems={refreshItems}
                 addMissingFromRecipe={addMissingFromRecipe}

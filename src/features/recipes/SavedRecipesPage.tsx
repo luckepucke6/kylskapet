@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { BackButton } from '../../components/BackButton/BackButton';
@@ -6,14 +6,17 @@ import { Button } from '../../components/Button';
 import { Enter } from '../../components/Motion/Enter';
 import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
+import { nextStockholmMidnight } from '../../lib/dateRules';
 import { keys } from '../../lib/queryKeys';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { CookingModeModal } from './CookingModeModal';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
+import { dateKindLabel, type Item } from '../inventory/types';
 import { updateSavedRecipe, deleteSavedRecipe } from './saved';
-import type { SavedRecipe, RecipeCategory } from './saved';
+import type { SavedRecipe, RecipeCategory, ParsedIngredient } from './saved';
+import { pantryCandidates, summarizeCandidates, type PantryCandidate } from './pantryCandidates';
 import { matchIngredients } from './pantryMatch';
 import { useSavedRecipes } from './useSavedRecipes';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
@@ -40,6 +43,55 @@ function parsedMatchesIngredients(recipe: { ingredients: string[]; ingredients_p
   return raws.length === lines.length && raws.every((r, i) => r === lines[i]);
 }
 
+function savedUsageIngredients(recipe: SavedRecipe): ParsedIngredient[] {
+  if (recipe.ingredients_parsed?.length || recipe.source !== 'ai') return recipe.ingredients_parsed ?? [];
+
+  // AI-recept sparar ingrediensraden som namn följt av en eventuell mängdanteckning.
+  return recipe.ingredients.map((line) => {
+    const [name, ...notes] = line.split(' – ');
+    return { name, raw: notes.join(' – '), amount: null, unit: null };
+  });
+}
+
+function candidateQuantity(item: Item): string {
+  if (item.qty_type === 'level') return `Nivå ${item.level ?? 0} av 4`;
+  if (item.qty_type === 'count') return `${item.count ?? 0} st`;
+  return `${item.amount ?? 0} ${item.unit ?? ''}`.trim();
+}
+
+export function PantryCandidateHint({ candidates, placeNames }: {
+  candidates: PantryCandidate[];
+  placeNames: ReadonlyMap<string, string>;
+}) {
+  const [first] = candidates;
+  if (!first || (candidates.length === 1 && !first.needsReview && !first.reason.includes('Form ej bekräftad'))) {
+    return null;
+  }
+
+  function details({ item, dateStatus, reason }: PantryCandidate): string {
+    const date = dateStatus === 'undated' ? 'Inget datum' : `${dateKindLabel(item.date_kind)} ${item.expires_on}`;
+    const shownReason = reason.replace('Bäst före passerat, bedöm själv', 'Bäst före passerat: bedöm själv');
+    return [candidateQuantity(item), placeNames.get(item.place_id), date, shownReason === date ? null : shownReason]
+      .filter(Boolean).join(' · ');
+  }
+
+  const summary = summarizeCandidates(candidates);
+  const expired = candidates.filter(({ dateStatus }) => dateStatus === 'expired_best_before');
+
+  return (
+    <>
+      {summary && <p className="sk-small text-sk-small text-ink-muted">
+        {summary}{!first.needsReview && ` · ${details(first)}`}
+      </p>}
+      {expired.map((candidate) => (
+        <p key={candidate.item.id} className="sk-small text-sk-small text-ink-muted">
+          {candidate.item.name} · {details(candidate)}
+        </p>
+      ))}
+    </>
+  );
+}
+
 export function SavedRecipesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -50,8 +102,20 @@ export function SavedRecipesPage() {
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const pantryPending = itemsLoading || placesLoading || staplesLoading;
   const pantryError = itemsError || placesError || staplesError;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setNow(new Date()),
+      nextStockholmMidnight(now).getTime() - Date.now(),
+    );
+    return () => window.clearTimeout(timer);
+  }, [now]);
   const placeKinds = new Map(places.map((place) => [place.id, place.kind]));
-  const eligibleItems = filterRecipeItems(items.filter((item) => placeKinds.has(item.place_id)), placeKinds);
+  const placeNames = new Map(places.map((place) => [place.id, place.name]));
+  const eligibleItems = filterRecipeItems(items.filter((item) => placeKinds.has(item.place_id)), placeKinds, now);
+  const candidatesFor = (name: string) => (
+    pantryPending || pantryError ? [] : pantryCandidates(name, eligibleItems, staples, now, placeKinds)
+  );
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const recipesPending = householdLoading || loading;
   const showRecipeSkeletons = useDelayedFlag(recipesPending);
@@ -211,7 +275,7 @@ export function SavedRecipesPage() {
                       <h3 className="sk-title-3">Ingredienser</h3>
                       {parsedMatchesIngredients(recipe) ? (
                         <ul className="flex list-disc flex-col gap-2 pl-5">
-                          {matchIngredients(recipe.ingredients_parsed ?? [], eligibleItems, staples).map(({ ingredient, status }, index) => (
+                          {matchIngredients(recipe.ingredients_parsed ?? [], eligibleItems, staples, now, placeKinds).map(({ ingredient, status }, index) => (
                             <li key={`${index}-${ingredient.raw}`} className="pl-1">
                               <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
                               {pantryPending || pantryError ? (
@@ -229,12 +293,21 @@ export function SavedRecipesPage() {
                                   {status === 'have' ? 'Har hemma' : 'Saknas'}
                                 </span>
                               )}
+                              <PantryCandidateHint candidates={candidatesFor(ingredient.name)} placeNames={placeNames} />
                             </li>
                           ))}
                         </ul>
                       ) : recipe.ingredients.length ? (
                         <ul className="flex list-disc flex-col gap-2 pl-5">
-                          {recipe.ingredients.map((ingredient, index) => <li key={`${index}-${ingredient}`}>{ingredient}</li>)}
+                          {recipe.ingredients.map((ingredient, index) => (
+                            <li key={`${index}-${ingredient}`}>
+                              {ingredient}
+                              <PantryCandidateHint
+                                candidates={candidatesFor(recipe.source === 'ai' ? ingredient.split(' – ', 1)[0] : ingredient)}
+                                placeNames={placeNames}
+                              />
+                            </li>
+                          ))}
                         </ul>
                       ) : <p className="sk-small">Inga ingredienser angivna.</p>}
                     </section>
@@ -291,7 +364,7 @@ export function SavedRecipesPage() {
       {confirmingRecipe && (
         <CookConfirmDialog
           titleId={`cook-title-saved-${confirmingRecipe.id}`}
-          initial={buildSavedUsage(confirmingRecipe.ingredients_parsed ?? [], eligibleItems, staples)}
+          initial={buildSavedUsage(savedUsageIngredients(confirmingRecipe), eligibleItems, staples, now, placeKinds)}
           items={eligibleItems}
           busy={cooking}
           disabled={pantryPending || Boolean(pantryError)}
