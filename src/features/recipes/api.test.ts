@@ -143,7 +143,31 @@ describe('cookRecipe', () => {
     rpc.mockResolvedValue({ data: [{ id: 'a' }], error: null });
     await cookRecipe([{ item_id: 'a', amount: 200 }, { item_id: 'a', amount: 300 }]);
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith('apply_usage', { usage: [{ item_id: 'a', amount: 500 }] });
+    expect(rpc).toHaveBeenCalledWith('apply_usage', {
+      usage: [{ item_id: 'a', amount: 500, expected_updated_at: 't1', strict: true }],
+    });
+  });
+
+  it('mappar rpc-fel 40001 till StaleUsageError med ids', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockResolvedValue({ data: null, error: { message: 'x', code: '40001' }, status: 409 });
+    const err = await cookRecipe([{ item_id: 'a', amount: 100 }]).catch((e) => e);
+    expect(err).toBeInstanceOf(StaleUsageError);
+    expect(JSON.stringify(err)).toContain('a');
+  });
+
+  it('mappar rpc-fel 22003 till InsufficientUsageError', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockResolvedValue({ data: null, error: { message: 'x', code: '22003' }, status: 400 });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toBeInstanceOf(InsufficientUsageError);
+  });
+
+  it('övriga rpc-fel mappas inte till Stale/Insufficient', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockResolvedValue({ data: null, error: { message: 'x', code: 'P0001' }, status: 400 });
+    const err = await cookRecipe([{ item_id: 'a', amount: 100 }]).catch((e) => e);
+    expect(err).not.toBeInstanceOf(StaleUsageError);
+    expect(err).not.toBeInstanceOf(InsufficientUsageError);
   });
 
   it('ger "Oklart om lagret uppdaterades" vid rpc-fel utan nytt anrop', async () => {

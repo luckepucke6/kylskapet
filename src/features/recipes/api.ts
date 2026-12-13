@@ -156,17 +156,26 @@ export async function cookRecipe(usage: ItemUsage[], expected?: UsageSnapshot): 
     .map(({ item_id }) => item_id);
   if (insufficientIds.length) throw new InsufficientUsageError(insufficientIds);
 
+  // RPC:n kontrollerar den omlästa versionen och lagersaldot under radlåset.
+  const guardedUsage = merged.map((entry) => ({
+    ...entry,
+    expected_updated_at: byId.get(entry.item_id)!.updated_at,
+    strict: true,
+  }));
+
   // PostgREST gör inga omförsök för skrivande RPC-anrop med POST.
   const uncertainUsageMessage = 'Oklart om lagret uppdaterades. Kontrollera lagret innan du försöker igen.';
   let result;
   try {
-    result = await supabase.rpc('apply_usage', { usage: merged });
+    result = await supabase.rpc('apply_usage', { usage: guardedUsage });
   } catch {
     // Lagret kan ha uppdaterats även om anropet kastade ett fel.
     throw new Error(uncertainUsageMessage);
   }
   const { data, error, status } = result;
   if (error) {
+    if (error.code === '40001') throw new StaleUsageError(ids);
+    if (error.code === '22003') throw new InsufficientUsageError(ids);
     // Ett nätfel kan också returneras som ett error-objekt.
     const hasServerCode = typeof error.code === 'string' && /^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(error.code);
     if (hasServerCode && status >= 400 && status < 600) {
