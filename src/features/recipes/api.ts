@@ -151,7 +151,11 @@ export async function cookRecipe(usage: ItemUsage[], expected?: UsageSnapshot): 
   }));
   if (invalidIds.size) throw new InsufficientUsageError([...invalidIds]);
 
-  const merged = mergeUsage(usage);
+  // En stabil sortering behåller ordningen för avdrag på samma vara före summeringen.
+  const sortedUsage = [...usage].sort((left, right) => (
+    left.item_id < right.item_id ? -1 : left.item_id > right.item_id ? 1 : 0
+  ));
+  const merged = mergeUsage(sortedUsage);
   const insufficientIds = merged.filter((entry) => !hasSufficientStock(byId.get(entry.item_id)!, entry))
     .map(({ item_id }) => item_id);
   if (insufficientIds.length) throw new InsufficientUsageError(insufficientIds);

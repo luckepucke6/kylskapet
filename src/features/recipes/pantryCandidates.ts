@@ -1,7 +1,7 @@
 import { assessDate } from '../../lib/dateRules';
 import { isAvailable } from '../inventory/availability';
 import type { Item, PlaceKind, Staple } from '../inventory/types';
-import { namesMatch, searchItems, type PantryItem } from '../shopping/match';
+import { namesMatch, onlyStrings, type PantryItem } from '../shopping/match';
 
 export interface PantryCandidate {
   item: Item;
@@ -41,6 +41,13 @@ function nameWords(name: string): string[] {
     .match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
+const DESCRIPTIVE_WORDS = [
+  /^(färsk|torr|fryst|röd|grön|gul|vit|svart|stor|ekologisk|grekisk|hel|halv)[at]?$/u,
+  /^(torkad|hackad|finhackad|grovhackad|skivad|rostad|skalad|pressad|krossad|strimlad)[e]?$/u,
+  /^(kokt|stekt|rökt|grillat|malt)[a]?$/u,
+  /^(riven|rivet|rivna|malen|mald|malda|små|liten|litet|fint|grovt)$/u,
+];
+
 function compareIds(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
@@ -52,12 +59,19 @@ export function pantryCandidates(
   now: Date = new Date(),
   placeKinds?: ReadonlyMap<string, PlaceKind>,
 ): PantryCandidate[] {
-  if (staples.some(({ name }) => namesMatch(ingredientName, name))) return [];
-
   const ingredientForm = formOf(ingredientName);
   const ingredientWords = nameWords(ingredientName);
+  // Form och tillagning beskriver varan, men får inte räcka som namnträff.
+  const head = ingredientWords.find((word) => !DESCRIPTIVE_WORDS.some((pattern) => pattern.test(word)));
+  if (!head || staples.some(({ name }) => namesMatch(head, name))) return [];
+
   const normalizedIngredient = ingredientWords.join(' ');
-  const entries = searchItems(ingredientName, items.filter(isAvailable)).flatMap((item) => {
+  const entries = items.filter(isAvailable).flatMap((item) => {
+    const itemWords = nameWords(item.name);
+    const nameMatch = namesMatch(head, item.name);
+    const aliasMatch = onlyStrings(item.searchTerms ?? item.search_terms).some((term) => namesMatch(head, term));
+    if (!nameMatch && !aliasMatch) return [];
+
     const itemForm = formOf(item.name);
     if (ingredientForm && itemForm && ingredientForm !== itemForm) return [];
 
@@ -82,11 +96,10 @@ export function pantryCandidates(
     const candidate: PantryCandidate = {
       item, reason, dateStatus, needsReview: dateStatus === 'expired_best_before',
     };
-    const itemWords = nameWords(item.name);
     // Namnträffar väger tyngre än träffar via alternativa sökord.
-    const matchRank = normalizedIngredient && normalizedIngredient === itemWords.join(' ') ? 3
-      : itemWords.some((word) => ingredientWords.includes(word)) ? 2
-        : namesMatch(ingredientName, item.name) ? 1 : 0;
+    const matchRank = normalizedIngredient === itemWords.join(' ') ? 3
+      : itemWords.includes(head) ? 2
+        : nameMatch ? 1 : 0;
     return [{ candidate, daysLeft, matchRank, formUnconfirmed: Boolean(ingredientForm) !== Boolean(itemForm) }];
   });
 

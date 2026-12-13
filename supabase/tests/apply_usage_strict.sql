@@ -1,4 +1,4 @@
--- SQL-test av de valfria lagerkontrollerna i apply_usage (migration 0033). Allt rullas tillbaka i slutet.
+-- SQL-test av lagerkontrollerna i apply_usage efter migration 0034. Allt rullas tillbaka i slutet.
 -- Kör med psql -v ON_ERROR_STOP=1 "$DB_URL" -f supabase/tests/apply_usage_strict.sql.
 begin;
 
@@ -17,6 +17,8 @@ declare
   amount_id uuid;
   level_id uuid;
   count_updated_at timestamptz;
+  test_entry record;
+  payload jsonb;
 begin
   insert into public.items (household_id, place_id, name, qty_type, count)
     values (household_id_a, pantry_id, 'Ägg', 'count', 5) returning id, updated_at into count_id, count_updated_at;
@@ -65,17 +67,40 @@ begin
   end;
   assert (select level from public.items where id = level_id) = 2, 'Nivån ändrades trots otillräckligt lager';
 
-  -- 4. En matchande tidsstämpel och avdrag inom lagret godkänns.
-  perform public.apply_usage(jsonb_build_array(
-    jsonb_build_object('item_id', count_id, 'count', 2, 'expected_updated_at', count_updated_at, 'strict', true),
-    jsonb_build_object('item_id', amount_id, 'amount', 0.3, 'strict', true),
-    jsonb_build_object('item_id', level_id, 'steps', 2, 'strict', true)
-  ));
+  -- 4. Strikt läge kräver rätt fält och avvisar null, fel typ och ogiltiga värden.
+  for test_entry in
+    select * from (values (count_id, 'count'), (amount_id, 'amount'), (level_id, 'steps')) as cases(id, field)
+  loop
+    for payload in
+      select jsonb_build_object('item_id', test_entry.id, 'strict', true) || extra
+      from (values
+        ('{}'::jsonb),
+        (jsonb_build_object(test_entry.field, null::numeric)),
+        (jsonb_build_object(test_entry.field, 'ogiltig'::text)),
+        (jsonb_build_object(test_entry.field, -1))
+      ) as cases(extra)
+    loop
+      begin
+        perform public.apply_usage(jsonb_build_array(payload));
+        assert false, 'Ett saknat eller ogiltigt mängdfält accepterades';
+      exception when invalid_parameter_value then null;
+      end;
+    end loop;
+  end loop;
+
+  -- 5. Skicka id:n i omvänd ordning. Giltiga avdrag godkänns oavsett anroparens ordning.
+  select jsonb_agg(entry order by id desc) into payload
+  from (values
+    (count_id, jsonb_build_object('item_id', count_id, 'count', 2, 'expected_updated_at', count_updated_at, 'strict', true)),
+    (amount_id, jsonb_build_object('item_id', amount_id, 'amount', 0.3, 'strict', true)),
+    (level_id, jsonb_build_object('item_id', level_id, 'steps', 2, 'strict', true))
+  ) as entries(id, entry);
+  perform public.apply_usage(payload);
   assert (select count from public.items where id = count_id) = 3, 'Antalet drogs inte av';
   assert (select amount from public.items where id = amount_id) = 0, 'Den exakta mängden drogs inte av';
   assert (select level from public.items where id = level_id) = 0, 'Nivåstegen drogs inte av';
 
-  -- 5. Utan de nya fälten begränsas avdraget till noll som tidigare.
+  -- 6. Utan strikt läge begränsas avdraget till noll som tidigare.
   perform public.apply_usage(jsonb_build_array(jsonb_build_object('item_id', count_id, 'count', 10)));
   assert (select count from public.items where id = count_id) = 0, 'Avdraget begränsades inte till noll';
 end $$;

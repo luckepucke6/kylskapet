@@ -23,7 +23,7 @@ import { useSavedRecipes } from './useSavedRecipes';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { cookRecipe, filterRecipeItems, StaleUsageError } from './api';
 import { CookConfirmDialog } from './CookConfirmDialog';
-import { buildUsageOptions, groupUsageOptions, initialUsageForOptions, type ItemUsage } from './usage';
+import { buildUsageOptions, groupUsageOptions, ingredientFromLine, initialUsageForOptions, type ItemUsage } from './usage';
 
 const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
   { value: 'any', label: 'Alla' },
@@ -45,12 +45,12 @@ function parsedMatchesIngredients(recipe: { ingredients: string[]; ingredients_p
 }
 
 function savedUsageIngredients(recipe: SavedRecipe): ParsedIngredient[] {
-  if (recipe.ingredients_parsed?.length || recipe.source !== 'ai') return recipe.ingredients_parsed ?? [];
+  if (recipe.ingredients_parsed && parsedMatchesIngredients(recipe)) return recipe.ingredients_parsed;
 
-  // AI-recept sparar ingrediensraden som namn följt av en eventuell mängdanteckning.
-  return recipe.ingredients.map((line) => {
-    const [name, ...notes] = line.split(' – ');
-    return { name, raw: notes.join(' – '), amount: null, unit: null };
+  return recipe.ingredients.map((line) => line.trim()).filter(Boolean).map((line) => {
+    // AI-recept kan ha mängdanteckningen efter namnet.
+    const [name, ...notes] = recipe.source === 'ai' ? line.split(' – ') : [line];
+    return notes.length ? { name, raw: notes.join(' – '), amount: null, unit: null } : ingredientFromLine(line);
   });
 }
 

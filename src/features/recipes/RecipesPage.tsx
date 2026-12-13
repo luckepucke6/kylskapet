@@ -139,6 +139,7 @@ function RecipeCard({
   onAddToMealPlan,
   onCooked,
   itemsLoading,
+  pantryUnknown,
   askRestock,
 }: {
   recipe: Recipe;
@@ -156,6 +157,7 @@ function RecipeCard({
   onAddToMealPlan: (recipe: Recipe, day: string, meal: Meal) => Promise<void>;
   onCooked: () => void;
   itemsLoading: boolean;
+  pantryUnknown: boolean;
   askRestock: (before: Item[], after: Item[]) => Promise<void>;
 }) {
   const [cookError, setCookError] = useState<string | null>(null);
@@ -297,9 +299,14 @@ function RecipeCard({
             )}
           </section>
 
-          <section aria-label="Saknade varor" className="flex flex-col gap-3 rounded-lg bg-status-soon-bg p-4">
-            <h3 className="sk-title-3">SAKNADE VAROR</h3>
-            {missing.length ? (
+          <section
+            aria-label={pantryUnknown ? 'Lagerstatus' : 'Saknade varor'}
+            className={`flex flex-col gap-3 rounded-lg p-4 ${pantryUnknown ? 'bg-surface-muted' : 'bg-status-soon-bg'}`}
+          >
+            <h3 className="sk-title-3">{pantryUnknown ? 'LAGERSTATUS' : 'SAKNADE VAROR'}</h3>
+            {pantryUnknown ? (
+              <p className="m-0">Lagerstatus är okänd.</p>
+            ) : missing.length ? (
               <>
                 <p className="m-0 font-medium">Saknas: {missing.join(', ')}</p>
                 {missing.map((name, index) => (
@@ -309,7 +316,7 @@ function RecipeCard({
                     placeNames={placeNames}
                   />
                 ))}
-                <Button variant="soft" onClick={() => void addMissing()} disabled={addingMissing}>
+                <Button variant="soft" className="min-h-14! min-w-12" onClick={() => void addMissing()} disabled={addingMissing}>
                   <Icon name="cart" />
                   {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
                 </Button>
@@ -387,7 +394,7 @@ function RecipeCard({
                   ))}
                 </ul>
               )}
-              {missing.length > 0 && (
+              {pantryUnknown ? <p className="m-0">Lagerstatus är okänd.</p> : missing.length > 0 && (
                 <p className="m-0 rounded-lg bg-status-soon-bg p-3 text-base font-medium">
                   Saknas: {missing.join(', ')}
                 </p>
@@ -461,6 +468,7 @@ export function RecipesPage() {
   const [loading, setLoading] = useState(false);
   const showRecipeSkeletons = useDelayedFlag(loading);
   const pantryPending = householdLoading || itemsLoading || placesLoading;
+  const pantryUnknown = Boolean(itemsError || placesError || staplesError);
   const showPantrySkeletons = useDelayedFlag(pantryPending);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -504,7 +512,7 @@ export function RecipesPage() {
   const eligibleIds = new Set(eligibleItems.map((item) => item.id));
   // Behåll det öppna receptet även om lageruppdateringen tar bort dess sista träff.
   const visibleRecipes = recipes.flatMap((recipe, index) => (
-    confirmingIndex === index || recipe.uses.every((use) => eligibleIds.has(use.item_id)
+    pantryUnknown || confirmingIndex === index || recipe.uses.every((use) => eligibleIds.has(use.item_id)
       || pantryCandidates(use.name, eligibleItems, staples, now, placeKinds).length > 0)
       ? [{ recipe, index }] : []
   ));
@@ -797,7 +805,8 @@ export function RecipesPage() {
                     )}
                     {!pantryPending && pantryChoices.length === 0 && (
                       <p className="m-0 text-sm text-ink-muted">
-                        {pantryQuery.trim() ? 'Inga varor matchar sökningen.' : 'Skafferiet är tomt.'}
+                        {pantryUnknown ? 'Lagerstatus är okänd.'
+                          : pantryQuery.trim() ? 'Inga varor matchar sökningen.' : 'Skafferiet är tomt.'}
                       </p>
                     )}
                   </fieldset>
@@ -830,7 +839,8 @@ export function RecipesPage() {
         </BottomSheet>
       )}
       {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
-      {settingsReady && !settingsError && !candidatesLoading && !pantryPending && !staplesLoading && (
+      {pantryUnknown && <p role="status" className="m-0">Lagerstatus är okänd.</p>}
+      {settingsReady && !settingsError && !candidatesLoading && !pantryPending && !staplesLoading && !pantryUnknown && (
         <CravingSearch
           candidates={candidates}
           pantry={{ items: stockItems, staples }}
@@ -841,17 +851,18 @@ export function RecipesPage() {
       )}
       <Button
         variant="large"
+        className="min-h-14! min-w-12"
         onClick={findRecipesFromPantry}
-        disabled={loading || settingsLoading || candidatesLoading || pantryPending || staplesLoading || Boolean(placesError || itemsError)}
+        disabled={loading || settingsLoading || candidatesLoading || pantryPending || staplesLoading || pantryUnknown}
       >
         <Icon name="dinner" />
         Vad kan jag laga?
       </Button>
 
-      {rankedRecipes.length > 0 && (
+      {!pantryUnknown && rankedRecipes.length > 0 && (
         <LibraryHits hits={rankedRecipes} householdId={householdId} />
       )}
-      {showAskAIAnyway && !loading && (
+      {showAskAIAnyway && !loading && !pantryUnknown && (
         <Button
           variant="secondary"
           onClick={() => {
@@ -891,13 +902,14 @@ export function RecipesPage() {
                 onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
                   candidateIndex === index ? { ...candidate, cooked: true } : candidate
                 )))}
-                itemsLoading={pantryPending || staplesLoading || Boolean(itemsError || placesError || staplesError)}
+                itemsLoading={pantryPending || staplesLoading || pantryUnknown}
+                pantryUnknown={pantryUnknown}
                 askRestock={askRestock}
               />
             </Enter>
           ))}
         </div>
-      ) : !loading && rankedRecipes.length === 0 && (
+      ) : !pantryUnknown && !loading && rankedRecipes.length === 0 && (
         <EmptyMessage>Hämta recept utifrån varorna du har hemma.</EmptyMessage>
       )}
       {restockDialog}

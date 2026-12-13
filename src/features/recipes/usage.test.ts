@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, Staple } from '../inventory/types';
 import type { ParsedIngredient } from './saved';
-import { buildSavedUsage, buildUsage, buildUsageOptions, usageForItem, type Recipe } from './usage';
+import { buildSavedUsage, buildUsage, buildUsageOptions, hasSufficientStock, ingredientFromLine, usageForItem, type Recipe } from './usage';
 
 const items: Item[] = [
   {
@@ -169,6 +169,16 @@ const staples: Staple[] = [
 ];
 
 describe('buildSavedUsage', () => {
+  it('använder aktuella fritextrader med och utan enhet', () => {
+    const parsed = ['2 ägg', '200 g mjöl, siktat', '1½ kg mjöl'].map(ingredientFromLine);
+
+    expect(buildSavedUsage(parsed, items, [])).toEqual([
+      { item_id: 'count-item', count: 2 },
+      { item_id: 'weight-item', amount: 200 },
+      { item_id: 'weight-item', amount: 0 },
+    ]);
+  });
+
   it('counts matching count items from raw note', () => {
     const parsed: ParsedIngredient[] = [
       { name: 'ägg', amount: 3, unit: 'st', raw: '3 st ägg' },
@@ -301,6 +311,23 @@ describe('buildUsageOptions', () => {
 });
 
 describe('antal och mängd från amount_note', () => {
+  it.each([
+    ['Brödlimpa', '3 skivor bröd'],
+    ['Vitlökar', '2 klyftor vitlök'],
+  ])('lämnar avdraget för %s öppet när receptet räknar delar av varan', (name, raw) => {
+    const whole = { ...items[1], name };
+    expect(buildSavedUsage([ingredientFromLine(raw)], [whole], [])).toEqual([{ item_id: whole.id, count: 0 }]);
+  });
+
+  it('ryms i lagret när 0,07 dl omvandlas till exakt 7 ml', () => {
+    const milk: Item = { ...items[2], name: 'Mjölk', amount: 7, unit: 'ml' };
+    const usage = usageForItem(milk, '0,07 dl');
+
+    expect(usage).toEqual({ item_id: milk.id, amount: 7 });
+    expect(hasSufficientStock(milk, usage)).toBe(true);
+    expect(hasSufficientStock({ ...milk, amount: 6.99 }, usage)).toBe(false);
+  });
+
   it('ger count 0 för styckevara när noten är vikt, volym eller bråk', () => {
     expect(usageForItem(items[1], '400 gram')).toEqual({ item_id: 'count-item', count: 0 });
     expect(usageForItem(items[1], '2 matskedar')).toEqual({ item_id: 'count-item', count: 0 });

@@ -45,33 +45,60 @@ function parseLeading(note: string): { value: number; word: string; remainder: s
 }
 
 const COUNT_UNITS = new Set([
-  '', 'st', 'stk', 'stycken', 'styck', 'klyfta', 'klyftor', 'skiva', 'skivor', 'burk', 'burkar',
-  'förpackning', 'förpackningar', 'paket', 'bit', 'bitar',
+  '', 'st', 'stk', 'stycken', 'styck', 'burk', 'burkar', 'förpackning', 'förpackningar', 'paket',
 ]);
+
+const PART_UNITS = new Set(['klyfta', 'klyftor', 'skiva', 'skivor', 'bit', 'bitar']);
 
 function notedCount(note: string, ingredientName: string): number | null {
   const parsed = parseLeading(note);
-  if (!parsed) return null;
+  if (!parsed || PART_UNITS.has(parsed.word)) return null;
   // Ingrediensnamnet kan stå direkt efter ett enhetslöst antal, som i ”2 ägg”.
   const name = parsed.remainder.split(/[,;.()]/, 1)[0].trim().toLocaleLowerCase('sv');
   const unit = name === ingredientName.trim().toLocaleLowerCase('sv') ? '' : parsed.word;
   return COUNT_UNITS.has(unit) ? parsed.value : null;
 }
 
-const UNIT_FACTORS: Record<string, { base: 'g' | 'ml'; factor: number }> = {
-  g: { base: 'g', factor: 1 },
-  kg: { base: 'g', factor: 1000 },
-  ml: { base: 'ml', factor: 1 },
-  cl: { base: 'ml', factor: 10 },
-  dl: { base: 'ml', factor: 100 },
-  l: { base: 'ml', factor: 1000 },
+const UNIT_SCALES: Record<string, { base: 'g' | 'ml'; power: number }> = {
+  g: { base: 'g', power: 0 },
+  kg: { base: 'g', power: 3 },
+  ml: { base: 'ml', power: 0 },
+  cl: { base: 'ml', power: 1 },
+  dl: { base: 'ml', power: 2 },
+  l: { base: 'ml', power: 3 },
 };
 
 function notedWeight(note: string, unit: 'g' | 'ml' | null): number | null {
   const parsed = parseLeading(note);
   if (!parsed || !unit) return null;
-  const known = UNIT_FACTORS[parsed.word];
-  return known?.base === unit ? parsed.value * known.factor : null;
+  const known = UNIT_SCALES[parsed.word];
+  if (known?.base !== unit) return null;
+  // Flytta decimaltecknet så att till exempel 0,07 dl blir exakt 7 ml.
+  const [digits, exponent = '0'] = String(parsed.value).split('e');
+  const value = Number(`${digits}e${Number(exponent) + known.power}`);
+  return Number.isFinite(value) ? value : null;
+}
+
+const RECIPE_UNITS = new Set([
+  ...COUNT_UNITS, ...PART_UNITS, ...Object.keys(UNIT_SCALES),
+  'gram', 'kilo', 'liter', 'msk', 'tsk', 'krm', 'matsked', 'matskedar', 'tesked', 'teskedar',
+  'förp', 'näve', 'nävar', 'nypa', 'nypor', 'skvätt', 'tbsp', 'tsp', 'cup', 'cups', 'clove', 'cloves',
+]);
+const LEADING_FRACTION = /^\s*(?:ca\.?\s*)?(?:\d*\s*[¼½¾⅓⅔⅛]|(?:\d+\s+)?\d+\/\d+)\s*/i;
+const VAGUE_AMOUNT = /^(?:en|ett|några)\s+/i;
+
+export function ingredientFromLine(raw: string): ParsedIngredient {
+  // Skilj ut namnet för lagersökningen. Mängden läses från originalraden vid avdraget.
+  const remainder = LEADING_FRACTION.test(raw) ? raw.replace(LEADING_FRACTION, '')
+    : parseLeading(raw)?.remainder ?? raw;
+  const unitAndName = remainder.trim().replace(VAGUE_AMOUNT, '');
+  const unit = /^([^\s.]+)\.?\s+/.exec(unitAndName);
+  let name = remainder.trim();
+  if ((remainder !== raw || unitAndName !== name) && unit && RECIPE_UNITS.has(unit[1].toLocaleLowerCase('sv'))) {
+    name = unitAndName.slice(unit[0].length).replace(/^(av|of)\s+/i, '');
+  }
+  name = name.split(/[,;.(]|\s+(?:efter smak|till servering|till garnering)\b/i, 1)[0].trim();
+  return { name: name || raw, raw, amount: null, unit: null };
 }
 
 export interface UsageOption {
@@ -136,7 +163,10 @@ export function buildUsage(
 }
 
 export function usageForItem(item: Item, amountNote: string, ingredientName = item.name): ItemUsage {
-  if (item.qty_type === 'level') return { item_id: item.id, steps: 1 };
+  if (item.qty_type === 'level') {
+    const unit = parseLeading(amountNote)?.word ?? '';
+    return { item_id: item.id, steps: PART_UNITS.has(unit) ? 0 : 1 };
+  }
   if (item.qty_type === 'count') {
     return { item_id: item.id, count: notedCount(amountNote, ingredientName) ?? 0 };
   }

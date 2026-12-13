@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Button } from '../../components/Button';
 import { Stepper } from '../../components/Choice';
 import { dateKindLabel, type Item } from '../inventory/types';
@@ -76,7 +76,7 @@ function createRows(
 }
 
 function needsQuantity(entry: ItemUsage): boolean {
-  return !('steps' in entry) && usageValue(entry) === 0;
+  return usageValue(entry) === 0;
 }
 
 function amountUnit(item: Item): string {
@@ -118,8 +118,17 @@ export function CookConfirmDialog({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [review, setReview] = useState<{ rowKey: string; item: Item } | null>(null);
   const confirming = useRef(false);
+  const restoreSwapFocus = useRef<string | null>(null);
   const openCandidateCount = openKey === null ? 0 : optionsByKey.get(openKey)?.candidates.length ?? 0;
   const pickerKey = openCandidateCount >= 2 ? openKey : null;
+
+  useLayoutEffect(() => {
+    if (openKey !== null || restoreSwapFocus.current === null) return;
+    const buttons = dialogRef.current?.querySelectorAll<HTMLButtonElement>('[data-swap-key]');
+    Array.from(buttons ?? []).find((button) => button.dataset.swapKey === restoreSwapFocus.current)
+      ?.focus({ preventScroll: true });
+    restoreSwapFocus.current = null;
+  }, [dialogRef, openKey, rows]);
 
   useEffect(() => {
     if (openKey === null || pickerKey !== null) return;
@@ -175,20 +184,22 @@ export function CookConfirmDialog({
     setRows((current) => current.map((row) => row.key === key ? { ...row, selection } : row));
   }
 
-  function selectCandidate(key: string, candidate: PantryCandidate, amountNote: string, previous: UsageRow['selection']) {
+  function selectCandidate(
+    key: string, candidate: PantryCandidate, amountNote: string, ingredientName: string, previous: UsageRow['selection'],
+  ) {
     const item = itemsById.get(candidate.item.id);
     if (!item || item.updated_at !== candidate.item.updated_at) return;
 
     // Samma mängd kan användas direkt när enheten är densamma.
     const entry = previous && item.qty_type === previous.item.qty_type && item.unit === previous.item.unit
       ? { ...previous.entry, item_id: item.id }
-      : usageForItem(item, amountNote);
+      : usageForItem(item, amountNote, ingredientName);
     updateSelection(key, { item, entry, reviewed: candidate.needsReview });
-    setOpenKey(null);
-    setReview(null);
+    closePicker(key);
   }
 
-  function closePicker() {
+  function closePicker(key: string) {
+    restoreSwapFocus.current = key;
     setOpenKey(null);
     setReview(null);
   }
@@ -217,6 +228,12 @@ export function CookConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-lg bg-bg p-5 shadow-card"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || pickerKey === null) return;
+          event.preventDefault();
+          event.stopPropagation();
+          closePicker(pickerKey);
+        }}
       >
         <h2 id={titleId} className="sk-title-2">Bekräfta tillagning</h2>
         <p>Ändra mängden eller ta bort varor du inte använde.</p>
@@ -249,9 +266,13 @@ export function CookConfirmDialog({
                           className={touchTarget}
                           aria-label={`Byt förpackning för ${swapLabel}`}
                           aria-expanded={picking}
+                          data-swap-key={key}
                           onClick={() => {
-                            setReview(null);
-                            setOpenKey(picking ? null : key);
+                            if (picking) closePicker(key);
+                            else {
+                              setReview(null);
+                              setOpenKey(key);
+                            }
                           }}
                         >
                           Byt
@@ -263,7 +284,7 @@ export function CookConfirmDialog({
                         aria-label={`Ta bort ${removeLabel}`}
                         onClick={() => {
                           setRows((current) => current.filter((row) => row.key !== key));
-                          if (openKey === key) closePicker();
+                          if (openKey === key) closePicker(key);
                         }}
                       >
                         Ta bort
@@ -274,9 +295,11 @@ export function CookConfirmDialog({
                     <>
                       <p className="sk-small m-0 text-ink-muted">{packageDetails(selection.item, candidate, placeNames)}</p>
                       <p className="sk-small m-0 text-ink-muted">Finns i lagret: {stockDescription(selection.item)}</p>
-                      <p className="m-0 font-medium">
-                        Avdrag: {numberFormat.format(usageValue(selection.entry))} {amountUnit(selection.item)}
-                      </p>
+                      {!needsQuantity(selection.entry) && (
+                        <p className="m-0 font-medium">
+                          Avdrag: {numberFormat.format(usageValue(selection.entry))} {amountUnit(selection.item)}
+                        </p>
+                      )}
                       <div className="[&_button]:min-h-14! [&_button]:min-w-12! [&_input]:min-h-14! [&_input]:min-w-12!">
                         <Stepper
                           key={selection.item.id}
@@ -297,7 +320,7 @@ export function CookConfirmDialog({
                       </div>
                       {needsQuantity(selection.entry) && (
                         <p className="sk-small m-0" role="status">
-                          Mängden kunde inte läsas från receptet – ange själv. Du kan också ta bort raden.
+                          Ange själv hur mycket du använde, eller ta bort raden.
                         </p>
                       )}
                       {insufficientIds.has(selection.item.id) && (
@@ -324,7 +347,7 @@ export function CookConfirmDialog({
                                   className={`${touchTarget} flex-col items-start! px-3! py-2 text-left`}
                                   onClick={() => {
                                     if (choice.needsReview) setReview({ rowKey: key, item: choice.item });
-                                    else selectCandidate(key, choice, amountNote, selection);
+                                    else selectCandidate(key, choice, amountNote, ingredientName, selection);
                                   }}
                                 >
                                   <span>{choice.item.name} · {stockDescription(choice.item)}</span>
@@ -332,7 +355,7 @@ export function CookConfirmDialog({
                                 </Button>
                                 {needsReview && review?.rowKey === key && review.item.id === choice.item.id
                                   && review.item.updated_at === choice.item.updated_at && (
-                                  <Button className={touchTarget} onClick={() => selectCandidate(key, choice, amountNote, selection)}>
+                                  <Button className={touchTarget} onClick={() => selectCandidate(key, choice, amountNote, ingredientName, selection)}>
                                     Jag har bedömt varan, välj förpackningen
                                   </Button>
                                 )}

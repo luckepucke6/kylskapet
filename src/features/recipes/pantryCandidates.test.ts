@@ -108,6 +108,18 @@ describe('pantryCandidates', () => {
     expect(ids('torkad basilika', [dried, fresh])).toEqual(['a']);
   });
 
+  it('kräver att huvudordet matchar namnet eller ett alternativt sökord', () => {
+    const coriander = makeItem('coriander', 'Färsk koriander');
+    const basil = makeItem('basil', 'Basilika');
+    const alias = { ...makeItem('alias', 'Örter i kruka'), search_terms: ['Basilika'] };
+    const unrelatedAlias = { ...makeItem('unrelated', 'Persilja'), search_terms: ['Färsk koriander'] };
+
+    expect(ids('färsk basilika', [coriander, unrelatedAlias, alias, basil])).toEqual(['basil', 'alias']);
+    expect(ids('hackad basilika', [makeItem('onion', 'Hackad lök')])).toEqual([]);
+    expect(ids('rökt skinka', [makeItem('salmon', 'Rökt lax')])).toEqual([]);
+    expect(ids('färsk basilika', [basil], [makeStaple('Färsk koriander')])).toEqual(['basil']);
+  });
+
   it('behåller form på bara ena sidan och markerar den som ej bekräftad', () => {
     const dried = makeItem('a', 'Torkad basilika');
 

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const fetchRecipes = vi.hoisted(() => vi.fn());
+const pantryErrors = vi.hoisted(() => ({ items: null as string | null, places: null as string | null }));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
@@ -14,8 +15,8 @@ vi.mock('../auth/useHousehold', () => ({
   useHousehold: () => ({ householdId: 'home', loading: false, error: null }),
 }));
 vi.mock('../inventory/hooks', () => ({
-  useItems: () => ({ items: [], loading: false, error: null }),
-  usePlaces: () => ({ places: [], loading: false, error: null }),
+  useItems: () => ({ items: [], loading: false, error: pantryErrors.items }),
+  usePlaces: () => ({ places: [], loading: false, error: pantryErrors.places }),
   useStaples: () => ({ staples: [], loading: false, error: null }),
 }));
 vi.mock('../settings/hooks', () => ({
@@ -98,6 +99,8 @@ function summary() {
 beforeEach(() => {
   fetchRecipes.mockReset();
   fetchRecipes.mockResolvedValue([]);
+  pantryErrors.items = null;
+  pantryErrors.places = null;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -172,6 +175,22 @@ describe('request to recipes function', () => {
       { category: 'any', portions: 2, maxMissing: 2, count: 3, healthLevel: 'any' },
       'home',
     );
+  });
+
+  it.each(['items', 'places'] as const)('visar okänd lagerstatus vid hämtningsfel för %s', async (source) => {
+    fetchRecipes.mockResolvedValue([{
+      title: 'Pannkakor', minutes: 20, category: 'dinner', portions: 2,
+      uses: [], missing: ['Ägg'], steps: ['Blanda och stek.'],
+    }]);
+    await search();
+    expect(container.textContent).toContain('Saknas: Ägg');
+
+    pantryErrors[source] = 'Lageruppgifter kunde inte hämtas.';
+    act(() => { root.render(<RecipesPage />); });
+    expect(container.textContent).toContain('Lagerstatus är okänd.');
+    expect(container.textContent).toContain('Pannkakor');
+    expect(container.textContent).not.toContain('Saknas: Ägg');
+    expect(container.textContent).not.toContain('Lägg saknade på inköpslistan');
   });
 
   it('sends applied sheet values but not discarded ones', async () => {

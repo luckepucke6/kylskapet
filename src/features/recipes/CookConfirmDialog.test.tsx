@@ -245,7 +245,7 @@ describe('CookConfirmDialog', () => {
       );
     });
 
-    expect(container.textContent).toContain('Mängden kunde inte läsas från receptet – ange själv.');
+    expect(container.textContent).toContain('Ange själv hur mycket du använde');
     expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
 
     // Att ta bort raden låser upp bekräftelsen.
@@ -385,10 +385,21 @@ describe('CookConfirmDialog', () => {
       onConfirm,
     });
 
-    act(() => { findButtonByText(container, 'Byt').click(); });
+    const swap = findButtonByText(container, 'Byt');
+    act(() => { swap.click(); });
+    const otherPackage = findButtonByText(container, 'Mjöl · 800 g' + 'Inget datum');
+    act(() => {
+      otherPackage.focus();
+      otherPackage.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(swap);
+    expect(swap.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => { swap.click(); });
     expect(container.textContent).toContain('Mjöl · 800 g');
     expect(container.textContent).toContain('Mjöl · 500 g');
     act(() => { findButtonByText(container, 'Mjöl · 800 g' + 'Inget datum').click(); });
+    expect(document.activeElement).toBe(findButtonByText(container, 'Byt'));
     act(() => { findButtonByText(container, 'Bekräfta').click(); });
     expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'b', amount: 100 }, { item_id: 'egg', count: 2 }]);
   });
@@ -397,7 +408,7 @@ describe('CookConfirmDialog', () => {
     const egg = makeItem({ id: 'egg', name: 'Ägg', qty_type: 'count', count: 6 });
     const onConfirm = vi.fn();
     renderDialog({ items: [egg], initial: [{ item_id: 'egg', count: 0 }], onConfirm });
-    expect(container.textContent).toContain('Mängden kunde inte läsas från receptet – ange själv.');
+    expect(container.textContent).toContain('Ange själv hur mycket du använde');
     expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
     act(() => { findButtonByText(container, 'Bekräfta').click(); });
     expect(onConfirm).not.toHaveBeenCalled();

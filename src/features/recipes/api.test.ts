@@ -148,6 +148,20 @@ describe('cookRecipe', () => {
     });
   });
 
+  it('skickar avdragen i stigande id-ordning', async () => {
+    inFn.mockResolvedValue({ data: [row({ id: 'b' }), row()], error: null });
+    rpc.mockResolvedValue({ data: [{ id: 'b' }, { id: 'a' }], error: null });
+
+    await cookRecipe([{ item_id: 'b', amount: 100 }, { item_id: 'a', amount: 200 }]);
+
+    expect(rpc).toHaveBeenCalledWith('apply_usage', {
+      usage: [
+        { item_id: 'a', amount: 200, expected_updated_at: 't1', strict: true },
+        { item_id: 'b', amount: 100, expected_updated_at: 't1', strict: true },
+      ],
+    });
+  });
+
   it('mappar rpc-fel 40001 till StaleUsageError med ids', async () => {
     inFn.mockResolvedValue({ data: [row()], error: null });
     rpc.mockResolvedValue({ data: null, error: { message: 'x', code: '40001' }, status: 409 });
