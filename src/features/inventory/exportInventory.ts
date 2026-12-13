@@ -1,4 +1,5 @@
 import { getLevelLabel } from '../../lib/levels';
+import { describeReminder, formatItemTimestamp, hasItemTimes } from '../../lib/itemTimes';
 import { dateKindLabel, type Item, type Place, type Staple } from './types';
 
 function compareSwedish(a: string, b: string): number {
@@ -38,7 +39,14 @@ export function formatInventoryText(
           const expiry = item.expires_on
             ? ` (${dateKindLabel(item.date_kind)} ${item.expires_on}${isExpired(item.expires_on, now) ? ', passerat' : ''})`
             : '';
-          return `- ${item.name}: ${quantityText(item)}${expiry}`;
+          const line = `- ${item.name}: ${quantityText(item)}${expiry}`;
+          if (!hasItemTimes(item)) return line;
+          const cooked = item.cooked_at ? `Tillagad ${formatItemTimestamp(item.cooked_at)}` : 'Tillagningstid okänd';
+          const chilled = item.chilled_at
+            ? `Kylstart ${formatItemTimestamp(item.chilled_at)}`
+            : place.kind === 'fridge' ? 'Kyltid okänd' : 'Ingen pågående kylperiod';
+          const reminder = describeReminder(item.reminder_on, now);
+          return [line, cooked, chilled, reminder].join('\n  ');
         });
 
       return `${place.name}\n${placeItems.join('\n')}`;
@@ -79,9 +87,9 @@ export function formatInventoryJson(
             quantity,
             expires_on: item.expires_on,
             date_kind: item.expires_on ? item.date_kind ?? null : null,
-            cooked_at: item.cooked_at,
-            chilled_at: item.chilled_at,
-            reminder_on: item.reminder_on,
+            ...(item.cooked_at !== undefined || item.chilled_at !== undefined || item.reminder_on !== undefined
+              ? { cooked_at: item.cooked_at ?? null, chilled_at: item.chilled_at ?? null, reminder_on: item.reminder_on ?? null }
+              : {}),
           };
         }),
     }));

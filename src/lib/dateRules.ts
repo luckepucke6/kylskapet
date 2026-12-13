@@ -37,7 +37,7 @@ const stockholmHour = new Intl.DateTimeFormat('sv-SE', {
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
 const zonedTime = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.(\d{1,6}))?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
-function calendarDay(value: string | Date | null | undefined): number | null {
+export function stockholmCalendarDay(value: string | Date | null | undefined): number | null {
   if (value == null || value === '') return null;
   if (typeof value === 'string' && dateOnly.test(value)) {
     const timestamp = Date.parse(value);
@@ -54,7 +54,7 @@ function calendarDay(value: string | Date | null | undefined): number | null {
 
 function parseItemTime(value: string) {
   const match = zonedTime.exec(value);
-  if (!match || calendarDay(match[1]) === null) return null;
+  if (!match || stockholmCalendarDay(match[1]) === null) return null;
   const milliseconds = Date.parse(value);
   if (!Number.isFinite(milliseconds)) return null;
   // PostgreSQL kan returnera mikrosekunder som Date avrundar ned till millisekunder.
@@ -65,7 +65,7 @@ function parseItemTime(value: string) {
 export function validateItemTimes({ cooked_at, chilled_at, reminder_on }: ItemTimes, now: Date): string | null {
   const cooked = cooked_at == null ? null : parseItemTime(cooked_at);
   const chilled = chilled_at == null ? null : parseItemTime(chilled_at);
-  const reminder = reminder_on != null && dateOnly.test(reminder_on) ? calendarDay(reminder_on) : null;
+  const reminder = reminder_on != null && dateOnly.test(reminder_on) ? stockholmCalendarDay(reminder_on) : null;
 
   if (cooked_at != null && !cooked) return 'Ange en giltig tillagningstid med tidszon.';
   if (chilled_at != null && !chilled) return 'Ange en giltig kyltid med tidszon.';
@@ -84,7 +84,7 @@ export function validateItemTimes({ cooked_at, chilled_at, reminder_on }: ItemTi
   )) {
     return 'Tillagningstiden får inte ligga i framtiden.';
   }
-  const cookedDay = cooked ? calendarDay(new Date(cooked.milliseconds)) : null;
+  const cookedDay = cooked ? stockholmCalendarDay(new Date(cooked.milliseconds)) : null;
   if (reminder !== null && cookedDay !== null && reminder < cookedDay) {
     return 'Påminnelsedagen får inte vara före tillagningsdagen.';
   }
@@ -92,7 +92,7 @@ export function validateItemTimes({ cooked_at, chilled_at, reminder_on }: ItemTi
 }
 
 export function nextStockholmMidnight(now: Date): Date {
-  const today = calendarDay(now);
+  const today = stockholmCalendarDay(now);
   if (today === null) return new Date(NaN);
   const utcMidnight = new Date((today + 1) * DAY_MS);
   return new Date(utcMidnight.getTime() - Number(stockholmHour.format(utcMidnight)) * 3_600_000);
@@ -137,8 +137,8 @@ export function assessDate({
   dateKind,
   now = new Date(),
 }: DateAssessmentInput): DateAssessment {
-  const targetDay = calendarDay(expiresOn);
-  const today = calendarDay(now);
+  const targetDay = stockholmCalendarDay(expiresOn);
+  const today = stockholmCalendarDay(now);
   const daysLeft = targetDay === null || today === null ? null : targetDay - today;
   const term = dateKindLabel(dateKind);
   const startsSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 3;

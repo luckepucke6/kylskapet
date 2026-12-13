@@ -60,7 +60,7 @@ describe('BottomNav och PlusSheet', () => {
     expect(sheet?.getAttribute('aria-label')).toBe('Lägg till');
     const choices = Array.from(sheet?.querySelectorAll('button') ?? []);
     expect(choices.map((choice) => choice.textContent)).toEqual([
-      expect.stringContaining('Lägg till en vara'),
+      expect.stringContaining('Lägg till utan streckkod'),
       expect.stringContaining('Skanna flera'),
     ]);
 

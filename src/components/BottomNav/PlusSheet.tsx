@@ -19,7 +19,7 @@ export function PlusSheet({
           <div className="flex flex-col gap-3">
             <Button
               variant="secondary"
-              className="min-h-20 w-full justify-start gap-4 whitespace-normal text-left"
+              className="min-h-20! w-full justify-start gap-4 whitespace-normal text-left"
               onClick={() => {
                 requestClose();
                 onAddItem();
@@ -27,8 +27,8 @@ export function PlusSheet({
             >
               <Icon name="plus" size={28} />
               <span className="flex flex-col items-start">
-                <span className="font-bold">Lägg till en vara</span>
-                <span className="sk-small">Skriv in eller skanna en vara</span>
+                <span className="font-bold">Lägg till utan streckkod</span>
+                <span className="sk-small">Vanlig vara eller tillagad mat</span>
               </span>
             </Button>
             <Button

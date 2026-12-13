@@ -4,6 +4,7 @@ import { ItemCard } from '../../../components/ItemCard';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { Enter } from '../../../components/Motion/Enter';
 import { nextStockholmMidnight } from '../../../lib/dateRules';
+import { describeChilledAge, describeCookedAge, describeReminder, hasItemTimes } from '../../../lib/itemTimes';
 import { getLevelLabel, type Level } from '../../../lib/levels';
 import { useHousehold } from '../../auth/useHousehold';
 import { useShoppingItems } from '../../shopping/hooks';
@@ -52,14 +53,16 @@ export function ItemList({
   const [now, setNow] = useState(() => new Date());
   const addingNames = useRef(new Set<string>());
   const entranceShown = useRef(false);
+  const hasTimedItems = items.some(hasItemTimes);
 
   useEffect(() => {
+    const untilMidnight = nextStockholmMidnight(now).getTime() - Date.now();
     const timer = window.setTimeout(
       () => setNow(new Date()),
-      nextStockholmMidnight(now).getTime() - Date.now(),
+      hasTimedItems ? Math.min(untilMidnight, 60_000) : untilMidnight,
     );
     return () => window.clearTimeout(timer);
-  }, [now]);
+  }, [hasTimedItems, now]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -149,6 +152,13 @@ export function ItemList({
                     }}
                     onClick={() => navigate(`/vara/${item.id}`)}
                   />
+                  {hasItemTimes(item) && (
+                    <div className="sk-small px-4 pt-2">
+                      <p>{describeCookedAge(item.cooked_at, now)}</p>
+                      {place?.kind === 'fridge' && <p>{describeChilledAge(item.chilled_at, now)}</p>}
+                      <p>{describeReminder(item.reminder_on, now)}</p>
+                    </div>
+                  )}
                 </Enter>
               );
             })}

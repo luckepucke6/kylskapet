@@ -16,6 +16,8 @@ import { validateProductName } from '../../products/productName';
 import type { Product } from '../../products/types';
 import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
+import { validateItemTimes } from '../../../lib/dateRules';
+import { hasItemTimes } from '../../../lib/itemTimes';
 import { keys } from '../../../lib/queryKeys';
 import { supabase } from '../../../lib/supabase';
 import { useFocusTrap } from '../../../lib/useFocusTrap';
@@ -27,10 +29,11 @@ import { PreferenceFeedback } from '../../shopping/PreferenceFeedback';
 import { DateKindPicker } from '../../shopping/PutAwayFields';
 import { addItem, deleteItem, updateItem } from '../api';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
+import { ItemTimeFields } from '../components/ItemTimeFields';
 import { NutritionPanel } from '../components/NutritionPanel';
 import { useItems, usePlaces } from '../hooks';
 import { expiryTip } from '../expiryTips';
-import { nextDateKind, type DateKind, type Item, type ItemCategory, type Nutrition, type QtyType } from '../types';
+import { nextDateKind, type DateKind, type Item, type ItemCategory, type ItemTimes, type Nutrition, type QtyType } from '../types';
 import type { Level } from '../../../lib/levels';
 
 const categories: { value: ItemCategory; label: string }[] = [
@@ -76,9 +79,11 @@ function FormFrame({
 export function ItemFormPage({
   sheet = false,
   onClose,
+  returnToScan = false,
 }: {
   sheet?: boolean;
   onClose?: () => void;
+  returnToScan?: boolean;
 }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -114,6 +119,24 @@ export function ItemFormPage({
   const zoomRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? '');
   const [placeId, setPlaceId] = useState('');
+  const [foodType, setFoodType] = useState<'regular' | 'cooked'>();
+  const [timeDraft, setTimeDraft] = useState<ItemTimes>({});
+  const isCooked = foodType ? foodType === 'cooked' : Boolean(item && hasItemTimes(item));
+  const savedPlaceKind = places.find((place) => place.id === item?.place_id)?.kind;
+  const placeKind = places.find((place) => place.id === placeId)?.kind;
+  const fridgeId = places.find((place) => place.kind === 'fridge')?.id;
+  const storedTimes = {
+    cooked_at: item?.cooked_at ?? null,
+    chilled_at: savedPlaceKind === 'fridge' ? item?.chilled_at ?? null : null,
+    reminder_on: item?.reminder_on ?? null,
+    ...timeDraft,
+  };
+  const times = {
+    cooked_at: isCooked ? storedTimes.cooked_at : null,
+    // När maten lämnar kylen tar den pågående perioden slut.
+    chilled_at: isCooked && placeKind === 'fridge' ? storedTimes.chilled_at : null,
+    reminder_on: isCooked ? storedTimes.reminder_on : null,
+  };
   const [category, setCategory] = useState<ItemCategory>('other');
   const [qtyType, setQtyType] = useState<QtyType>('level');
   const [level, setLevel] = useState<Level>(4);
@@ -123,6 +146,8 @@ export function ItemFormPage({
   const [expiresOn, setExpiresOn] = useState('');
   const [dateKind, setDateKind] = useState<DateKind | null>(null);
   const [dateEdited, setDateEdited] = useState(false);
+  const [suggestedDate, setSuggestedDate] = useState<{ expiresOn: string; dateKind: DateKind | null } | null>(null);
+  const displayedDate = suggestedDate ?? { expiresOn, dateKind };
   const [barcode, setBarcode] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   useFocusTrap(zoomRef, {
@@ -179,12 +204,16 @@ export function ItemFormPage({
       setNutrition(item.nutrition ?? null);
       setInitialized(true);
     } else if (!id && !placeId && places.length) {
-      setPlaceId(places[0].id);
+      setPlaceId((isCooked && fridgeId) || places[0].id);
     }
-  }, [id, item, initialized, placeId, places]);
+  }, [id, item, initialized, placeId, places, isCooked, fridgeId]);
 
   function finishSave(savedPlaceId: string) {
     if (!mounted.current) return;
+    if (returnToScan && onClose) {
+      onClose();
+      return;
+    }
     const target = `/plats/${savedPlaceId}`;
     const background = (location.state as { backgroundLocation?: { pathname: string } } | null)?.backgroundLocation;
     const historyIndex = window.history.state?.idx;
@@ -219,14 +248,24 @@ export function ItemFormPage({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving.current || pendingProduct || lookupBusy) return;
-    if (!householdId || !placeId) {
+    const selectedPlace = places.find((place) => place.id === placeId && place.household_id === householdId);
+    if (!householdId || !selectedPlace) {
       setError('Välj en plats för varan.');
+      return;
+    }
+    if (id && item?.household_id !== householdId) {
+      setError('Varan kunde inte hittas i hushållet.');
       return;
     }
     setError(null);
     let savedName = name.trim();
     if (!savedName) {
       setError('Fyll i varans namn.');
+      return;
+    }
+    const timeError = validateItemTimes(times, new Date());
+    if (timeError) {
+      setError(timeError);
       return;
     }
     let productChange: ProductChange | null = null;
@@ -267,6 +306,14 @@ export function ItemFormPage({
     }
     saving.current = true;
     setBusy(true);
+    // Ett platsbyte ur kylen avslutar kylperioden även om kyltiden redan är okänd.
+    const leavingFridge = savedPlaceKind === 'fridge' && selectedPlace.kind !== 'fridge';
+    // Vid redigering skickas bara ändrade tidsfält, så att övriga tider bevaras.
+    const timeChanges = !id && isCooked ? times : {
+      ...(times.cooked_at !== (item?.cooked_at ?? null) ? { cooked_at: times.cooked_at } : {}),
+      ...(leavingFridge || times.chilled_at !== (item?.chilled_at ?? null) ? { chilled_at: times.chilled_at } : {}),
+      ...(times.reminder_on !== (item?.reminder_on ?? null) ? { reminder_on: times.reminder_on } : {}),
+    };
     const input = {
       place_id: placeId,
       name: savedName,
@@ -280,18 +327,22 @@ export function ItemFormPage({
       image_url: imageUrl,
       nutrition,
       ...(searchTerms !== null ? { search_terms: searchTerms } : {}),
+      ...timeChanges,
     };
-    const dateInput = { expires_on: expiresOn || null, date_kind: expiresOn ? dateKind : null };
+    const dateInput = {
+      expires_on: displayedDate.expiresOn || null,
+      date_kind: displayedDate.expiresOn ? displayedDate.dateKind : null,
+    };
     try {
       if (id) {
         let saved: Item;
-        if (dateEdited) {
+        if (dateEdited || suggestedDate) {
           // RPC:n bekräftar märkningen även när bara datumets värde ändras.
           const { data, error } = await supabase.rpc('update_item_with_date_kind', {
             item_id: id,
             item_input: { ...input, ...dateInput },
           }).single();
-          if (error) throw new Error('Kunde inte spara ändringarna.');
+          if (error) throw new Error(error.code === '22023' ? error.message : 'Kunde inte spara ändringarna.');
           saved = data as Item;
         } else {
           saved = await updateItem(id, input);
@@ -300,10 +351,9 @@ export function ItemFormPage({
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
       } else {
         await addItem({ household_id: householdId, ...input, ...dateInput });
-        const savedPlace = places.find((place) => place.id === placeId);
-        if (input.barcode && savedPlace) {
+        if (input.barcode) {
           // Minnet är en bonus när en vara läggs till.
-          await rememberPlacement(householdId, input.barcode, savedPlace, category).catch(() => undefined);
+          await rememberPlacement(householdId, input.barcode, selectedPlace, category).catch(() => undefined);
         }
       }
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
@@ -428,14 +478,26 @@ export function ItemFormPage({
   }));
   const categoryLabel = categories.find((option) => option.value === category)?.label ?? '';
   const numberValue = (raw: string) => Number(raw) || 0;
-  const dateTip = expiryTip(category, { opened: qtyType === 'level' });
+  const dateTip = isCooked ? null : expiryTip(category, { opened: qtyType === 'level' });
+
+  function changeFoodType(next: 'regular' | 'cooked') {
+    setFoodType(next);
+    if (next === 'cooked') setSuggestedDate(null);
+    if (!id && next === 'cooked' && !isCooked && fridgeId) setPlaceId(fridgeId);
+  }
 
   function changeExpiry(date: string) {
-    changeDateKind(nextDateKind(date, expiresOn, dateKind));
+    setSuggestedDate(null);
     setExpiresOn(date);
+    setDateKind(nextDateKind(date, displayedDate.expiresOn, displayedDate.dateKind));
+    setDateEdited(true);
   }
 
   function changeDateKind(kind: DateKind | null) {
+    if (suggestedDate) {
+      setSuggestedDate({ ...suggestedDate, dateKind: kind });
+      return;
+    }
     setDateKind(kind);
     setDateEdited(true);
   }
@@ -445,9 +507,11 @@ export function ItemFormPage({
     const date = new Date();
     date.setDate(date.getDate() + dateTip.days);
     const pad = (part: number) => String(part).padStart(2, '0');
-    setExpiresOn(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
-    // Behåll märkningen om paketet redan har ett datum.
-    changeDateKind(expiresOn ? dateKind : null);
+    // Behåll det manuella datumet så att det kan visas igen om förslaget tas bort.
+    setSuggestedDate({
+      expiresOn: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+      dateKind: displayedDate.expiresOn ? displayedDate.dateKind : null,
+    });
   }
 
   const formTitle = id ? 'Redigera vara' : 'Ny vara';
@@ -456,10 +520,10 @@ export function ItemFormPage({
     <header className="flex items-center justify-between gap-3">
       <h1 className="sk-title-2">{formTitle}</h1>
       <div className="flex gap-2">
-        <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
+        <button type="button" className="sk-round min-h-14 min-w-12" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
           <Icon name="barcode" />
         </button>
-        <button type="button" className="sk-round" aria-label="Stäng" onClick={onClose}>
+        <button type="button" className="sk-round min-h-14 min-w-12" aria-label="Stäng" onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
@@ -468,7 +532,7 @@ export function ItemFormPage({
         <header className="sk-form-head pb-6 pt-8">
           <BackButton className="sk-back-button--inline" />
           <h1>{formTitle}</h1>
-          <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
+          <button type="button" className="sk-round min-h-14 min-w-12" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
             <Icon name="barcode" />
           </button>
         </header>
@@ -492,15 +556,26 @@ export function ItemFormPage({
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-      <form className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
+      <form className="flex flex-col gap-6 [&_button]:min-h-14! [&_button]:min-w-12" onSubmit={(event) => void submit(event)}>
+        <section>
+          <span className="sk-field-label">Vad vill du lägga till?</span>
+          <SegmentedControl
+            label="Typ av vara"
+            value={isCooked ? 'cooked' : 'regular'}
+            onChange={changeFoodType}
+            options={[
+              { value: 'regular', label: 'Vanlig vara' },
+              { value: 'cooked', label: 'Tillagad mat' },
+            ]}
+          />
+        </section>
         <label className="sk-input sk-input--big">
           <Icon name={iconFor(name, categoryLabel)} size={32} />
           <input
             required
             autoFocus={!id && !sheet}
             aria-label="Namn"
-            placeholder="Vad har du köpt?"
+            placeholder={isCooked ? 'Vad har du lagat?' : 'Vad har du köpt?'}
             value={name}
             onChange={(event) => { invalidateScan(); setLookupMessage(null); setName(event.target.value); }}
           />
@@ -535,6 +610,15 @@ export function ItemFormPage({
             <p className="sk-small">Skapa en plats först.</p>
           )}
         </section>
+        {isCooked && (
+          <ItemTimeFields
+            times={times}
+            placeKind={placeKind}
+            itemName={name}
+            returningToFridge={Boolean(item && placeKind === 'fridge' && savedPlaceKind !== 'fridge')}
+            onChange={(change) => setTimeDraft((current) => ({ ...current, ...change }))}
+          />
+        )}
         <section>
           <span className="sk-field-label">
             Kategori {guessed && <span className="sk-pill sk-pill--ai"><Icon name="sparkle" size={14} /> Gissad</span>}
@@ -563,9 +647,9 @@ export function ItemFormPage({
           )}
         </section>
         <section className="min-w-0 [&_button]:min-h-14 [&_button]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12">
-          <span className="sk-field-label">Datum</span>
-          <ExpiryPicker value={expiresOn} onChange={changeExpiry} />
-          {expiresOn && <DateKindPicker dateKind={dateKind} onChange={changeDateKind} />}
+          <span className="sk-field-label">Förpackningens datummärkning</span>
+          <ExpiryPicker value={displayedDate.expiresOn} onChange={changeExpiry} />
+          {displayedDate.expiresOn && <DateKindPicker dateKind={displayedDate.dateKind} onChange={changeDateKind} />}
           {dateTip && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <p className="sk-small">Förslag på datum om {dateTip.days} {dateTip.days === 1 ? 'dag' : 'dagar'} ({dateTip.note})</p>
@@ -602,6 +686,7 @@ export function ItemFormPage({
           </div>
         )}
         {nutrition && <NutritionPanel nutrition={nutrition} />}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
         <Button type="submit" variant="large" disabled={busy || lookupBusy || placesPending || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}
         </Button>

@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, type Variants } from 'motion/react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import { BarcodeInputProvider } from './components/BarcodeInput/BarcodeInputProvider';
 import { ScanSimulator } from './components/BarcodeInput/ScanSimulator';
 import { BottomSheet } from './components/Motion/BottomSheet';
@@ -70,6 +70,7 @@ function RoutedApp({
   const backgroundLocation = routeState?.backgroundLocation;
   const routeLocation = backgroundLocation ?? location;
   const currentPath = routeLocation.pathname;
+  const returnToScan = backgroundLocation?.pathname === '/skanna';
   const previousPathRef = useRef<string | null>(null);
 
   // Flytta fokus till huvudinnehållet vid sidbyte (ej första laddning eller när ett bottenark öppnas).
@@ -130,7 +131,7 @@ function RoutedApp({
   // Stäng arket: gå tillbaka om det finns historik, annars till startsidan.
   function closeSheet() {
     const historyIndex = window.history.state?.idx;
-    if (typeof historyIndex === 'number' && historyIndex > 0) navigate(-1);
+    if (returnToScan || (typeof historyIndex === 'number' && historyIndex > 0)) navigate(-1);
     else navigate('/', { replace: true });
   }
 
@@ -157,7 +158,20 @@ function RoutedApp({
               <Route path="/hushall" element={<HouseholdPage />} />
               <Route path="/installningar" element={<SettingsPage />} />
               <Route path="/lista" element={<ShoppingPage />} />
-              <Route path="/skanna" element={<ScanBatchPage />} />
+              <Route path="/skanna" element={
+                <>
+                  <div className="mx-auto max-w-5xl px-6 pt-6 md:px-8">
+                    <Link
+                      className="sk-btn sk-btn--secondary min-h-14! min-w-12"
+                      to="/vara/ny"
+                      state={{ backgroundLocation: routeLocation }}
+                    >
+                      Lägg till utan streckkod
+                    </Link>
+                  </div>
+                  <ScanBatchPage />
+                </>
+              } />
               <Route path="/matsedel" element={<MealPlanPage />} />
               <Route path="/recept" element={<RecipesPage />} />
               <Route path="/recept/sparade" element={<SavedRecipesPage />} />
@@ -171,7 +185,7 @@ function RoutedApp({
       {backgroundLocation && location.pathname === '/vara/ny' && (
         <RequireAuth>
           <BottomSheet label="Ny vara" onClose={closeSheet}>
-            {(requestClose) => <ItemFormPage sheet onClose={requestClose} />}
+            {(requestClose) => <ItemFormPage sheet onClose={requestClose} returnToScan={returnToScan} />}
           </BottomSheet>
         </RequireAuth>
       )}
