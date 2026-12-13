@@ -79,6 +79,9 @@ export function formatInventoryJson(
             quantity,
             expires_on: item.expires_on,
             date_kind: item.expires_on ? item.date_kind ?? null : null,
+            cooked_at: item.cooked_at,
+            chilled_at: item.chilled_at,
+            reminder_on: item.reminder_on,
           };
         }),
     }));

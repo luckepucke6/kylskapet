@@ -1,4 +1,4 @@
-import { dateKindLabel, type DateKind, type PlaceKind } from '../features/inventory/types';
+import { dateKindLabel, type DateKind, type ItemTimes, type PlaceKind } from '../features/inventory/types';
 
 export interface DateAssessmentInput {
   name?: string | null;
@@ -35,6 +35,7 @@ const stockholmHour = new Intl.DateTimeFormat('sv-SE', {
   hourCycle: 'h23',
 });
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+const zonedTime = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.(\d{1,6}))?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
 function calendarDay(value: string | Date | null | undefined): number | null {
   if (value == null || value === '') return null;
@@ -49,6 +50,45 @@ function calendarDay(value: string | Date | null | undefined): number | null {
   const [year, month, day] = stockholmDate.format(instant).split('-').map(Number);
   const midnight = new Date(0).setUTCFullYear(year, month - 1, day);
   return Number.isFinite(midnight) ? midnight / DAY_MS : null;
+}
+
+function parseItemTime(value: string) {
+  const match = zonedTime.exec(value);
+  if (!match || calendarDay(match[1]) === null) return null;
+  const milliseconds = Date.parse(value);
+  if (!Number.isFinite(milliseconds)) return null;
+  // PostgreSQL kan returnera mikrosekunder som Date avrundar ned till millisekunder.
+  const microseconds = Number((match[2] ?? '').padEnd(6, '0').slice(3));
+  return { milliseconds, microseconds };
+}
+
+export function validateItemTimes({ cooked_at, chilled_at, reminder_on }: ItemTimes, now: Date): string | null {
+  const cooked = cooked_at == null ? null : parseItemTime(cooked_at);
+  const chilled = chilled_at == null ? null : parseItemTime(chilled_at);
+  const reminder = reminder_on != null && dateOnly.test(reminder_on) ? calendarDay(reminder_on) : null;
+
+  if (cooked_at != null && !cooked) return 'Ange en giltig tillagningstid med tidszon.';
+  if (chilled_at != null && !chilled) return 'Ange en giltig kyltid med tidszon.';
+  if (reminder_on != null && reminder === null) return 'Ange en giltig påminnelsedag.';
+
+  if (cooked && chilled && (
+    chilled.milliseconds < cooked.milliseconds
+    || (chilled.milliseconds === cooked.milliseconds && chilled.microseconds < cooked.microseconds)
+  )) {
+    return 'Kyltiden får inte vara före tillagningstiden.';
+  }
+  const nowMilliseconds = now.getTime();
+  if (cooked && (
+    cooked.milliseconds > nowMilliseconds
+    || (cooked.milliseconds === nowMilliseconds && cooked.microseconds > 0)
+  )) {
+    return 'Tillagningstiden får inte ligga i framtiden.';
+  }
+  const cookedDay = cooked ? calendarDay(new Date(cooked.milliseconds)) : null;
+  if (reminder !== null && cookedDay !== null && reminder < cookedDay) {
+    return 'Påminnelsedagen får inte vara före tillagningsdagen.';
+  }
+  return null;
 }
 
 export function nextStockholmMidnight(now: Date): Date {

@@ -42,7 +42,13 @@ export interface Nutrition {
   };
 }
 
-export interface Item {
+export interface ItemTimes {
+  cooked_at?: string | null;
+  chilled_at?: string | null;
+  reminder_on?: string | null;
+}
+
+export interface Item extends ItemTimes {
   id: string;
   household_id: string;
   place_id: string;
@@ -76,7 +82,7 @@ export interface Staple {
   name: string;
 }
 
-export interface ItemInput {
+export interface ItemInput extends ItemTimes {
   household_id: string;
   place_id: string;
   name: string;

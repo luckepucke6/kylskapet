@@ -1,5 +1,6 @@
+import { validateItemTimes } from '../../lib/dateRules';
 import { supabase } from '../../lib/supabase';
-import type { Item, ItemInput, ItemUpdate, Place, Staple } from './types';
+import type { Item, ItemInput, ItemTimes, ItemUpdate, Place, Staple } from './types';
 
 export type ItemWithSearchTerms = Item & { search_terms?: string[] | null };
 type ItemInputWithSearchTerms = ItemInput & { search_terms?: string[] | null };
@@ -68,18 +69,43 @@ export async function fetchStaples(householdId: string): Promise<Staple[]> {
 }
 
 export async function addItem(input: ItemInputWithSearchTerms): Promise<ItemWithSearchTerms> {
+  const timeError = validateItemTimes(input, new Date());
+  if (timeError) throw new Error(timeError);
   const { data, error } = await supabase.from('items').insert(input).select('*').single();
+  if (error?.code === '22023') throw new Error(error.message);
   if (error) throw new Error('Kunde inte lägga till varan.');
   return cleanTerms(data as ItemWithSearchTerms);
 }
 
 export async function updateItem(id: string, input: ItemUpdateWithSearchTerms): Promise<ItemWithSearchTerms> {
+  const { cooked_at, chilled_at, reminder_on } = input;
+  const times = [cooked_at, chilled_at, reminder_on];
+  if (times.some((time) => time !== undefined)) {
+    let current: ItemTimes = {};
+    if (times.includes(undefined)) {
+      // Validera en deluppdatering tillsammans med tiderna som lämnas kvar.
+      const { data, error } = await supabase
+        .from('items')
+        .select('cooked_at, chilled_at, reminder_on')
+        .eq('id', id)
+        .single();
+      if (error) throw new Error('Kunde inte hämta varans tider.');
+      current = data;
+    }
+    const timeError = validateItemTimes({
+      cooked_at: cooked_at === undefined ? current.cooked_at : cooked_at,
+      chilled_at: chilled_at === undefined ? current.chilled_at : chilled_at,
+      reminder_on: reminder_on === undefined ? current.reminder_on : reminder_on,
+    }, new Date());
+    if (timeError) throw new Error(timeError);
+  }
   const { data, error } = await supabase
     .from('items')
     .update(input)
     .eq('id', id)
     .select('*')
     .single();
+  if (error?.code === '22023') throw new Error(error.message);
   if (error) throw new Error('Kunde inte spara ändringarna.');
   return cleanTerms(data as ItemWithSearchTerms);
 }
