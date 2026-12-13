@@ -4,8 +4,8 @@
 begin;
 
 insert into auth.users (id, instance_id, aud, role, email)
-values ('00000000-0000-0000-0000-0000000029a1','00000000-0000-0000-0000-000000000000','authenticated','date-a@test.local'),
-       ('00000000-0000-0000-0000-0000000029b1','00000000-0000-0000-0000-000000000000','authenticated','date-b@test.local');
+values ('00000000-0000-0000-0000-0000000029a1','00000000-0000-0000-0000-000000000000','authenticated','authenticated','date-a@test.local'),
+       ('00000000-0000-0000-0000-0000000029b1','00000000-0000-0000-0000-000000000000','authenticated','authenticated','date-b@test.local');
 
 create temp table t (k text primary key, v uuid);
 grant all on t to authenticated;
