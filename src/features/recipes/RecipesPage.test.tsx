@@ -1,0 +1,191 @@
+// @vitest-environment jsdom
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const fetchRecipes = vi.hoisted(() => vi.fn());
+
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ session: null }) }));
+vi.mock('../auth/useHousehold', () => ({
+  useHousehold: () => ({ householdId: 'home', loading: false, error: null }),
+}));
+vi.mock('../inventory/hooks', () => ({
+  useItems: () => ({ items: [], loading: false, error: null }),
+  usePlaces: () => ({ places: [], loading: false, error: null }),
+  useStaples: () => ({ staples: [], loading: false, error: null }),
+}));
+vi.mock('../settings/hooks', () => ({
+  useSettings: () => ({
+    settings: { allergies: [], diets: [], dislikes: [], tools: [] },
+    ready: true,
+    loading: false,
+    error: null,
+  }),
+}));
+vi.mock('../shopping/hooks', () => ({ useShoppingItems: () => ({ addMissingFromRecipe: vi.fn() }) }));
+vi.mock('../shopping/RestockPrompt', () => ({
+  useRestockPrompt: () => ({ askRestock: vi.fn(), dialog: null }),
+}));
+// libraryFailed gör att sökningen går direkt till recipes-funktionen
+vi.mock('./useLibraryRecipes', () => ({
+  useLibraryRecipes: () => ({
+    candidates: [],
+    healthById: new Map(),
+    libraryFailed: true,
+    loading: false,
+    error: null,
+  }),
+}));
+vi.mock('./api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./api')>()),
+  fetchRecipes,
+}));
+vi.mock('./ProfileOverrideEditor', () => ({ ProfileOverrideEditor: () => null }));
+vi.mock('../inventory/components/InventoryFrame', () => ({
+  InventoryFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ErrorMessage: ({ children }: { children: ReactNode }) => <p role="alert">{children}</p>,
+  EmptyMessage: ({ children }: { children: ReactNode }) => <p>{children}</p>,
+}));
+// Arket utan animation: Avbryt/Använd stänger direkt
+vi.mock('../../components/Motion/BottomSheet', () => ({
+  BottomSheet: ({ children, onClose, label }: {
+    children: ReactNode | ((close: () => void) => ReactNode);
+    onClose: () => void;
+    label: string;
+  }) => (
+    <section role="dialog" aria-label={label}>
+      {typeof children === 'function' ? children(onClose) : children}
+    </section>
+  ),
+}));
+
+import { RecipesPage } from './RecipesPage';
+
+const STATUS = 'Allergier och kostfilter är aktiva.';
+let container: HTMLDivElement;
+let root: Root;
+
+function button(text: string): HTMLButtonElement {
+  const found = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes(text));
+  if (!found) throw new Error(`Hittar ingen knapp: ${text}`);
+  return found as HTMLButtonElement;
+}
+
+function click(el: HTMLElement) {
+  act(() => { el.click(); });
+}
+
+function dialog() {
+  return container.querySelector('[role="dialog"]');
+}
+
+// Stegar i arket via Öka/Minska i gruppen med givet namn
+function step(label: string, name: 'Öka' | 'Minska', times: number) {
+  for (let i = 0; i < times; i += 1) {
+    const group = dialog()!.querySelector(`[role="group"][aria-label="${label}"]`)!;
+    click(group.querySelector(`button[aria-label="${name}"]`) as HTMLElement);
+  }
+}
+
+function summary() {
+  return container.querySelector('section[aria-label="Receptinställningar"] p')!.textContent;
+}
+
+beforeEach(() => {
+  fetchRecipes.mockReset();
+  fetchRecipes.mockResolvedValue([]);
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  act(() => { root.render(<RecipesPage />); });
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe('Receptval', () => {
+  it('shows default summary and filter status, sheet closed', () => {
+    expect(summary()).toBe('2 portioner · högst 2 saknade');
+    expect(container.textContent).toContain(STATUS);
+    expect(dialog()).toBeNull();
+  });
+
+  it('shows filter status as active inside the sheet', () => {
+    click(button('Receptval'));
+    expect(dialog()!.textContent).toContain(STATUS);
+  });
+
+  it('Använd applies several changed choices to the summary', () => {
+    click(button('Receptval'));
+    step('Portioner', 'Öka', 2);
+    step('Saknade varor, högst', 'Minska', 1);
+    click(button('Använd'));
+    expect(dialog()).toBeNull();
+    expect(summary()).toBe('4 portioner · högst 1 saknad');
+  });
+
+  it('shows singular forms after applying', () => {
+    click(button('Receptval'));
+    step('Portioner', 'Minska', 1);
+    step('Saknade varor, högst', 'Minska', 1);
+    click(button('Använd'));
+    expect(summary()).toBe('1 portion · högst 1 saknad');
+  });
+
+  it('Avbryt discards changes and keeps previous values', () => {
+    click(button('Receptval'));
+    step('Portioner', 'Öka', 3);
+    click(button('Avbryt'));
+    expect(dialog()).toBeNull();
+    expect(summary()).toBe('2 portioner · högst 2 saknade');
+  });
+
+  it('reopening shows applied values, not discarded ones', () => {
+    click(button('Receptval'));
+    step('Portioner', 'Öka', 1);
+    click(button('Använd'));
+    click(button('Receptval'));
+    const input = dialog()!.querySelector('input[aria-label="Portioner"]') as HTMLInputElement;
+    expect(input.value).toBe('3');
+    step('Portioner', 'Öka', 2);
+    click(button('Avbryt'));
+    click(button('Receptval'));
+    expect((dialog()!.querySelector('input[aria-label="Portioner"]') as HTMLInputElement).value).toBe('3');
+  });
+});
+
+describe('request to recipes function', () => {
+  async function search() {
+    await act(async () => { button('Vad kan jag laga?').click(); });
+  }
+
+  it('sends the default request unchanged', async () => {
+    await search();
+    expect(fetchRecipes).toHaveBeenCalledTimes(1);
+    expect(fetchRecipes).toHaveBeenCalledWith(
+      { category: 'any', portions: 2, maxMissing: 2, count: 3, healthLevel: 'any' },
+      'home',
+    );
+  });
+
+  it('sends applied sheet values but not discarded ones', async () => {
+    click(button('Receptval'));
+    step('Portioner', 'Öka', 2);
+    step('Antal receptidéer', 'Öka', 1);
+    click(button('Använd'));
+    click(button('Receptval'));
+    step('Portioner', 'Öka', 5);
+    click(button('Avbryt'));
+    await search();
+    expect(fetchRecipes).toHaveBeenCalledWith(
+      { category: 'any', portions: 4, maxMissing: 2, count: 4, healthLevel: 'any' },
+      'home',
+    );
+  });
+});

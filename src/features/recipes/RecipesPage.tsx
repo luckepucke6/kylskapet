@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
+import { BottomSheet } from '../../components/Motion/BottomSheet';
 import { Enter } from '../../components/Motion/Enter';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
@@ -36,6 +37,21 @@ import { useLibraryRecipes } from './useLibraryRecipes';
 import { addRecipeToMealPlan } from '../mealplan/api';
 import { MEALS, type Meal } from '../mealplan/types';
 import { toDateKey } from '../mealplan/week';
+import { formatRecipeOptionsSummary } from './recipeOptionsSummary';
+import './recipeOptions.css';
+
+type RecipeSelections = {
+  category: RecipeCategory | 'any';
+  portions: number;
+  maxMissing: number;
+  count: number;
+  healthLevel: HealthLevel;
+  selectedItemIds: string[];
+  pantryMode: 'pick' | 'all';
+  profileDraft: ProfileDraft;
+};
+
+const recipeFilterStatus = 'Allergier och kostfilter är aktiva.';
 
 const recipeCategoryLabels: Record<RecipeCategory, string> = {
   breakfast: 'Frukost',
@@ -402,15 +418,19 @@ export function RecipesPage() {
   const showPantrySkeletons = useDelayedFlag(pantryPending);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
-  const [category, setCategory] = useState<RecipeCategory | 'any'>('any');
-  const [portions, setPortions] = useState(2);
-  const [maxMissing, setMaxMissing] = useState(2);
-  const [count, setCount] = useState(3);
-  const [healthLevel, setHealthLevel] = useState<HealthLevel>('any');
+  const [options, setOptions] = useState<RecipeSelections>(() => ({
+    category: 'any',
+    portions: 2,
+    maxMissing: 2,
+    count: 3,
+    healthLevel: 'any',
+    selectedItemIds: [],
+    pantryMode: 'pick',
+    profileDraft: draftFromProfile(householdSettings),
+  }));
+  const { category, portions, maxMissing, count, healthLevel, selectedItemIds, pantryMode, profileDraft } = options;
+  const [draft, setDraft] = useState<RecipeSelections | null>(null);
   const [pantryQuery, setPantryQuery] = useState('');
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  // 'pick' = välj varor, 'all' = allt jag har hemma
-  const [pantryMode, setPantryMode] = useState<'pick' | 'all'>('pick');
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setTimeout(
@@ -419,13 +439,13 @@ export function RecipesPage() {
     );
     return () => window.clearTimeout(timer);
   }, [now]);
-  // Profilen för den här sökningen: lokal kopia som återställs när profilen laddas om
-  const [profileDraft, setProfileDraft] = useState<ProfileDraft>(() => draftFromProfile(householdSettings));
-  // Utkastet återställs bara när profilen faktiskt ändras (jämförs som serialiserat värde),
-  // så en ny hämtning med samma innehåll skriver inte över användarens ändringar
+  // Återställ profilvalen när hushållets inställningar faktiskt ändras.
   const settingsKey = JSON.stringify(householdSettings);
-  useEffect(() => { setProfileDraft(draftFromProfile(householdSettings)); }, [settingsKey]);
-  // Har sökningen allergier eller kost (inklusive ändringar i profilen för sökningen)? Då visas en påminnelse
+  useEffect(() => {
+    const profileDraft = draftFromProfile(householdSettings);
+    setOptions((current) => ({ ...current, profileDraft }));
+    setDraft((current) => current && { ...current, profileDraft });
+  }, [settingsKey]);
   const effective = effectiveProfile(householdSettings, profileDraft);
   const hasDietProfile = effective.allergies.length + effective.diets.length > 0;
   const placeKinds = useMemo(() => new Map(places.map((place) => [place.id, place.kind])), [places]);
@@ -447,14 +467,19 @@ export function RecipesPage() {
   // Valda id:n och namn kommer från samma filtrerade mängd
   const selectedItems = stockItems.filter((item) => selectedItemIds.includes(item.id)).slice(0, 20);
   const selectedNames = selectedItems.map(({ name }) => name);
-  // Rensa valda id:n som inte längre finns i listan
+  const draftSelectedCount = draft
+    ? stockItems.filter((item) => draft.selectedItemIds.includes(item.id)).length
+    : 0;
+  // Rensa valda id:n för varor som inte längre kan användas.
   useEffect(() => {
     if (pantryPending || placesError || itemsError) return;
     const valid = new Set(stockItems.map(({ id }) => id));
-    setSelectedItemIds((current) => {
-      const next = current.filter((id) => valid.has(id));
-      return next.length === current.length ? current : next;
-    });
+    function removeUnavailable(current: RecipeSelections): RecipeSelections {
+      const selectedItemIds = current.selectedItemIds.filter((id) => valid.has(id));
+      return selectedItemIds.length === current.selectedItemIds.length ? current : { ...current, selectedItemIds };
+    }
+    setOptions(removeUnavailable);
+    setDraft((current) => current && removeUnavailable(current));
   }, [stockItems, pantryPending, placesError, itemsError]);
   // Gamla biblioteksträffar gäller inte längre när profil eller filter ändras
   useEffect(() => {
@@ -486,6 +511,25 @@ export function RecipesPage() {
       setStorageError('Recepten kunde inte sparas för den här sessionen.');
     }
   }, [loadedStorageKey, recipes, storageKey]);
+
+  function openRecipeOptions() {
+    setPantryQuery('');
+    setDraft(options);
+  }
+
+  function updateDraft(changes: Partial<RecipeSelections>) {
+    setDraft((current) => current && { ...current, ...changes });
+  }
+
+  function toggleDraftItem(id: string) {
+    setDraft((current) => {
+      if (!current) return current;
+      const ids = current.selectedItemIds;
+      if (ids.includes(id)) return { ...current, selectedItemIds: ids.filter((selected) => selected !== id) };
+      if (ids.length >= 20) return current;
+      return { ...current, selectedItemIds: [...ids, id] };
+    });
+  }
 
   async function loadRecipes() {
     if (!householdId) return;
@@ -575,7 +619,7 @@ export function RecipesPage() {
     <InventoryFrame title="Recept" active="recipe">
       <div className="sk-feature sk-feature--tint" style={{ '--feature-bg': 'var(--color-place-pantry-soft)' } as CSSProperties}>
         <h2 className="sk-title-2">Vad ska vi laga?</h2>
-        <p className="sk-small">Välj varor och måltid, så föreslår vi recept.</p>
+        <p className="sk-small">Få receptförslag utifrån varorna du har hemma.</p>
         <Illustration name="recipe" />
       </div>
       <SegmentedControl
@@ -597,102 +641,141 @@ export function RecipesPage() {
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {savedRecipesError && <ErrorMessage>{savedRecipesError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
-      {hasDietProfile && (
-        <p className="sk-small">Recepten filtreras mot dina allergier, men kontrollera alltid ingredienserna själv.</p>
-      )}
-      <section aria-label="Receptfilter" className="flex flex-col gap-4">
-        <div>
-          <span className="sk-field-label">Varor</span>
-          <Chips
-            label="Vilka varor ska användas"
-            options={[{ value: 'pick' as const, label: 'Välj varor' }, { value: 'all' as const, label: 'Allt jag har hemma' }]}
-            value={pantryMode}
-            onChange={setPantryMode}
-          />
-          {pantryMode === 'all' && (
-            <p className="m-0 mt-2 text-sm text-ink-muted">
-              Vi utgår från hela skafferiet och använder så mycket vi kan, med varor som går ut snart först.
-            </p>
-          )}
-        </div>
-        {pantryMode === 'pick' && (
-        <fieldset className="flex min-w-0 flex-col gap-3 border-0 p-0">
-          <legend className="sk-field-label">Använd gärna</legend>
-          <p className="m-0 text-sm text-ink-muted">
-            Valda varor styr vilka recept vi föreslår. Välj högst 20.
-          </p>
-          <label className="sk-input">
-            <Icon name="search" />
-            <input
-              type="search"
-              aria-label="Sök bland varor"
-              value={pantryQuery}
-              onChange={(event) => setPantryQuery(event.target.value)}
-              placeholder="Sök på varunamn"
-            />
-          </label>
-          <p className="m-0 text-sm" aria-live="polite">
-            {selectedNames.length} av 20 valda
-          </p>
-          {pantryItemsList(pantryChoices, selectedItemIds, setSelectedItemIds, selectedNames.length)}
-          {pantryPending && (
-            <div className="flex flex-col gap-2" aria-busy="true">
-              {[0, 1, 2].map((index) => <Skeleton key={index} width="100%" height={44} visible={showPantrySkeletons} />)}
+      <section aria-label="Receptinställningar" className="flex flex-col gap-2">
+        <p className="sk-small m-0" aria-live="polite">{formatRecipeOptionsSummary(portions, maxMissing)}</p>
+        <p className="sk-small m-0">{recipeFilterStatus}</p>
+        {hasDietProfile && <p className="sk-small m-0">Kontrollera alltid ingredienserna själv.</p>}
+        <Button
+          variant="secondary"
+          className="min-h-14! min-w-12 self-start"
+          aria-haspopup="dialog"
+          aria-expanded={draft !== null}
+          onClick={openRecipeOptions}
+        >
+          <Icon name="filter" />
+          Receptval
+        </Button>
+      </section>
+      {draft && (
+        <BottomSheet label="Receptval" onClose={() => setDraft(null)}>
+          {(requestClose) => (
+            <div className="sk-recipe-options mx-auto flex max-w-3xl flex-col gap-6">
+              <header className="flex flex-col gap-2">
+                <h2 className="sk-title-2 m-0">Receptval</h2>
+                <p className="sk-small m-0">{recipeFilterStatus}</p>
+              </header>
+
+              <section aria-labelledby="sk-recipe-meal-title" className="flex flex-col gap-4">
+                <h3 id="sk-recipe-meal-title" className="sk-title-3 m-0">Måltid och antal</h3>
+                <div>
+                  <span className="sk-field-label">Måltid</span>
+                  <ChoiceTiles
+                    stack
+                    label="Måltid"
+                    options={mealOptions}
+                    value={draft.category}
+                    onChange={(next) => updateDraft({ category: next === draft.category ? 'any' : next })}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <span className="sk-field-label">Portioner</span>
+                    <Stepper label="Portioner" value={draft.portions} min={1} max={12} onChange={(portions) => updateDraft({ portions })} />
+                  </div>
+                  <div>
+                    <span className="sk-field-label">Antal idéer</span>
+                    <Stepper label="Antal receptidéer" value={draft.count} min={1} max={6} onChange={(count) => updateDraft({ count })} />
+                  </div>
+                </div>
+                <div>
+                  <span className="sk-field-label">Nyttighet</span>
+                  <Chips label="Nyttighetsnivå" options={healthLevelOptions} value={draft.healthLevel} onChange={(healthLevel) => updateDraft({ healthLevel })} />
+                </div>
+              </section>
+
+              <section aria-labelledby="sk-recipe-ingredients-title" className="flex flex-col gap-4">
+                <h3 id="sk-recipe-ingredients-title" className="sk-title-3 m-0">Ingredienser</h3>
+                <div>
+                  <span className="sk-field-label">Max att köpa</span>
+                  <Stepper label="Saknade varor, högst" value={draft.maxMissing} min={0} max={3} onChange={(maxMissing) => updateDraft({ maxMissing })} unit="varor" />
+                </div>
+                <div>
+                  <span className="sk-field-label">Varor</span>
+                  <Chips
+                    label="Vilka varor ska användas"
+                    options={[{ value: 'pick' as const, label: 'Välj varor' }, { value: 'all' as const, label: 'Allt jag har hemma' }]}
+                    value={draft.pantryMode}
+                    onChange={(pantryMode) => updateDraft({ pantryMode })}
+                  />
+                  {draft.pantryMode === 'all' && (
+                    <p className="m-0 mt-2 text-sm text-ink-muted">
+                      Vi utgår från hela skafferiet och använder så mycket vi kan, med varor som går ut snart först.
+                    </p>
+                  )}
+                </div>
+                {draft.pantryMode === 'pick' && (
+                  <fieldset className="flex min-w-0 flex-col gap-3 border-0 p-0">
+                    <legend className="sk-field-label">Använd gärna</legend>
+                    <p className="m-0 text-sm text-ink-muted">
+                      Valda varor styr vilka recept vi föreslår. Välj högst 20.
+                    </p>
+                    <label className="sk-input">
+                      <Icon name="search" />
+                      <input
+                        type="search"
+                        aria-label="Sök bland varor"
+                        value={pantryQuery}
+                        onChange={(event) => setPantryQuery(event.target.value)}
+                        placeholder="Sök på varunamn"
+                      />
+                    </label>
+                    <p className="m-0 text-sm" aria-live="polite">
+                      {draftSelectedCount} av 20 valda
+                    </p>
+                    {pantryItemsList(pantryChoices, draft.selectedItemIds, toggleDraftItem, draftSelectedCount)}
+                    {pantryPending && (
+                      <div className="flex flex-col gap-2" aria-busy="true">
+                        {[0, 1, 2].map((index) => <Skeleton key={index} width="100%" height={56} visible={showPantrySkeletons} />)}
+                      </div>
+                    )}
+                    {!pantryQuery.trim() && stockItems.length > 200 && (
+                      <p className="m-0 text-sm text-ink-muted">
+                        Visar de första 200 varorna. Sök för att hitta andra varor.
+                      </p>
+                    )}
+                    {!pantryPending && pantryChoices.length === 0 && (
+                      <p className="m-0 text-sm text-ink-muted">
+                        {pantryQuery.trim() ? 'Inga varor matchar sökningen.' : 'Skafferiet är tomt.'}
+                      </p>
+                    )}
+                  </fieldset>
+                )}
+              </section>
+
+              {settingsReady && (
+                <ProfileOverrideEditor
+                  profile={householdSettings}
+                  draft={draft.profileDraft}
+                  onChange={(profileDraft) => updateDraft({ profileDraft })}
+                  onReset={() => updateDraft({ profileDraft: draftFromProfile(householdSettings) })}
+                />
+              )}
+              {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
+
+              <footer className="sk-recipe-options__actions sticky bottom-0 flex flex-wrap justify-end gap-3 bg-bg pt-2">
+                <Button variant="secondary" onClick={requestClose}>Avbryt</Button>
+                <Button
+                  onClick={() => {
+                    setOptions(draft);
+                    requestClose();
+                  }}
+                >
+                  Använd
+                </Button>
+              </footer>
             </div>
           )}
-          {!pantryQuery.trim() && stockItems.length > 200 && (
-            <p className="m-0 text-sm text-ink-muted">
-              Visar de första 200 varorna. Sök för att hitta andra varor.
-            </p>
-          )}
-          {!pantryPending && pantryChoices.length === 0 && (
-            <p className="m-0 text-sm text-ink-muted">
-              {pantryQuery.trim() ? 'Inga varor matchar sökningen.' : 'Skafferiet är tomt.'}
-            </p>
-          )}
-        </fieldset>
-        )}
-
-        <div>
-          <span className="sk-field-label">Måltid</span>
-          <ChoiceTiles
-            stack
-            label="Måltid"
-            options={mealOptions}
-            value={category}
-            onChange={(next) => setCategory(next === category ? 'any' : next)}
-          />
-        </div>
-
-        <div>
-          <span className="sk-field-label">Nyttighet</span>
-          <Chips scroll label="Nyttighetsnivå" options={healthLevelOptions} value={healthLevel} onChange={setHealthLevel} />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <span className="sk-field-label">Portioner</span>
-            <Stepper label="Portioner" value={portions} min={1} max={12} onChange={setPortions} />
-          </div>
-          <div>
-            <span className="sk-field-label">Antal idéer</span>
-            <Stepper label="Antal receptidéer" value={count} min={1} max={6} onChange={setCount} />
-          </div>
-        </div>
-
-        <div>
-          <span className="sk-field-label">Max att köpa</span>
-          <Stepper label="Saknade varor, högst" value={maxMissing} min={0} max={3} onChange={setMaxMissing} unit="varor" />
-        </div>
-      </section>
-      {/* Profilredigeraren visas först när inställningarna är laddade; vid fel visas felet och ingen override skickas */}
-      {settingsReady && (
-        <ProfileOverrideEditor
-          profile={householdSettings}
-          draft={profileDraft}
-          onChange={setProfileDraft}
-          onReset={() => setProfileDraft(draftFromProfile(householdSettings))}
-        />
+        </BottomSheet>
       )}
       {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
       <Button
@@ -759,7 +842,7 @@ export function RecipesPage() {
 function pantryItemsList(
   choices: Item[],
   selectedItemIds: string[],
-  setSelectedItemIds: Dispatch<SetStateAction<string[]>>,
+  onToggle: (id: string) => void,
   selectedCount: number,
 ) {
   if (!choices.length) return null;
@@ -775,11 +858,7 @@ function pantryItemsList(
             aria-pressed={checked}
             disabled={disabled}
             className={`sk-chip sk-chip--plain${checked ? ' on' : ''}`}
-            onClick={() => setSelectedItemIds((current) => (
-              checked
-                ? current.filter((id) => id !== item.id)
-                : current.length >= 20 ? current : [...current, item.id]
-            ))}
+            onClick={() => onToggle(item.id)}
           >
             {item.name}
           </button>
