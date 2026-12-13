@@ -283,3 +283,41 @@ describe('buildUsageOptions', () => {
     expect(option.candidates).toEqual([]);
   });
 });
+
+describe('antal och mängd från amount_note', () => {
+  it('ger count 0 för styckevara när noten är vikt, volym eller bråk', () => {
+    expect(usageForItem(items[1], '400 gram')).toEqual({ item_id: 'count-item', count: 0 });
+    expect(usageForItem(items[1], '2 matskedar')).toEqual({ item_id: 'count-item', count: 0 });
+    expect(usageForItem(items[1], '1/2 st')).toEqual({ item_id: 'count-item', count: 0 });
+  });
+
+  it('räknar enhetslöst antal med ingrediensnamnet och "st" som antal', () => {
+    expect(usageForItem(items[1], '2 ägg', 'Ägg')).toEqual({ item_id: 'count-item', count: 2 });
+    expect(usageForItem(items[1], '2 st')).toEqual({ item_id: 'count-item', count: 2 });
+  });
+
+  it('ger amount 0 för enhetslöst tal på viktvara', () => {
+    expect(usageForItem(items[2], '2')).toEqual({ item_id: 'weight-item', amount: 0 });
+  });
+});
+
+describe('förval via search_terms och needsReview', () => {
+  const pasta = { ...items[2], id: 'pasta', name: 'Spaghetti', search_terms: ['pasta'] } as Item;
+  const r = (item_id: string): Recipe => ({
+    ...recipe,
+    uses: [{ item_id, name: 'Pasta', amount_note: '100 g' } as Recipe['uses'][number]],
+  });
+
+  it('förväljer receptets item_id när posten bara matchar via search_terms', () => {
+    expect(buildUsage(r('pasta'), [pasta])).toEqual([{ item_id: 'pasta', amount: 100 }]);
+  });
+
+  it('förväljer aldrig en needsReview-kandidat', () => {
+    const old = { ...items[2], id: 'old', expires_on: '2000-01-01', date_kind: 'best_before' } as Item;
+    const recipeOld: Recipe = {
+      ...recipe,
+      uses: [{ item_id: 'old', name: 'Mjöl', amount_note: '100 g' } as Recipe['uses'][number]],
+    };
+    expect(buildUsage(recipeOld, [old])).toEqual([]);
+  });
+});

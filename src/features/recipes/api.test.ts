@@ -159,4 +159,31 @@ describe('cookRecipe', () => {
     await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toThrow('Oklart om lagret uppdaterades');
     expect(rpc).toHaveBeenCalledTimes(1);
   });
+
+  it('kastar StaleUsageError för passerat expires_on utan date_kind', async () => {
+    inFn.mockResolvedValue({ data: [row({ expires_on: '2000-01-01', date_kind: null })], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toBeInstanceOf(StaleUsageError);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('passerat best_before stoppar inte avdraget', async () => {
+    inFn.mockResolvedValue({ data: [row({ expires_on: '2000-01-01', date_kind: 'best_before' })], error: null });
+    rpc.mockResolvedValue({ data: [{ id: 'a' }], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).resolves.toEqual([{ id: 'a' }]);
+  });
+
+  it('ger "Avdraget gick inte igenom" vid serverfel med code och status', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockResolvedValue({ data: null, error: { message: 'x', code: 'P0001' }, status: 400 });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }]))
+      .rejects.toThrow('Avdraget gick inte igenom. Lagret är oförändrat.');
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('ger "Oklart" för rpc-error utan code och status', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toThrow('Oklart om lagret uppdaterades');
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
 });

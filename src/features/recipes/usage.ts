@@ -32,20 +32,30 @@ export type ItemUsage = {
 
 const LEADING_NUMBER = /^\s*(?:ca\.?\s*)?(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*([^\s,;.()]*)/i;
 
-function parseLeading(note: string): { value: number; word: string } | null {
+function parseLeading(note: string): { value: number; word: string; remainder: string } | null {
   const match = LEADING_NUMBER.exec(note);
   if (!match) return null;
   const value = Number(match[1].replace(',', '.'));
   if (!Number.isFinite(value) || value <= 0) return null;
-  return { value, word: match[2].toLocaleLowerCase('sv') };
+  return {
+    value,
+    word: match[2].toLocaleLowerCase('sv'),
+    remainder: note.slice(match[0].length - match[2].length),
+  };
 }
 
-function notedCount(note: string): number | null {
+const COUNT_UNITS = new Set([
+  '', 'st', 'stk', 'stycken', 'styck', 'klyfta', 'klyftor', 'skiva', 'skivor', 'burk', 'burkar',
+  'förpackning', 'förpackningar', 'paket', 'bit', 'bitar',
+]);
+
+function notedCount(note: string, ingredientName: string): number | null {
   const parsed = parseLeading(note);
   if (!parsed) return null;
-  // Vikt-/volymangivelser räknas inte som antal.
-  if (['g', 'kg', 'ml', 'dl', 'cl', 'l', 'msk', 'tsk', 'krm'].includes(parsed.word)) return null;
-  return parsed.value;
+  // Ingrediensnamnet kan stå direkt efter ett enhetslöst antal, som i ”2 ägg”.
+  const name = parsed.remainder.split(/[,;.()]/, 1)[0].trim().toLocaleLowerCase('sv');
+  const unit = name === ingredientName.trim().toLocaleLowerCase('sv') ? '' : parsed.word;
+  return COUNT_UNITS.has(unit) ? parsed.value : null;
 }
 
 const UNIT_FACTORS: Record<string, { base: 'g' | 'ml'; factor: number }> = {
@@ -61,8 +71,7 @@ function notedWeight(note: string, unit: 'g' | 'ml' | null): number | null {
   const parsed = parseLeading(note);
   if (!parsed || !unit) return null;
   const known = UNIT_FACTORS[parsed.word];
-  if (known) return known.base === unit ? parsed.value * known.factor : null;
-  return parsed.word === '' ? parsed.value : null;
+  return known?.base === unit ? parsed.value * known.factor : null;
 }
 
 export interface UsageOption {
@@ -93,8 +102,8 @@ export function buildUsageOptions(
     const option = { key: String(index), ingredientName: name, amountNote, candidates };
     if (itemId === null) return option;
 
-    // Receptets id måste finnas bland kandidaterna och matcha själva varunamnet.
-    const preferred = candidates.find(({ item }) => item.id === itemId && namesMatch(name, item.name));
+    // Kandidaterna omfattar även träffar via alternativa sökord.
+    const preferred = candidates.find(({ item }) => item.id === itemId);
     if (preferred) {
       return { ...option, candidates: [preferred, ...candidates.filter((candidate) => candidate !== preferred)] };
     }
@@ -104,8 +113,8 @@ export function buildUsageOptions(
 }
 
 export function initialUsageForOptions(options: UsageOption[]): ItemUsage[] {
-  return options.flatMap(({ candidates: [first], amountNote, requiresSelection }) => (
-    first && !first.needsReview && !requiresSelection ? [usageForItem(first.item, amountNote)] : []
+  return options.flatMap(({ candidates: [first], amountNote, ingredientName, requiresSelection }) => (
+    first && !first.needsReview && !requiresSelection ? [usageForItem(first.item, amountNote, ingredientName)] : []
   ));
 }
 
@@ -128,10 +137,10 @@ export function buildUsage(
   return initialUsageForOptions(buildUsageOptions(recipe, items, staples, now, placeKinds));
 }
 
-export function usageForItem(item: Item, amountNote: string): ItemUsage {
+export function usageForItem(item: Item, amountNote: string, ingredientName = item.name): ItemUsage {
   if (item.qty_type === 'level') return { item_id: item.id, steps: 1 };
   if (item.qty_type === 'count') {
-    return { item_id: item.id, count: notedCount(amountNote) ?? 0 };
+    return { item_id: item.id, count: notedCount(amountNote, ingredientName) ?? 0 };
   }
   return { item_id: item.id, amount: notedWeight(amountNote, item.unit) ?? 0 };
 }

@@ -131,11 +131,12 @@ export async function cookRecipe(usage: ItemUsage[], expected?: UsageSnapshot): 
     if (!item || (expected && expected[id]?.updated_at !== item.updated_at)) return true;
 
     const place = Array.isArray(item.place) ? item.place[0] : item.place;
-    const assessment = assessDate({
+    const { daysLeft, excludeFromSuggestions } = assessDate({
       name: item.name, category: item.category, expiresOn: item.expires_on,
       placeKind: place?.kind, dateKind: item.date_kind, now,
     });
-    return assessment.excludeFromSuggestions || !place;
+    return excludeFromSuggestions || !place
+      || (daysLeft !== null && daysLeft < 0 && item.date_kind !== 'best_before');
   });
   if (staleIds.length) throw new StaleUsageError(staleIds);
 
@@ -156,14 +157,26 @@ export async function cookRecipe(usage: ItemUsage[], expected?: UsageSnapshot): 
   if (insufficientIds.length) throw new InsufficientUsageError(insufficientIds);
 
   // PostgREST gör inga omförsök för skrivande RPC-anrop med POST.
+  const uncertainUsageMessage = 'Oklart om lagret uppdaterades. Kontrollera lagret innan du försöker igen.';
+  let result;
   try {
-    const { data, error } = await supabase.rpc('apply_usage', { usage: merged });
-    if (!error && Array.isArray(data) && data.length === ids.length
-      && ids.every((id) => data.some((item) => item?.id === id))) {
-      return data as Item[];
-    }
+    result = await supabase.rpc('apply_usage', { usage: merged });
   } catch {
     // Lagret kan ha uppdaterats även om anropet kastade ett fel.
+    throw new Error(uncertainUsageMessage);
   }
-  throw new Error('Oklart om lagret uppdaterades. Kontrollera lagret innan du försöker igen.');
+  const { data, error, status } = result;
+  if (error) {
+    // Ett nätfel kan också returneras som ett error-objekt.
+    const hasServerCode = typeof error.code === 'string' && /^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(error.code);
+    if (hasServerCode && status >= 400 && status < 600) {
+      throw new Error('Avdraget gick inte igenom. Lagret är oförändrat.');
+    }
+    throw new Error(uncertainUsageMessage);
+  }
+  if (!Array.isArray(data) || data.length !== ids.length
+    || !ids.every((id) => data.some((item) => item?.id === id))) {
+    throw new Error(uncertainUsageMessage);
+  }
+  return data as Item[];
 }

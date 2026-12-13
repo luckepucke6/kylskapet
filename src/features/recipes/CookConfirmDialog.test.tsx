@@ -479,4 +479,23 @@ describe('CookConfirmDialog', () => {
     act(() => { findButtonByText(container, 'Byt').click(); });
     expect(container.textContent).toContain('Bäst före passerat, bedöm själv');
   });
+
+  it('staleIds nollställer valet och kräver nytt val', () => {
+    const a = pack('a');
+    const props = { items: [a], initial: [{ item_id: 'a', amount: 100 }] as ItemUsage[] };
+    renderDialog(props);
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(false);
+
+    renderDialog({ ...props, staleIds: ['a'] });
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
+  });
+
+  it('valet nollställs när updated_at ändras i items', () => {
+    const initial: ItemUsage[] = [{ item_id: 'a', amount: 100 }];
+    renderDialog({ items: [pack('a')], initial });
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(false);
+
+    renderDialog({ items: [pack('a', { updated_at: 't2' })], initial });
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
+  });
 });

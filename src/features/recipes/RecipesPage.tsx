@@ -218,8 +218,8 @@ function RecipeCard({
       setCookError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
       if (reason instanceof StaleUsageError) {
         setStaleIds(reason.ids);
-        await refreshItems();
       }
+      await refreshItems();
     } finally {
       setCooking(false);
     }
