@@ -33,6 +33,8 @@ import { addSavedRecipe, recipeToSaved } from './saved';
 import { buildUsage, type ItemUsage, type Recipe } from './usage';
 import { rankRecipes, shouldFallbackToAI, type RankedRecipe } from './libraryMatch';
 import { LibraryHits } from './LibraryHits';
+// Filändelsen skiljer komponenten från cravingSearch.ts på skiftlägesokänsliga filsystem.
+import { CravingSearch } from './CravingSearchPanel';
 import { useLibraryRecipes } from './useLibraryRecipes';
 import { addRecipeToMealPlan } from '../mealplan/api';
 import { MEALS, type Meal } from '../mealplan/types';
@@ -778,6 +780,15 @@ export function RecipesPage() {
         </BottomSheet>
       )}
       {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
+      {settingsReady && !settingsError && !candidatesLoading && !pantryPending && !staplesLoading && (
+        <CravingSearch
+          candidates={candidates}
+          pantry={{ items: stockItems, staples }}
+          profile={effective}
+          maxMissing={maxMissing}
+          householdId={householdId}
+        />
+      )}
       <Button
         variant="large"
         onClick={findRecipesFromPantry}

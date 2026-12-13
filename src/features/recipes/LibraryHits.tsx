@@ -13,9 +13,36 @@ type Hit = RankedRecipe & { recipe: CandidateRecipe & { steps?: string[] } };
 interface LibraryHitsProps {
   hits: Hit[];
   householdId: string | null;
+  showIngredientBreakdown?: boolean;
 }
 
-export function LibraryHits({ hits, householdId }: LibraryHitsProps) {
+function IngredientBreakdown({ recipe, score }: RankedRecipe) {
+  const missing = new Set(score.missing);
+  const substituted = new Set(score.substitutions.map(({ from }) => from));
+  const have: string[] = [];
+  const need: string[] = [];
+
+  // Matchningen kontrollerar varans namn. Visa ingen exakt lagermängd i kortet.
+  for (const { name, amount } of recipe.ingredients_parsed) {
+    if (substituted.has(name)) continue;
+    const label = Number.isFinite(amount) ? name : `${name} (osäker mängd)`;
+    (missing.has(name) ? need : have).push(label);
+  }
+
+  return (
+    <>
+      <p className="m-0"><strong>Har hemma:</strong> {have.join(', ') || 'Inga träffar i lagret'}</p>
+      <p className="m-0"><strong>Saknas:</strong> {need.join(', ') || 'Inga övriga ingredienser'}</p>
+      {score.substitutions.length > 0 && (
+        <p className="m-0">
+          <strong>Kan bytas:</strong> {score.substitutions.map(({ from, to }) => `${from} mot ${to}`).join(', ')}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function LibraryHits({ hits, householdId, showIngredientBreakdown = false }: LibraryHitsProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -58,10 +85,11 @@ export function LibraryHits({ hits, householdId }: LibraryHitsProps) {
   return (
     <section aria-label="Träffar från dina recept och biblioteket" className="flex flex-col gap-4">
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      <h2 className="sk-title-2">Från dina recept och biblioteket</h2>
+      {!showIngredientBreakdown && <h2 className="sk-title-2">Från dina recept och biblioteket</h2>}
       <div className="flex flex-col gap-4">
         {hits.map((hit) => {
           const ingredientCount = hit.recipe.ingredients_parsed.length;
+          const actionClassName = showIngredientBreakdown ? 'min-h-14! min-w-12 self-start' : 'min-h-12 self-start';
           return (
             <article key={`${hit.recipe.source}-${hit.recipe.id}`} className="sk-card flex flex-col gap-3">
               <header className="flex flex-wrap items-start justify-between gap-3">
@@ -71,12 +99,13 @@ export function LibraryHits({ hits, householdId }: LibraryHitsProps) {
               <p className="m-0 sk-small">
                 {hit.recipe.minutes} min · {hit.recipe.portions} portioner · Har {hit.score.haveCount} av {ingredientCount}
               </p>
-              {hit.score.missing.length > 0 && (
+              {showIngredientBreakdown && <IngredientBreakdown recipe={hit.recipe} score={hit.score} />}
+              {!showIngredientBreakdown && hit.score.missing.length > 0 && (
                 <p className="m-0">
                   <strong>Saknas:</strong> {hit.score.missing.join(', ')}
                 </p>
               )}
-              {hit.score.substitutions.length > 0 && (
+              {!showIngredientBreakdown && hit.score.substitutions.length > 0 && (
                 <ul className="m-0 flex list-disc flex-col gap-2 pl-5">
                   {hit.score.substitutions.map(({ from, to }) => (
                     <li key={`${from}-${to}`}>Byt {from} mot {to}</li>
@@ -86,7 +115,7 @@ export function LibraryHits({ hits, householdId }: LibraryHitsProps) {
               {hit.recipe.source === 'saved' ? (
                 <Button
                   variant="soft"
-                  className="min-h-12 self-start"
+                  className={actionClassName}
                   onClick={() => navigate(`/recept/${hit.recipe.id}/redigera`)}
                 >
                   Öppna recept
@@ -94,7 +123,7 @@ export function LibraryHits({ hits, householdId }: LibraryHitsProps) {
               ) : (
                 <Button
                   variant="soft"
-                  className="min-h-12 self-start"
+                  className={actionClassName}
                   disabled={!householdId || savingId === hit.recipe.id}
                   onClick={() => void saveToMyRecipes(hit)}
                 >
