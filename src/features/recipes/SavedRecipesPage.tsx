@@ -376,6 +376,7 @@ export function SavedRecipesPage() {
       )}
       {confirmingRecipe && (
         <CookConfirmDialog
+          key={confirmingRecipe.id}
           titleId={`cook-title-saved-${confirmingRecipe.id}`}
           initial={initialUsageForOptions(usageOptions)}
           items={items}

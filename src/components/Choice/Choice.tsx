@@ -145,14 +145,29 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, decimal = fal
     return max === undefined ? low : Math.min(max, low);
   }
 
+  function stepValue(next: number): number {
+    if (Number.isInteger(step)) return clamp(next);
+
+    // Små decimalsteg kan skrivas med exponent, som 1e-7.
+    const [digits, exponent = '0'] = String(step).split('e');
+    const places = (digits.split('.')[1]?.length ?? 0) - Number(exponent);
+    if (places <= 100) return clamp(Number(next.toFixed(places)));
+
+    // Flytta decimaltecknet om precisionen överskrider gränsen för toFixed.
+    const shift = places - 100;
+    const scaled = next * 10 ** shift;
+    if (Math.abs(scaled) >= 1e21) return clamp(next);
+    return clamp(Number(`${scaled.toFixed(100)}e-${shift}`));
+  }
+
   function decrease() {
-    const next = clamp(value - step);
+    const next = stepValue(value - step);
     setDraft(String(next));
     onChange(next);
   }
 
   function increase() {
-    const next = clamp(value + step);
+    const next = stepValue(value + step);
     setDraft(String(next));
     onChange(next);
   }
@@ -196,7 +211,7 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, decimal = fal
 
   return (
     <div className="sk-stepper" role="group" aria-label={label}>
-      <button type="button" tabIndex={-1} aria-label="Minska" disabled={value <= min} onClick={decrease}>
+      <button type="button" className="min-h-14 min-w-12" tabIndex={-1} aria-label="Minska" disabled={value <= min} onClick={decrease}>
         <Icon name="minus" />
       </button>
       <div className="sk-stepper__value">
@@ -218,6 +233,7 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, decimal = fal
         </span>
         <input
           type="text"
+          className="min-h-14 min-w-12"
           inputMode={decimal ? 'decimal' : 'numeric'}
           pattern={decimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
           aria-label={label}
@@ -251,7 +267,7 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, decimal = fal
         />
         {unit && <small>{unit}</small>}
       </div>
-      <button type="button" tabIndex={-1} aria-label="Öka" disabled={max !== undefined && value >= max} onClick={increase}>
+      <button type="button" className="min-h-14 min-w-12" tabIndex={-1} aria-label="Öka" disabled={max !== undefined && value >= max} onClick={increase}>
         <Icon name="plus" />
       </button>
     </div>

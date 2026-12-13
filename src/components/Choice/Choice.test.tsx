@@ -91,4 +91,14 @@ describe('Stepper', () => {
     expect(onChange).toHaveBeenLastCalledWith(15);
     expect(input.getAttribute('inputmode')).toBe('numeric');
   });
+
+  it('decimalsteg avrundas så 0.1 + 0.2 ger 0.3', () => {
+    const onChange = vi.fn();
+    act(() => {
+      root.render(<Stepper value={0.1 + 0.2 - 0.1} min={0} onChange={onChange} step={0.1} decimal label="Mängd" />);
+    });
+    // Värdet 0.2 (+ flyttalsfel) ökas med 0.1.
+    act(() => { container.querySelector<HTMLButtonElement>('button[aria-label="Öka"]')!.click(); });
+    expect(onChange).toHaveBeenLastCalledWith(0.3);
+  });
 });

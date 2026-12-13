@@ -270,7 +270,7 @@ function RecipeCard({
             {recipe.uses.length ? (
               <ul className="flex list-disc flex-col gap-2 pl-5">
                 {uses.map(({ key, ingredientName, amountNote, candidates }) => {
-                  const item = candidates[0]?.item;
+                  const item = candidates.find(({ needsReview }) => !needsReview)?.item;
                   return (
                     <li key={key}>
                       <span>{item?.name ?? ingredientName}</span>
@@ -375,7 +375,7 @@ function RecipeCard({
                 <ul className="flex list-disc flex-col gap-2 pl-5">
                   {uses.map(({ key, ingredientName, amountNote, candidates }) => (
                     <li key={key}>
-                      <span>{candidates[0]?.item.name ?? ingredientName}</span>
+                      <span>{candidates.find(({ needsReview }) => !needsReview)?.item.name ?? ingredientName}</span>
                       {amountNote && <span className="text-ink-muted"> · {amountNote}</span>}
                     </li>
                   ))}
@@ -410,6 +410,7 @@ function RecipeCard({
 
       {confirming && (
         <CookConfirmDialog
+          key={JSON.stringify(recipe)}
           titleId={`cook-title-${recipe.title}`}
           initial={initialUsageForOptions(uses)}
           items={items}

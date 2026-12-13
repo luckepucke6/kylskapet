@@ -98,15 +98,13 @@ export function buildUsageOptions(
     : source.uses.map(({ name, amount_note, item_id }) => ({ name, amountNote: amount_note, itemId: item_id }));
 
   return ingredients.map(({ name, amountNote, itemId }, index) => {
-    const candidates = pantryCandidates(name, items, staples, now, placeKinds);
+    // Förpackningar som måste bedömas hamnar sist, även om receptet pekar ut dem.
+    const candidates = pantryCandidates(name, items, staples, now, placeKinds).sort((left, right) => (
+      Number(left.needsReview) - Number(right.needsReview)
+      || Number(right.item.id === itemId) - Number(left.item.id === itemId)
+    ));
     const option = { key: String(index), ingredientName: name, amountNote, candidates };
-    if (itemId === null) return option;
-
-    // Kandidaterna omfattar även träffar via alternativa sökord.
-    const preferred = candidates.find(({ item }) => item.id === itemId);
-    if (preferred) {
-      return { ...option, candidates: [preferred, ...candidates.filter((candidate) => candidate !== preferred)] };
-    }
+    if (itemId === null || candidates.some(({ item }) => item.id === itemId)) return option;
     if (!candidates.length && staples.some((staple) => namesMatch(name, staple.name))) return option;
     return { ...option, requiresSelection: true };
   });

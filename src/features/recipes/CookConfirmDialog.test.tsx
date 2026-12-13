@@ -498,4 +498,61 @@ describe('CookConfirmDialog', () => {
     renderDialog({ items: [pack('a', { updated_at: 't2' })], initial });
     expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
   });
+
+  it('Byt behåller manuell mängd mellan förpackningar med samma enhet', () => {
+    const a = pack('a');
+    const b = pack('b', { amount: 800 });
+    const onConfirm = vi.fn();
+    renderDialog({
+      items: [a, b], initial: [{ item_id: 'a', amount: 120 }], onConfirm,
+      options: { a: { amountNote: '100 g', candidates: [cand(a), cand(b)] } },
+    });
+    act(() => { findButtonByText(container, 'Byt').click(); });
+    act(() => { findButtonByText(container, 'Mjöl · 800 gInget datum').click(); });
+    act(() => { findButtonByText(container, 'Bekräfta').click(); });
+    expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'b', amount: 120 }]);
+  });
+
+  it('Byt och Ta bort har unika aria-labels, med radnummer vid upprepade namn', () => {
+    const a = pack('a');
+    const b = pack('b', { amount: 800 });
+    const egg = makeItem({ id: 'egg', name: 'Ägg', qty_type: 'count', count: 6 });
+    renderDialog({
+      items: [a, b, egg],
+      initial: [{ item_id: 'a', amount: 100 }, { item_id: 'b', amount: 100 }, { item_id: 'egg', count: 1 }],
+      options: {
+        a: [
+          { key: 'k1', ingredientName: 'Mjöl', amountNote: '100 g', candidates: [cand(a), cand(b)] },
+          { key: 'k2', ingredientName: 'Mjöl', amountNote: '100 g', candidates: [cand(a), cand(b)] },
+        ],
+      } as never,
+    });
+    const labels = Array.from(container.querySelectorAll('button'))
+      .map((x) => x.getAttribute('aria-label') ?? '')
+      .filter((l) => l.startsWith('Byt förpackning') || l.startsWith('Ta bort'));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels.filter((l) => l.startsWith('Ta bort Mjöl')).every((l) => /\(rad \d+\)/.test(l))).toBe(true);
+    expect(labels).toContain('Ta bort Ägg');
+    expect(labels.some((l) => /^Byt förpackning för Mjöl \(rad \d+\)$/.test(l))).toBe(true);
+  });
+
+  it('blandade enheter för samma förpackning visar fel och spärrar Bekräfta utan krasch', () => {
+    const a = pack('a');
+    const onConfirm = vi.fn();
+    renderDialog({
+      items: [a],
+      initial: [{ item_id: 'a', amount: 100 }, { item_id: 'a', count: 2 }],
+      options: {
+        a: [
+          { key: 'k1', amountNote: '100 g', candidates: [cand(a)] },
+          { key: 'k2', amountNote: '2 st', candidates: [cand(a)] },
+        ],
+      },
+      onConfirm,
+    });
+    expect(container.textContent).toContain('olika enheter');
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
+    act(() => { findButtonByText(container, 'Bekräfta').click(); });
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
 });

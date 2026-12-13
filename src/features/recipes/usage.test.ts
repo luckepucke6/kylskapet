@@ -274,6 +274,22 @@ describe('buildUsageOptions', () => {
     expect(option.amountNote).toBe('100 g mjöl');
   });
 
+  it('sorterar needsReview-förpackningar sist även när receptet pekar ut dem', () => {
+    const old = { ...pack('old', '2000-01-01') } as Item;
+    const fresh = pack('fresh', '2099-01-01');
+    const [option] = buildUsageOptions(
+      [{ name: 'mjöl', amount: 100, unit: 'g', raw: '100 g mjöl' }], [old, fresh],
+    );
+    expect(option.candidates.map(({ item }) => item.id)).toEqual(['fresh', 'old']);
+    const recipeOld: Recipe = {
+      ...recipe,
+      uses: [{ item_id: 'old', name: 'Mjöl', amount_note: '100 g' } as Recipe['uses'][number]],
+    };
+    const [fromRecipe] = buildUsageOptions(recipeOld, [old, fresh]);
+    expect(fromRecipe.candidates.map(({ item }) => item.id)).toEqual(['fresh', 'old']);
+    expect(fromRecipe.candidates[1].needsReview).toBe(true);
+  });
+
   it('ger inga kandidater för grundvara', () => {
     const [option] = buildUsageOptions(
       [{ name: 'salt', amount: null, unit: null, raw: 'salt' }],

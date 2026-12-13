@@ -147,13 +147,20 @@ export function CookConfirmDialog({
       && item.qty_type === selected.item.qty_type && item.unit === selected.item.unit
       && (!row.hasOptions || (candidate && (!candidate.needsReview || selected.reviewed)))
       ? selected : null;
-    return { ...row, selection, candidates, candidate, amountNote: option?.amountNote ?? '' };
+    const removeName = selection?.item.name ?? row.ingredientName;
+    return { ...row, selection, candidates, candidate, removeName, amountNote: option?.amountNote ?? '' };
   });
   const positiveUsage = displayedRows.flatMap(({ selection }) => (
     selection && usageValue(selection.entry) > 0 ? [selection.entry] : []
   ));
   // Behåll ingredienserna var för sig i dialogen, men kontrollera deras sammanlagda avdrag.
-  const mergedUsage = mergeUsage(positiveUsage);
+  let mergedUsage: ItemUsage[] = [];
+  let usageError: string | null = null;
+  try {
+    mergedUsage = mergeUsage(positiveUsage);
+  } catch {
+    usageError = 'Samma förpackning har avdrag i olika enheter. Byt förpackning eller ta bort en av raderna.';
+  }
   const insufficientIds = new Set(mergedUsage.filter((entry) => (
     !hasSufficientStock(itemsById.get(entry.item_id)!, entry)
   )).map(({ item_id }) => item_id));
@@ -161,18 +168,22 @@ export function CookConfirmDialog({
     !selection || usageValue(selection.entry) < 0 || !Number.isFinite(usageValue(selection.entry))
     || needsQuantity(selection.entry)
   ));
-  const cannotConfirm = busy || disabled || needsCorrection || insufficientIds.size > 0
+  const cannotConfirm = busy || disabled || Boolean(usageError) || needsCorrection || insufficientIds.size > 0
     || mergedUsage.length === 0 || pickerKey !== null;
 
   function updateSelection(key: string, selection: UsageRow['selection']) {
     setRows((current) => current.map((row) => row.key === key ? { ...row, selection } : row));
   }
 
-  function selectCandidate(key: string, candidate: PantryCandidate, amountNote: string) {
+  function selectCandidate(key: string, candidate: PantryCandidate, amountNote: string, previous: UsageRow['selection']) {
     const item = itemsById.get(candidate.item.id);
     if (!item || item.updated_at !== candidate.item.updated_at) return;
 
-    updateSelection(key, { item, entry: usageForItem(item, amountNote), reviewed: candidate.needsReview });
+    // Samma mängd kan användas direkt när enheten är densamma.
+    const entry = previous && item.qty_type === previous.item.qty_type && item.unit === previous.item.unit
+      ? { ...previous.entry, item_id: item.id }
+      : usageForItem(item, amountNote);
+    updateSelection(key, { item, entry, reviewed: candidate.needsReview });
     setOpenKey(null);
     setReview(null);
   }
@@ -210,12 +221,19 @@ export function CookConfirmDialog({
         <h2 id={titleId} className="sk-title-2">Bekräfta tillagning</h2>
         <p>Ändra mängden eller ta bort varor du inte använde.</p>
         {error && <p role="alert" className="rounded-lg bg-status-soon-bg p-3">{error}</p>}
+        {usageError && <p role="alert" className="rounded-lg bg-status-soon-bg p-3">{usageError}</p>}
         <fieldset disabled={busy || disabled} className="m-0 min-w-0 border-0 p-0">
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {displayedRows.map(({ key, ingredientName, selection, candidates, candidate, amountNote }) => {
+            {displayedRows.map(({ key, ingredientName, selection, candidates, candidate, removeName, amountNote }, index) => {
               const item = selection?.item;
               const picking = !selection || pickerKey === key;
               const packageCount = candidates.length || (item ? 1 : 0);
+              // Radnumret skiljer knapparna åt när namnen är likadana.
+              const rowNumber = ` (rad ${index + 1})`;
+              const swapLabel = displayedRows.some((row) => row.key !== key && row.ingredientName === ingredientName)
+                ? `${ingredientName}${rowNumber}` : ingredientName;
+              const removeLabel = displayedRows.some((row) => row.key !== key && row.removeName === removeName)
+                ? `${removeName}${rowNumber}` : removeName;
 
               return (
                 <li key={key} className="flex flex-col gap-2 rounded-lg bg-surface p-3">
@@ -229,6 +247,7 @@ export function CookConfirmDialog({
                         <Button
                           variant="secondary"
                           className={touchTarget}
+                          aria-label={`Byt förpackning för ${swapLabel}`}
                           aria-expanded={picking}
                           onClick={() => {
                             setReview(null);
@@ -241,7 +260,7 @@ export function CookConfirmDialog({
                       <Button
                         variant="secondary"
                         className={touchTarget}
-                        aria-label={`Ta bort ${item?.name ?? ingredientName}`}
+                        aria-label={`Ta bort ${removeLabel}`}
                         onClick={() => {
                           setRows((current) => current.filter((row) => row.key !== key));
                           if (openKey === key) closePicker();
@@ -305,7 +324,7 @@ export function CookConfirmDialog({
                                   className={`${touchTarget} flex-col items-start! px-3! py-2 text-left`}
                                   onClick={() => {
                                     if (choice.needsReview) setReview({ rowKey: key, item: choice.item });
-                                    else selectCandidate(key, choice, amountNote);
+                                    else selectCandidate(key, choice, amountNote, selection);
                                   }}
                                 >
                                   <span>{choice.item.name} · {stockDescription(choice.item)}</span>
@@ -313,7 +332,7 @@ export function CookConfirmDialog({
                                 </Button>
                                 {needsReview && review?.rowKey === key && review.item.id === choice.item.id
                                   && review.item.updated_at === choice.item.updated_at && (
-                                  <Button className={touchTarget} onClick={() => selectCandidate(key, choice, amountNote)}>
+                                  <Button className={touchTarget} onClick={() => selectCandidate(key, choice, amountNote, selection)}>
                                     Jag har bedömt varan, välj förpackningen
                                   </Button>
                                 )}
