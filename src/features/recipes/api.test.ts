@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.hoisted(() => vi.fn());
+const inFn = vi.hoisted(() => vi.fn());
+const rpc = vi.hoisted(() => vi.fn());
 
 vi.mock('../../lib/supabase', () => ({
-  supabase: { functions: { invoke } },
+  supabase: {
+    functions: { invoke },
+    from: () => ({ select: () => ({ in: inFn }) }),
+    rpc,
+  },
 }));
 
-import { fetchRecipes } from './api';
+import { cookRecipe, fetchRecipes, InsufficientUsageError, StaleUsageError } from './api';
 
 describe('fetchRecipes', () => {
   beforeEach(() => {
@@ -87,5 +93,70 @@ describe('fetchRecipes', () => {
 
     const [, secondRequest] = invoke.mock.calls[1] as [string, { body: { must_use?: string[] } }];
     expect(secondRequest.body.must_use).toEqual(manyItems.slice(0, 20));
+  });
+});
+
+describe('cookRecipe', () => {
+  // Rad som supabase returnerar för en förpackning i kylen.
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: 'a', name: 'Mjöl', category: 'dry', expires_on: null, date_kind: null,
+    updated_at: 't1', qty_type: 'weight', level: null, count: null, amount: 500, unit: 'g',
+    place: { kind: 'pantry' }, ...over,
+  });
+
+  beforeEach(() => {
+    inFn.mockReset();
+    rpc.mockReset();
+  });
+
+  it('kastar StaleUsageError när raden saknas', async () => {
+    inFn.mockResolvedValue({ data: [], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toBeInstanceOf(StaleUsageError);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('kastar StaleUsageError när updated_at ändrats', async () => {
+    inFn.mockResolvedValue({ data: [row({ updated_at: 't2' })], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }], { a: { updated_at: 't1' } }))
+      .rejects.toBeInstanceOf(StaleUsageError);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('kastar StaleUsageError när use_by passerat', async () => {
+    inFn.mockResolvedValue({ data: [row({ expires_on: '2000-01-01', date_kind: 'use_by' })], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }], { a: { updated_at: 't1' } }))
+      .rejects.toBeInstanceOf(StaleUsageError);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('kastar InsufficientUsageError när lagret inte räcker', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 600 }])).rejects.toBeInstanceOf(InsufficientUsageError);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('summerar per id före kontrollen och skickar den summerade raden', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    await expect(cookRecipe([{ item_id: 'a', amount: 300 }, { item_id: 'a', amount: 300 }]))
+      .rejects.toBeInstanceOf(InsufficientUsageError);
+
+    rpc.mockResolvedValue({ data: [{ id: 'a' }], error: null });
+    await cookRecipe([{ item_id: 'a', amount: 200 }, { item_id: 'a', amount: 300 }]);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('apply_usage', { usage: [{ item_id: 'a', amount: 500 }] });
+  });
+
+  it('ger "Oklart om lagret uppdaterades" vid rpc-fel utan nytt anrop', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toThrow('Oklart om lagret uppdaterades');
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('ger "Oklart om lagret uppdaterades" vid nätfel utan nytt anrop', async () => {
+    inFn.mockResolvedValue({ data: [row()], error: null });
+    rpc.mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(cookRecipe([{ item_id: 'a', amount: 100 }])).rejects.toThrow('Oklart om lagret uppdaterades');
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 });

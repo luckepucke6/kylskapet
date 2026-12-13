@@ -4,7 +4,7 @@ import { fetchItems, getPlaces } from '../inventory/api';
 import { isAvailable } from '../inventory/availability';
 import type { Item, PlaceKind } from '../inventory/types';
 import type { ProfileOverride } from './profileOverride';
-import type { ItemUsage, Recipe } from './usage';
+import { hasSufficientStock, mergeUsage, usageValue, type ItemUsage, type Recipe } from './usage';
 
 interface RecipesResponse {
   recipes: Recipe[];
@@ -96,37 +96,74 @@ export async function fetchRecipes(options: RecipeOptions, householdId?: string)
     : data.recipes;
 }
 
-export async function cookRecipe(usage: ItemUsage[]): Promise<Item[]> {
-  const validUsage = usage.filter((entry) => {
-    const value = 'steps' in entry ? entry.steps : 'count' in entry ? entry.count : entry.amount;
-    return Number.isFinite(value) && value > 0;
-  });
-  if (!validUsage.length) {
-    throw new Error('Inga varor att sänka');
-  }
+export type UsageSnapshot = Record<string, { updated_at: string }>;
 
-  const ids = [...new Set(validUsage.map(({ item_id }) => item_id))];
+export class StaleUsageError extends Error {
+  constructor(public readonly ids: string[]) {
+    super('En eller flera förpackningar har ändrats eller kan inte längre användas. Välj förpackning igen.');
+    this.name = 'StaleUsageError';
+  }
+}
+
+export class InsufficientUsageError extends Error {
+  constructor(public readonly ids: string[]) {
+    super('Räcker inte, välj annan förpackning eller minska avdraget');
+    this.name = 'InsufficientUsageError';
+  }
+}
+
+export async function cookRecipe(usage: ItemUsage[], expected?: UsageSnapshot): Promise<Item[]> {
+  if (!usage.length) throw new Error('Inga varor att sänka');
+
+  const ids = [...new Set(usage.map(({ item_id }) => item_id))];
   const { data: currentItems, error: checkError } = await supabase
     .from('items')
-    .select('id,name,category,expires_on,date_kind,place:places(kind)')
+    .select('id,name,category,expires_on,date_kind,updated_at,qty_type,level,count,amount,unit,place:places(kind)')
     .in('id', ids);
-  if (checkError || !currentItems || currentItems.length !== ids.length) {
+  if (checkError || !currentItems) {
     throw new Error('Kunde inte kontrollera varorna inför lageravdraget.');
   }
+
+  const byId = new Map(currentItems.map((item) => [item.id, item]));
   const now = new Date();
-  for (const item of currentItems) {
+  const staleIds = ids.filter((id) => {
+    const item = byId.get(id);
+    if (!item || (expected && expected[id]?.updated_at !== item.updated_at)) return true;
+
     const place = Array.isArray(item.place) ? item.place[0] : item.place;
-    if (!place) throw new Error('Kunde inte kontrollera varornas förvaring inför lageravdraget.');
     const assessment = assessDate({
       name: item.name, category: item.category, expiresOn: item.expires_on,
-      placeKind: place.kind, dateKind: item.date_kind, now,
+      placeKind: place?.kind, dateKind: item.date_kind, now,
     });
-    if (assessment.excludeFromSuggestions) {
-      throw new Error(`${item.name}: ${assessment.label}. Ta bort varan från lageravdraget.`);
-    }
-  }
+    return assessment.excludeFromSuggestions || !place;
+  });
+  if (staleIds.length) throw new StaleUsageError(staleIds);
 
-  const { data, error } = await supabase.rpc('apply_usage', { usage: validUsage });
-  if (error) throw new Error('Kunde inte uppdatera lagret.');
-  return (data ?? []) as Item[];
+  // Kontrollera mängdtypen på varje rad innan värden för samma id läggs ihop.
+  const invalidIds = new Set(usage.flatMap((entry) => {
+    const item = byId.get(entry.item_id)!;
+    const value = usageValue(entry);
+    const sameType = item.qty_type === 'level' ? 'steps' in entry
+      : item.qty_type === 'count' ? 'count' in entry
+        : 'amount' in entry && item.unit !== null;
+    return sameType && Number.isFinite(value) && value > 0 ? [] : [entry.item_id];
+  }));
+  if (invalidIds.size) throw new InsufficientUsageError([...invalidIds]);
+
+  const merged = mergeUsage(usage);
+  const insufficientIds = merged.filter((entry) => !hasSufficientStock(byId.get(entry.item_id)!, entry))
+    .map(({ item_id }) => item_id);
+  if (insufficientIds.length) throw new InsufficientUsageError(insufficientIds);
+
+  // PostgREST gör inga omförsök för skrivande RPC-anrop med POST.
+  try {
+    const { data, error } = await supabase.rpc('apply_usage', { usage: merged });
+    if (!error && Array.isArray(data) && data.length === ids.length
+      && ids.every((id) => data.some((item) => item?.id === id))) {
+      return data as Item[];
+    }
+  } catch {
+    // Lagret kan ha uppdaterats även om anropet kastade ett fel.
+  }
+  throw new Error('Oklart om lagret uppdaterades. Kontrollera lagret innan du försöker igen.');
 }

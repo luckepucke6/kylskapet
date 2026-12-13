@@ -25,12 +25,12 @@ import { useSettings } from '../settings/hooks';
 import { useShoppingItems } from '../shopping/hooks';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { matchPantry, searchItems } from '../shopping/match';
-import { cookRecipe, fetchRecipes, filterRecipeItems, type HealthLevel, type RecipeCategory } from './api';
+import { cookRecipe, fetchRecipes, filterRecipeItems, StaleUsageError, type HealthLevel, type RecipeCategory } from './api';
 import { CookConfirmDialog } from './CookConfirmDialog';
 import { ProfileOverrideEditor } from './ProfileOverrideEditor';
 import { buildProfileOverride, draftFromProfile, effectiveProfile, type ProfileDraft } from './profileOverride';
 import { addSavedRecipe, recipeToSaved } from './saved';
-import { usageForItem, type ItemUsage, type Recipe } from './usage';
+import { buildUsageOptions, groupUsageOptions, initialUsageForOptions, type ItemUsage, type Recipe } from './usage';
 import { pantryCandidates } from './pantryCandidates';
 import { PantryCandidateHint } from './SavedRecipesPage';
 import { rankRecipes, shouldFallbackToAI, type RankedRecipe } from './libraryMatch';
@@ -125,6 +125,8 @@ function readSavedRecipes(storageKey: string): Recipe[] {
 
 function RecipeCard({
   recipe,
+  confirming,
+  setConfirming,
   items,
   candidateItems,
   staples,
@@ -140,6 +142,8 @@ function RecipeCard({
   askRestock,
 }: {
   recipe: Recipe;
+  confirming: boolean;
+  setConfirming: (confirming: boolean) => void;
   items: Item[];
   candidateItems: Item[];
   staples: Staple[];
@@ -154,7 +158,8 @@ function RecipeCard({
   itemsLoading: boolean;
   askRestock: (before: Item[], after: Item[]) => Promise<void>;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [cookError, setCookError] = useState<string | null>(null);
+  const [staleIds, setStaleIds] = useState<string[]>();
   const confirmDialogRef = useRef<HTMLElement>(null);
   const [cookingMode, setCookingMode] = useState(false);
   const [cooking, setCooking] = useState(false);
@@ -177,14 +182,7 @@ function RecipeCard({
   const [shoppingMessage, setShoppingMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const uses = recipe.uses.map((use) => {
-    const candidates = pantryCandidates(use.name, candidateItems, staples, now, placeKinds);
-    // AI:ns id gäller bara när det redan motsvarar den första kandidaten.
-    return { use, candidates, suggested: candidates[0] };
-  });
-  const initialUsage = uses.flatMap(({ use, suggested }) => (
-    suggested && !suggested.needsReview ? [usageForItem(suggested.item, use.amount_note)] : []
-  ));
+  const uses = buildUsageOptions(recipe, candidateItems, staples, now, placeKinds);
   const missing = recipe.missing.slice(0, 3);
 
   async function addMissing() {
@@ -202,10 +200,12 @@ function RecipeCard({
   }
 
   async function confirmCook(usage: ItemUsage[]) {
-    setActionError(null);
+    setCookError(null);
+    setStaleIds(undefined);
     setCooking(true);
     try {
-      const updated = await cookRecipe(usage);
+      const expected = Object.fromEntries(items.map(({ id, updated_at }) => [id, { updated_at }]));
+      const updated = await cookRecipe(usage, expected);
       await refreshItems();
       setConfirming(false);
       onCooked();
@@ -215,7 +215,11 @@ function RecipeCard({
       setCooking(false);
       await askRestock(items, items.map((item) => updatedById.get(item.id) ?? item));
     } catch (reason) {
-      setActionError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
+      setCookError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
+      if (reason instanceof StaleUsageError) {
+        setStaleIds(reason.ids);
+        await refreshItems();
+      }
     } finally {
       setCooking(false);
     }
@@ -265,12 +269,12 @@ function RecipeCard({
             <h3 className="sk-title-3">Använder:</h3>
             {recipe.uses.length ? (
               <ul className="flex list-disc flex-col gap-2 pl-5">
-                {uses.map(({ use, candidates, suggested }, index) => {
-                  const item = suggested?.item;
+                {uses.map(({ key, ingredientName, amountNote, candidates }) => {
+                  const item = candidates[0]?.item;
                   return (
-                    <li key={`${use.name}-${index}`}>
-                      <span>{item?.name ?? use.name}</span>
-                      {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
+                    <li key={key}>
+                      <span>{item?.name ?? ingredientName}</span>
+                      {amountNote && <span className="text-ink-muted"> · {amountNote}</span>}
                       {item && (
                         <span className="ml-2 inline-flex align-middle">
                           <DateStatusPill
@@ -325,6 +329,7 @@ function RecipeCard({
       </div>
 
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
+      {cookError && !confirming && <ErrorMessage>{cookError}</ErrorMessage>}
       {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
 
       <div className="flex flex-wrap gap-3">
@@ -368,10 +373,10 @@ function RecipeCard({
             <div className="flex flex-col gap-4">
               {recipe.uses.length > 0 && (
                 <ul className="flex list-disc flex-col gap-2 pl-5">
-                  {uses.map(({ use, suggested }, index) => (
-                    <li key={`${use.name}-${index}`}>
-                      <span>{suggested?.item.name ?? use.name}</span>
-                      {use.amount_note && <span className="text-ink-muted"> · {use.amount_note}</span>}
+                  {uses.map(({ key, ingredientName, amountNote, candidates }) => (
+                    <li key={key}>
+                      <span>{candidates[0]?.item.name ?? ingredientName}</span>
+                      {amountNote && <span className="text-ink-muted"> · {amountNote}</span>}
                     </li>
                   ))}
                 </ul>
@@ -389,7 +394,15 @@ function RecipeCard({
       {recipe.cooked ? (
         <p role="status" className="sk-pill sk-pill--ok self-start">Lagret har uppdaterats.</p>
       ) : (
-        <Button variant="large" onClick={() => setConfirming(true)} disabled={cooking || itemsLoading}>
+        <Button
+          variant="large"
+          disabled={cooking || itemsLoading}
+          onClick={() => {
+            setCookError(null);
+            setStaleIds(undefined);
+            setConfirming(true);
+          }}
+        >
           <Icon name="pot" />
           Jag lagade det här
         </Button>
@@ -398,12 +411,16 @@ function RecipeCard({
       {confirming && (
         <CookConfirmDialog
           titleId={`cook-title-${recipe.title}`}
-          initial={initialUsage}
+          initial={initialUsageForOptions(uses)}
           items={items}
+          options={groupUsageOptions(uses)}
+          placeNames={placeNames}
+          staleIds={staleIds}
+          error={cookError}
           busy={cooking}
           disabled={itemsLoading}
           onCancel={() => { if (!cooking) setConfirming(false); }}
-          onConfirm={(usage) => void confirmCook(usage)}
+          onConfirm={confirmCook}
           dialogRef={confirmDialogRef}
         />
       )}
@@ -429,6 +446,7 @@ export function RecipesPage() {
   } = useSettings(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [confirmingIndex, setConfirmingIndex] = useState<number | null>(null);
   const [rankedRecipes, setRankedRecipes] = useState<RankedRecipe[]>([]);
   const [showAskAIAnyway, setShowAskAIAnyway] = useState(false);
   const recipeEntranceShown = useRef(false);
@@ -477,8 +495,9 @@ export function RecipesPage() {
       : filterRecipeItems(items.filter((item) => placeKinds.has(item.place_id)), placeKinds, now)
   ), [items, placeKinds, pantryPending, placesError, itemsError, now]);
   const eligibleIds = new Set(eligibleItems.map((item) => item.id));
+  // Behåll det öppna receptet även om lageruppdateringen tar bort dess sista träff.
   const visibleRecipes = recipes.flatMap((recipe, index) => (
-    recipe.uses.every((use) => eligibleIds.has(use.item_id)
+    confirmingIndex === index || recipe.uses.every((use) => eligibleIds.has(use.item_id)
       || pantryCandidates(use.name, eligibleItems, staples, now, placeKinds).length > 0)
       ? [{ recipe, index }] : []
   ));
@@ -848,6 +867,8 @@ export function RecipesPage() {
             <Enter index={index} enabled={animateRecipeCards} key={`${recipe.title}-${index}`}>
               <RecipeCard
                 recipe={recipe}
+                confirming={confirmingIndex === index}
+                setConfirming={(confirming) => setConfirmingIndex(confirming ? index : null)}
                 items={items}
                 candidateItems={staplesLoading || staplesError ? [] : eligibleItems}
                 staples={staples}
@@ -861,7 +882,7 @@ export function RecipesPage() {
                 onCooked={() => setRecipes((current) => current.map((candidate, candidateIndex) => (
                   candidateIndex === index ? { ...candidate, cooked: true } : candidate
                 )))}
-                itemsLoading={itemsLoading}
+                itemsLoading={pantryPending || staplesLoading || Boolean(itemsError || placesError || staplesError)}
                 askRestock={askRestock}
               />
             </Enter>

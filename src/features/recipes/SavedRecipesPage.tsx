@@ -20,9 +20,9 @@ import { pantryCandidates, summarizeCandidates, type PantryCandidate } from './p
 import { matchIngredients } from './pantryMatch';
 import { useSavedRecipes } from './useSavedRecipes';
 import { useRestockPrompt } from '../shopping/RestockPrompt';
-import { cookRecipe, filterRecipeItems } from './api';
+import { cookRecipe, filterRecipeItems, StaleUsageError } from './api';
 import { CookConfirmDialog } from './CookConfirmDialog';
-import { buildSavedUsage, type ItemUsage } from './usage';
+import { buildUsageOptions, groupUsageOptions, initialUsageForOptions, type ItemUsage } from './usage';
 
 const categoryOptions: { value: RecipeCategory | 'any'; label: string }[] = [
   { value: 'any', label: 'Alla' },
@@ -123,11 +123,15 @@ export function SavedRecipesPage() {
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [cookError, setCookError] = useState<string | null>(null);
+  const [staleIds, setStaleIds] = useState<string[]>();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cookingRecipe, setCookingRecipe] = useState<SavedRecipe | null>(null);
   const [confirmingRecipe, setConfirmingRecipe] = useState<SavedRecipe | null>(null);
   const [cooking, setCooking] = useState(false);
   const confirmDialogRef = useRef<HTMLElement>(null);
+  const usageOptions = confirmingRecipe
+    ? buildUsageOptions(savedUsageIngredients(confirmingRecipe), eligibleItems, staples, now, placeKinds)
+    : [];
   const recipeEntranceShown = useRef(false);
 
   useFocusTrap(confirmDialogRef, {
@@ -167,20 +171,28 @@ export function SavedRecipesPage() {
     void runAction(recipe, () => deleteSavedRecipe(recipe.id));
   }
 
+  async function refreshItems() {
+    if (householdId) await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+  }
+
   async function confirmCook(usage: ItemUsage[]) {
     setCookError(null);
+    setStaleIds(undefined);
     setCooking(true);
     try {
-      const updated = await cookRecipe(usage);
-      if (householdId) {
-        await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
-      }
+      const expected = Object.fromEntries(items.map(({ id, updated_at }) => [id, { updated_at }]));
+      const updated = await cookRecipe(usage, expected);
+      await refreshItems();
       setConfirmingRecipe(null);
       const updatedById = new Map(updated.map((item) => [item.id, item]));
       setCooking(false);
       await askRestock(items, items.map((item) => updatedById.get(item.id) ?? item));
     } catch (reason) {
       setCookError(reason instanceof Error ? reason.message : 'Kunde inte uppdatera lagret.');
+      if (reason instanceof StaleUsageError) {
+        setStaleIds(reason.ids);
+        await refreshItems();
+      }
     } finally {
       setCooking(false);
     }
@@ -195,7 +207,7 @@ export function SavedRecipesPage() {
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
-      {cookError && <ErrorMessage>{cookError}</ErrorMessage>}
+      {cookError && !confirmingRecipe && <ErrorMessage>{cookError}</ErrorMessage>}
 
       <Button variant="large" onClick={() => navigate('/recept/nytt')}>
         Nytt recept
@@ -336,6 +348,7 @@ export function SavedRecipesPage() {
                       disabled={cooking || pantryPending || Boolean(pantryError)}
                       onClick={() => {
                         setCookError(null);
+                        setStaleIds(undefined);
                         setConfirmingRecipe(recipe);
                       }}
                     >
@@ -364,12 +377,16 @@ export function SavedRecipesPage() {
       {confirmingRecipe && (
         <CookConfirmDialog
           titleId={`cook-title-saved-${confirmingRecipe.id}`}
-          initial={buildSavedUsage(savedUsageIngredients(confirmingRecipe), eligibleItems, staples, now, placeKinds)}
-          items={eligibleItems}
+          initial={initialUsageForOptions(usageOptions)}
+          items={items}
+          options={groupUsageOptions(usageOptions)}
+          placeNames={placeNames}
+          staleIds={staleIds}
+          error={cookError}
           busy={cooking}
           disabled={pantryPending || Boolean(pantryError)}
           onCancel={() => { if (!cooking) setConfirmingRecipe(null); }}
-          onConfirm={(usage) => void confirmCook(usage)}
+          onConfirm={confirmCook}
           dialogRef={confirmDialogRef}
         />
       )}

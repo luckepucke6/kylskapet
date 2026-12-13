@@ -124,11 +124,12 @@ interface StepperProps {
   min?: number;
   max?: number;
   step?: number;
+  decimal?: boolean;
   unit?: string;
   label: string;
 }
 
-export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }: StepperProps) {
+export function Stepper({ value, onChange, min = 0, max, step = 1, decimal = false, unit, label }: StepperProps) {
   const [draft, setDraft] = useState(String(value));
   const [editing, setEditing] = useState(false);
   const descriptionId = useId();
@@ -156,8 +157,12 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }
     onChange(next);
   }
 
+  function parseDraft(text: string): number {
+    return decimal ? Number.parseFloat(text) : Number.parseInt(text, 10);
+  }
+
   function commitDraft() {
-    const parsed = Number.parseInt(draft.trim(), 10);
+    const parsed = parseDraft(draft.trim());
     const next = Number.isNaN(parsed) ? min : clamp(parsed);
     setDraft(String(next));
     if (next !== value) onChange(next);
@@ -213,8 +218,8 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }
         </span>
         <input
           type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
+          inputMode={decimal ? 'decimal' : 'numeric'}
+          pattern={decimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
           aria-label={label}
           aria-describedby={descriptionId}
           data-stepper-input="true"
@@ -229,13 +234,17 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, unit, label }
             commitDraft();
           }}
           onChange={(event) => {
-            const digits = event.target.value.replace(/[^\d]/g, '');
-            setDraft(digits);
-            if (digits !== '') {
-              const parsed = Number.parseInt(digits, 10);
-              if (!Number.isNaN(parsed)) {
-                onChange(clamp(parsed));
-              }
+            const text = event.target.value;
+            let nextDraft = text.replace(/[^\d]/g, '');
+            if (decimal) {
+              // Det första kommat eller punkten skiljer heltal från decimaler.
+              const [whole, fraction, ...rest] = text.replace(/[^\d.,]/g, '').split(/[.,]/);
+              nextDraft = fraction === undefined ? whole : `${whole}.${fraction}${rest.join('')}`;
+            }
+            setDraft(nextDraft);
+            const parsed = parseDraft(nextDraft);
+            if (!Number.isNaN(parsed)) {
+              onChange(clamp(parsed));
             }
           }}
           onKeyDown={handleKeyDown}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, Staple } from '../inventory/types';
 import type { ParsedIngredient } from './saved';
-import { buildSavedUsage, buildUsage, usageForItem, type Recipe } from './usage';
+import { buildSavedUsage, buildUsage, buildUsageOptions, usageForItem, type Recipe } from './usage';
 
 const items: Item[] = [
   {
@@ -84,7 +84,7 @@ describe('buildUsage', () => {
     ]);
   });
 
-  it('defaults unclear count quantities to one and leaves unknown weight amounts untouched', () => {
+  it('gives unclear count quantities count 0 and leaves unknown weight amounts untouched', () => {
     const withUnclearAmounts: Recipe = {
       ...recipe,
       uses: [
@@ -94,7 +94,7 @@ describe('buildUsage', () => {
     };
 
     expect(buildUsage(withUnclearAmounts, items)).toEqual([
-      { item_id: 'count-item', count: 1 },
+      { item_id: 'count-item', count: 0 },
       { item_id: 'weight-item', amount: 0 },
     ]);
   });
@@ -114,8 +114,8 @@ describe('buildUsage', () => {
     expect(buildUsage(withUnits, items)).toEqual([
       { item_id: 'count-item', count: 1.5 },
       { item_id: 'count-item', count: 2 },
-      { item_id: 'count-item', count: 1 },
-      { item_id: 'count-item', count: 1 },
+      { item_id: 'count-item', count: 0 },
+      { item_id: 'count-item', count: 0 },
       { item_id: 'count-item', count: 3 },
     ]);
   });
@@ -131,13 +131,36 @@ describe('buildUsage', () => {
         { item_id: 'weight-item', name: 'Mjöl', amount_note: '1,5 kg' },
       ],
     };
-    expect(buildUsage(r, items)).toEqual([
+    // buildUsage bekräftar id:t mot ingrediensens kandidater, så lagerpostens namn måste matcha.
+    const named = items.map((item) => (item.id === 'count-item' ? { ...item, name: 'Tomater lök' } : item));
+    expect(buildUsage(r, named)).toEqual([
       { item_id: 'count-item', count: 2 },
       { item_id: 'count-item', count: 1 },
       { item_id: 'weight-item', amount: 500 },
       { item_id: 'weight-item', amount: 300 },
       { item_id: 'weight-item', amount: 1500 },
     ]);
+  });
+});
+
+describe('buildUsage med item_id', () => {
+  const eggs: Item[] = [
+    { ...items[1], id: 'egg-a' },
+    { ...items[1], id: 'egg-b' },
+  ];
+  const withId = (item_id: string | null, name = 'Ägg'): Recipe => ({
+    ...recipe,
+    uses: [{ item_id, name, amount_note: '2 st' } as Recipe['uses'][number]],
+  });
+
+  it('förväljer posten som item_id pekar på när den är en tillåten kandidat', () => {
+    expect(buildUsage(withId('egg-b'), eggs)).toEqual([{ item_id: 'egg-b', count: 2 }]);
+  });
+
+  it('ger inget förval när item_id saknas i lagret eller inte matchar namnet', () => {
+    expect(buildUsage(withId('finns-inte'), eggs)).toEqual([]);
+    // Mjöl-posten matchar inte ingrediensen Ägg.
+    expect(buildUsage(withId('weight-item'), [...eggs, items[2]])).toEqual([]);
   });
 });
 
@@ -236,5 +259,27 @@ describe('usageForItem', () => {
     );
 
     expect(viaUsageForItem).toEqual(viaBuildUsage);
+  });
+});
+
+describe('buildUsageOptions', () => {
+  const pack = (id: string, expires_on: string): Item => ({
+    ...items[2], id, name: 'Mjöl', amount: 500, unit: 'g', expires_on, date_kind: 'best_before',
+  });
+
+  it('ger två kandidater när två förpackningar matchar', () => {
+    const two = [pack('a', '2099-01-01'), pack('b', '2099-06-01')];
+    const [option] = buildUsageOptions([{ name: 'mjöl', amount: 100, unit: 'g', raw: '100 g mjöl' }], two);
+    expect(option.candidates.map(({ item }) => item.id).sort()).toEqual(['a', 'b']);
+    expect(option.amountNote).toBe('100 g mjöl');
+  });
+
+  it('ger inga kandidater för grundvara', () => {
+    const [option] = buildUsageOptions(
+      [{ name: 'salt', amount: null, unit: null, raw: 'salt' }],
+      [{ ...items[2], id: 's', name: 'Salt' }],
+      staples,
+    );
+    expect(option.candidates).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import type { Item, PlaceKind, Staple } from '../inventory/types';
+import { namesMatch } from '../shopping/match';
 import type { HealthLevel, RecipeCategory } from './api';
-import { pantryCandidates } from './pantryCandidates';
+import { pantryCandidates, type PantryCandidate } from './pantryCandidates';
 import type { ParsedIngredient } from './saved';
 
 export interface RecipeUse {
@@ -64,21 +65,73 @@ function notedWeight(note: string, unit: 'g' | 'ml' | null): number | null {
   return parsed.word === '' ? parsed.value : null;
 }
 
-export function buildUsage(recipe: Recipe, items: Item[]): ItemUsage[] {
-  const itemsById = new Map(items.map((item) => [item.id, item]));
+export interface UsageOption {
+  key: string;
+  ingredientName: string;
+  amountNote: string;
+  candidates: PantryCandidate[];
+  requiresSelection?: boolean;
+}
 
-  return recipe.uses.flatMap<ItemUsage>(({ item_id, amount_note }) => {
-    const item = itemsById.get(item_id);
-    if (!item) return [];
+export function buildUsageOptions(
+  source: Recipe | ParsedIngredient[],
+  items: Item[],
+  staples: Staple[] = [],
+  now: Date = new Date(),
+  placeKinds?: ReadonlyMap<string, PlaceKind>,
+): UsageOption[] {
+  const ingredients = Array.isArray(source)
+    ? source.map(({ name, raw, amount, unit }) => ({
+      name,
+      amountNote: raw || (amount !== null ? `${amount} ${unit ?? ''}` : ''),
+      itemId: null,
+    }))
+    : source.uses.map(({ name, amount_note, item_id }) => ({ name, amountNote: amount_note, itemId: item_id }));
 
-    return [usageForItem(item, amount_note)];
+  return ingredients.map(({ name, amountNote, itemId }, index) => {
+    const candidates = pantryCandidates(name, items, staples, now, placeKinds);
+    const option = { key: String(index), ingredientName: name, amountNote, candidates };
+    if (itemId === null) return option;
+
+    // Receptets id måste finnas bland kandidaterna och matcha själva varunamnet.
+    const preferred = candidates.find(({ item }) => item.id === itemId && namesMatch(name, item.name));
+    if (preferred) {
+      return { ...option, candidates: [preferred, ...candidates.filter((candidate) => candidate !== preferred)] };
+    }
+    if (!candidates.length && staples.some((staple) => namesMatch(name, staple.name))) return option;
+    return { ...option, requiresSelection: true };
   });
+}
+
+export function initialUsageForOptions(options: UsageOption[]): ItemUsage[] {
+  return options.flatMap(({ candidates: [first], amountNote, requiresSelection }) => (
+    first && !first.needsReview && !requiresSelection ? [usageForItem(first.item, amountNote)] : []
+  ));
+}
+
+export function groupUsageOptions(options: UsageOption[]): Record<string, UsageOption[]> {
+  const byId: Record<string, UsageOption[]> = {};
+  for (const option of options) {
+    const first = option.candidates[0];
+    if (first || option.requiresSelection) (byId[first?.item.id ?? option.key] ??= []).push(option);
+  }
+  return byId;
+}
+
+export function buildUsage(
+  recipe: Recipe,
+  items: Item[],
+  staples: Staple[] = [],
+  now: Date = new Date(),
+  placeKinds?: ReadonlyMap<string, PlaceKind>,
+): ItemUsage[] {
+  return initialUsageForOptions(buildUsageOptions(recipe, items, staples, now, placeKinds));
 }
 
 export function usageForItem(item: Item, amountNote: string): ItemUsage {
   if (item.qty_type === 'level') return { item_id: item.id, steps: 1 };
   if (item.qty_type === 'count') {
-    return { item_id: item.id, count: notedCount(amountNote) ?? 1 };
+    return { item_id: item.id, count: notedCount(amountNote) ?? 0 };
   }
   return { item_id: item.id, amount: notedWeight(amountNote, item.unit) ?? 0 };
 }
@@ -90,15 +143,52 @@ export function buildSavedUsage(
   now: Date = new Date(),
   placeKinds?: ReadonlyMap<string, PlaceKind>,
 ): ItemUsage[] {
-  return parsed.flatMap<ItemUsage>((ingredient) => {
-    const [candidate] = pantryCandidates(ingredient.name, items, staples, now, placeKinds);
-    if (!candidate || candidate.needsReview) return [];
+  return initialUsageForOptions(buildUsageOptions(parsed, items, staples, now, placeKinds));
+}
 
-    const note = ingredient.raw !== ''
-      ? ingredient.raw
-      : ingredient.amount !== null
-        ? `${ingredient.amount} ${ingredient.unit ?? ''}`
-        : '';
-    return [usageForItem(candidate.item, note)];
-  });
+export function usageValue(usage: ItemUsage): number {
+  if ('steps' in usage) return usage.steps;
+  if ('count' in usage) return usage.count;
+  return usage.amount;
+}
+
+function decimalPlaces(value: number): number {
+  const [digits, exponent = '0'] = String(value).split('e');
+  return (digits.split('.')[1]?.length ?? 0) - Number(exponent);
+}
+
+function addQuantities(left: number, right: number): number {
+  // Behåll precisionen som angavs, så att exempelvis 0,1 + 0,2 ryms i 0,3.
+  const places = Math.min(100, Math.max(0, decimalPlaces(left), decimalPlaces(right)));
+  return Number((left + right).toFixed(places));
+}
+
+export function mergeUsage(entries: ItemUsage[]): ItemUsage[] {
+  const merged = new Map<string, ItemUsage>();
+  for (const entry of entries) {
+    const prev = merged.get(entry.item_id);
+    if (!prev) {
+      merged.set(entry.item_id, entry);
+    } else if ('steps' in prev && 'steps' in entry) {
+      merged.set(entry.item_id, { item_id: entry.item_id, steps: prev.steps + entry.steps });
+    } else if ('count' in prev && 'count' in entry) {
+      merged.set(entry.item_id, { item_id: entry.item_id, count: addQuantities(prev.count, entry.count) });
+    } else if ('amount' in prev && 'amount' in entry) {
+      merged.set(entry.item_id, { item_id: entry.item_id, amount: addQuantities(prev.amount, entry.amount) });
+    } else {
+      throw new Error('Lageravdragen för samma förpackning har olika mängdenheter.');
+    }
+  }
+  return [...merged.values()];
+}
+
+export function hasSufficientStock(
+  item: Pick<Item, 'qty_type' | 'level' | 'count' | 'amount' | 'unit'>,
+  usage: ItemUsage,
+): boolean {
+  const value = usageValue(usage);
+  if (!Number.isFinite(value) || value <= 0) return false;
+  if (item.qty_type === 'level') return 'steps' in usage && Number.isInteger(value) && value <= (item.level ?? 0);
+  if (item.qty_type === 'count') return 'count' in usage && value <= (item.count ?? 0);
+  return 'amount' in usage && item.unit !== null && value <= (item.amount ?? 0);
 }

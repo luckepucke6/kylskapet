@@ -60,4 +60,35 @@ describe('Stepper', () => {
     });
     expect(onChange).toHaveBeenCalledWith(4);
   });
+
+  // Skriver text i fältet som en användare och returnerar senaste värdet från onChange.
+  function typeText(onChange: ReturnType<typeof vi.fn>, text: string, decimal?: boolean) {
+    act(() => {
+      root.render(<Stepper value={0} min={0} onChange={onChange} label="Mängd" decimal={decimal} />);
+    });
+    const input = container.querySelector<HTMLInputElement>('input[data-stepper-input="true"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setter.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return input;
+  }
+
+  it('decimal: "1,5" och "1.5" ger 1.5', () => {
+    for (const text of ['1,5', '1.5']) {
+      const onChange = vi.fn();
+      const input = typeText(onChange, text, true);
+      expect(onChange).toHaveBeenLastCalledWith(1.5);
+      expect(input.getAttribute('inputmode')).toBe('decimal');
+    }
+  });
+
+  it('utan decimal-prop godtas bara siffror', () => {
+    const onChange = vi.fn();
+    const input = typeText(onChange, '1,5');
+    // Kommatecknet filtreras bort och blir 15.
+    expect(onChange).toHaveBeenLastCalledWith(15);
+    expect(input.getAttribute('inputmode')).toBe('numeric');
+  });
 });

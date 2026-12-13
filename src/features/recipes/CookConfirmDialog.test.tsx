@@ -220,7 +220,7 @@ describe('CookConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'flour', amount: 100 }]);
   });
 
-  it('visar hjälptext för rad med amount 0 och skickar inte med den i onConfirm', () => {
+  it('blockerar bekräftelse för rad med amount 0 tills mängden rättats eller raden tagits bort', () => {
     const onConfirm = vi.fn();
     const items: Item[] = [
       makeItem({ id: 'flour', name: 'Mjöl', qty_type: 'weight', amount: 500, unit: 'g' }),
@@ -246,11 +246,15 @@ describe('CookConfirmDialog', () => {
     });
 
     expect(container.textContent).toContain('Mängden kunde inte läsas från receptet – ange själv.');
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
 
+    // Att ta bort raden låser upp bekräftelsen.
+    act(() => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Ta bort Mjöl"]')!.click();
+    });
     act(() => {
       findButtonByText(container, 'Bekräfta').click();
     });
-
     expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'egg', count: 2 }]);
   });
 
@@ -349,5 +353,130 @@ describe('CookConfirmDialog', () => {
       cancelWhenReady.click();
     });
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  // Hjälpare för tester med flera förpackningar av samma vara.
+  const pack = (id: string, over: Partial<Item> = {}) => makeItem({
+    id, name: 'Mjöl', qty_type: 'weight', amount: 500, unit: 'g', updated_at: 't', ...over,
+  });
+  const cand = (item: Item, needsReview = false) => ({
+    item, reason: 'Inget datum', dateStatus: 'undated' as const, needsReview,
+  });
+  const renderDialog = (props: Partial<React.ComponentProps<typeof CookConfirmDialog>> & { items: Item[]; initial: ItemUsage[] }) => {
+    act(() => {
+      root.render(
+        <CookConfirmDialog
+          titleId="t" busy={false} onCancel={vi.fn()} onConfirm={vi.fn()}
+          dialogRef={createRef<HTMLElement>()} {...props}
+        />,
+      );
+    });
+  };
+
+  it('Byt visar jämförbara rader och ersätter bara den radens id', () => {
+    const a = pack('a');
+    const b = pack('b', { amount: 800 });
+    const egg = makeItem({ id: 'egg', name: 'Ägg', qty_type: 'count', count: 6 });
+    const onConfirm = vi.fn();
+    renderDialog({
+      items: [a, b, egg],
+      initial: [{ item_id: 'a', amount: 100 }, { item_id: 'egg', count: 2 }],
+      options: { a: { amountNote: '100 g', candidates: [cand(a), cand(b)] } },
+      onConfirm,
+    });
+
+    act(() => { findButtonByText(container, 'Byt').click(); });
+    expect(container.textContent).toContain('Mjöl · 800 g');
+    expect(container.textContent).toContain('Mjöl · 500 g');
+    act(() => { findButtonByText(container, 'Mjöl · 800 g' + 'Inget datum').click(); });
+    act(() => { findButtonByText(container, 'Bekräfta').click(); });
+    expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'b', amount: 100 }, { item_id: 'egg', count: 2 }]);
+  });
+
+  it('count 0 blockerar Bekräfta och visar hjälptexten', () => {
+    const egg = makeItem({ id: 'egg', name: 'Ägg', qty_type: 'count', count: 6 });
+    const onConfirm = vi.fn();
+    renderDialog({ items: [egg], initial: [{ item_id: 'egg', count: 0 }], onConfirm });
+    expect(container.textContent).toContain('Mängden kunde inte läsas från receptet – ange själv.');
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
+    act(() => { findButtonByText(container, 'Bekräfta').click(); });
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('öppen Byt stängs när bara en kandidat återstår och mängden behålls', () => {
+    const a = pack('a');
+    const b = pack('b', { amount: 800 });
+    const onConfirm = vi.fn();
+    const initial: ItemUsage[] = [{ item_id: 'a', amount: 100 }];
+    renderDialog({
+      items: [a, b], initial, onConfirm,
+      options: { a: { amountNote: '100 g', candidates: [cand(a), cand(b)] } },
+    });
+    act(() => { findButtonByText(container, 'Byt').click(); });
+    expect(container.textContent).toContain('Mjöl · 800 g');
+
+    // Omläsning lämnar bara en kandidat.
+    renderDialog({
+      items: [a], initial, onConfirm,
+      options: { a: { amountNote: '100 g', candidates: [cand(a)] } },
+    });
+    expect(container.textContent).not.toContain('Mjöl · 800 g');
+    expect(Array.from(container.querySelectorAll('button')).some((x) => x.textContent?.trim() === 'Byt')).toBe(false);
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(false);
+    act(() => { findButtonByText(container, 'Bekräfta').click(); });
+    expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'a', amount: 100 }]);
+  });
+
+  it('avbryt skriver inget', () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    renderDialog({ items: [pack('a')], initial: [{ item_id: 'a', amount: 100 }], onConfirm, onCancel });
+    act(() => { findButtonByText(container, 'Avbryt').click(); });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('dubbeltryck anropar onConfirm högst en gång', () => {
+    const onConfirm = vi.fn(() => new Promise<void>(() => {}));
+    renderDialog({ items: [pack('a')], initial: [{ item_id: 'a', amount: 100 }], onConfirm });
+    const button = findButtonByText(container, 'Bekräfta');
+    act(() => { button.click(); button.click(); });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('två ingredienser mot samma id summeras', () => {
+    const a = pack('a');
+    const onConfirm = vi.fn();
+    renderDialog({
+      items: [a],
+      initial: [{ item_id: 'a', amount: 100 }, { item_id: 'a', amount: 150 }],
+      options: {
+        a: [
+          { key: 'k1', amountNote: '100 g', candidates: [cand(a)] },
+          { key: 'k2', amountNote: '150 g', candidates: [cand(a)] },
+        ],
+      },
+      onConfirm,
+    });
+    act(() => { findButtonByText(container, 'Bekräfta').click(); });
+    expect(onConfirm).toHaveBeenCalledWith([{ item_id: 'a', amount: 250 }]);
+  });
+
+  it('mängd större än lager blockerar bekräftelse', () => {
+    renderDialog({ items: [pack('a')], initial: [{ item_id: 'a', amount: 600 }] });
+    expect(container.textContent).toContain('Räcker inte');
+    expect(findButtonByText(container, 'Bekräfta').disabled).toBe(true);
+  });
+
+  it('markerar passerat bäst före som "bedöm själv" i valet', () => {
+    const a = pack('a');
+    const old = pack('old', { expires_on: '2000-01-01', date_kind: 'best_before' });
+    renderDialog({
+      items: [a, old],
+      initial: [{ item_id: 'a', amount: 100 }],
+      options: { a: { amountNote: '100 g', candidates: [cand(a), cand(old, true)] } },
+    });
+    act(() => { findButtonByText(container, 'Byt').click(); });
+    expect(container.textContent).toContain('Bäst före passerat, bedöm själv');
   });
 });
