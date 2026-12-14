@@ -130,10 +130,7 @@ export async function deleteStaple(id: string): Promise<void> {
   if (error) throw new Error('Kunde inte ta bort grundvaran.');
 }
 
-// Samma normalisering som i SQL: lower(trim(name))
-export function normalizeItemName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
-}
+export { normalizeItemName } from './itemMemory';
 
 // Hämtar varuminnet i sidor om 1000 (API-gränsen) med stabil ordning.
 // OBS: listan trunkeras efter 50 sidor (50 000 poster).

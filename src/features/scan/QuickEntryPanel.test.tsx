@@ -118,6 +118,7 @@ describe('QuickEntryPanel', () => {
     expect(button('Finns')).toBeUndefined();
     expect(button('Finns inte')).toBeUndefined();
 
+    act(() => button('Lägg till bäst före').click());
     act(() => button('1 vecka').click());
     expect(onChange).toHaveBeenLastCalledWith(
       row.id, expect.objectContaining({ expiresOn: '2026-12-19' }), false, false,

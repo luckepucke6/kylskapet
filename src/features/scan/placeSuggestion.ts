@@ -1,4 +1,4 @@
-import { normalizeItemName } from '../inventory/api';
+import { findItemMemory } from '../inventory/itemMemory';
 import type { ItemCategory, ItemMemory, Place, PlaceKind } from '../inventory/types';
 import type { Product } from '../products/types';
 
@@ -47,23 +47,20 @@ export function suggestPlaceAndCategory(
   const catalogCategory = product.category && product.category !== 'other'
     ? product.category
     : undefined;
-  // Minnet från tidigare val har företräde framför allt annat
-  const nameNorm = normalizeItemName(product.name);
-  const found = memory?.find((m) => m.name_norm === nameNorm);
+  const found = findItemMemory(memory, product.name);
   // Kategori 'other' räknas som att minnet saknar kategori (katalog/namnregel vinner)
   const rememberedCategory = found?.category && found.category !== 'other' ? found.category : undefined;
-  const remembered = found;
   const category = rememberedCategory
     ?? catalogCategory ?? nameRule?.category ?? product.category ?? 'other';
-  const memoryPlace = remembered?.place_id
-    ? places.find((place) => place.id === remembered.place_id)
-    : undefined;
-  if (memoryPlace) return { place: memoryPlace, category, origin: 'memory' };
-
   const savedPlace = product.defaultPlaceId
     ? places.find((place) => place.id === product.defaultPlaceId)
     : undefined;
   if (savedPlace) return { place: savedPlace, category, origin: 'saved' };
+
+  const memoryPlace = found?.place_id
+    ? places.find((place) => place.id === found.place_id)
+    : undefined;
+  if (memoryPlace) return { place: memoryPlace, category, origin: 'memory' };
 
   const locationPlace = product.defaultLocation && product.defaultLocation !== 'custom'
     ? sortedPlaces.find((place) => place.kind === product.defaultLocation)

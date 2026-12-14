@@ -271,11 +271,10 @@ export function ScanBatchPage() {
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 
-  // Sparbara uppgifter: allt som saknas eller är ogiltigt får ett förval, så att
-  // en rad aldrig blockerar "Lägg till". Användaren kan fylla i mer i efterhand.
+  // Skicka aldrig en vara till en godtycklig plats.
   function saveDetails(row: BatchRow, product: Product): (BatchEntryDetails & { placeId: string }) | null {
     const base = effectiveDetails(row, product, places, memory);
-    const placeId = places.some((place) => place.id === base.placeId) ? base.placeId : places[0]?.id ?? null;
+    const placeId = places.some((place) => place.id === base.placeId) ? base.placeId : null;
     if (!placeId) return null;
     const weightOk = base.qtyType !== 'weight'
       || (base.amount !== null && base.amount > 0 && base.amount <= 100_000 && base.unit !== null);

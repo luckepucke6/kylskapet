@@ -190,6 +190,7 @@ export function SettingsPage() {
     try {
       const result = await restoreInventoryReset(householdId, lastResetQuery.data?.created_at);
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) }),
         queryClient.invalidateQueries({ queryKey: keys.items(householdId) }),
         queryClient.invalidateQueries({ queryKey: ['inventory-reset', householdId] }),
       ]);

@@ -86,10 +86,10 @@ describe('suggestPlaceAndCategory med minne', () => {
     qty_type: null, updated_at: '2026-01-01', ...over,
   });
 
-  it('minnet vinner över defaultPlaceId och namnregel (normaliserat namn)', () => {
+  it('defaultPlaceId vinner över minne som vinner över namnregel (normaliserat namn)', () => {
     const p = { ...product, name: ' Mjölk ', defaultPlaceId: 'pantry-1' };
     expect(suggestPlaceAndCategory(p, places, [mem({})])).toEqual({
-      place: freezer, category: 'dairy', origin: 'memory',
+      place: pantry, category: 'dairy', origin: 'saved',
     });
     const rule = { ...product, name: ' Pasta ' };
     expect(suggestPlaceAndCategory(rule, places, [mem({ name_norm: 'pasta', category: null })]).origin)

@@ -22,8 +22,8 @@ import { fetchProduct } from '../products/api';
 import { lookupProduct, productToScanned } from '../products/lookup';
 import type { LookupResult, Product } from '../products/types';
 import { addScannedItems } from './api';
-import { choosePlace } from './choosePlace';
-import { suggestPlaceAndCategory } from './placeSuggestion';
+import { AddFields, type AddOptions } from '../inventory/AddSheet';
+import { scanDefaults } from './scanDetails';
 import { ProductRescueForm } from './ProductRescueForm';
 import { ScanMergeNotice } from './ScanMergeNotice';
 
@@ -42,6 +42,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [edits, setEdits] = useState<Partial<AddOptions>>({});
   const [addRequestId, setAddRequestId] = useState<string | null>(null);
   const [rescuing, setRescuing] = useState(false);
   const [lookupAttempt, setLookupAttempt] = useState(0);
@@ -99,6 +100,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     setLookupError(null);
     setActionMessage(null);
     setAddRequestId(null);
+    setEdits({});
     setRescuing(false);
     void lookupProduct(barcode, { householdId, signal: controller.signal })
       .then((next) => {
@@ -114,7 +116,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
 
   async function addOne(product: Product) {
     if (!householdId) return;
-    const place = choosePlace(product, places, memory);
+    const place = addPlace;
     if (!place) throw new Error('Ingen lämplig plats hittades. Skapa en plats innan du lägger till varor.');
     const requestId = addRequestId ?? crypto.randomUUID();
     setAddRequestId(requestId);
@@ -123,18 +125,18 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       barcode: product.barcode,
       placeId: place.id,
       name: Array.from(product.name.trim()).slice(0, 100).join(''),
-      // Kategori från förslaget (minne/katalog/namnregel) så 'other' inte skriver över minnet
-      category: suggestPlaceAndCategory(product, places, memory).category,
+      category: options.category,
       imageUrl: product.imageUrl,
       scans: 1,
-      qtyType: 'count',
-      count: 1,
-      level: 4,
-      amount: null,
-      unit: null,
-      expiresOn: null,
+      qtyType: options.qtyType,
+      count: options.count ?? 1,
+      level: options.level ?? 4,
+      amount: options.qtyType === 'weight' ? options.amount ?? 500 : null,
+      unit: options.qtyType === 'weight' ? options.unit ?? 'g' : null,
+      expiresOn: options.expiresOn || null,
+      ...(options.expiresOn ? { dateKind: options.dateKind } : {}),
     }], requestId);
-    track('item_added', 'scan', { qty_type: 'count' });
+    track('item_added', 'scan', { qty_type: options.qtyType });
     await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
     await queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
     setAddRequestId(null);
@@ -174,6 +176,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       text,
       undo: async () => {
         await undo();
+        if (afterDeletion) await queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
         setActionMessage(null);
         await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
       },
@@ -201,7 +204,16 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const failedLookup = result?.status === 'unknown' || result?.status === 'error';
   const rescueBarcode = result?.status === 'unknown' ? result.barcode : normalizeBarcode(barcode) ?? barcode;
   const formLookup = lookupController.current;
-  const addPlace = product ? choosePlace(product, places, memory) : undefined;
+  const defaults = product ? scanDefaults(product, places, memory) : null;
+  const options: AddOptions = {
+    placeId: defaults?.placeId ?? '',
+    category: defaults?.category ?? 'other',
+    qtyType: defaults?.qtyType ?? 'count',
+    expiresOn: '',
+    dateKind: null,
+    ...edits,
+  };
+  const addPlace = places.find((place) => place.id === options.placeId);
   const nutrition = product ? productToScanned(product).nutrition : null;
   const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
   const preferenceCheck = product
@@ -289,14 +301,27 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
               {(itemsError || placesError || settingsError) && (
                 <p className="sk-small text-status-expired" role="alert">{itemsError || placesError || settingsError}</p>
               )}
+              <AddFields
+                key={barcode}
+                name={product.name}
+                options={options}
+                places={places}
+                existing={false}
+                disabled={busy}
+                onChange={(change) => {
+                  setEdits((current) => ({ ...current, ...change }));
+                  setActionMessage(null);
+                }}
+              />
               {addPlace && (
                 <ScanMergeNotice items={items} onOpen={onClose} scan={{
                   householdId,
                   barcode: product.barcode,
                   name: Array.from(product.name.trim()).slice(0, 100).join(''),
                   placeId: addPlace.id,
-                  qtyType: 'count',
-                  expiresOn: null,
+                  qtyType: options.qtyType,
+                  expiresOn: options.expiresOn || null,
+                  dateKind: options.dateKind,
                 }} />
               )}
               <div className="flex flex-wrap gap-2">
@@ -306,7 +331,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
                   </Button>
                 )}
                 <Button variant={existingItem ? 'secondary' : 'primary'} className="min-h-14! min-w-12" disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
-                  {existingItem ? 'Lägg in fler' : '+1 i skafferiet'}
+                  {existingItem ? 'Lägg in fler' : 'Lägg in'}
                 </Button>
               </div>
             </>

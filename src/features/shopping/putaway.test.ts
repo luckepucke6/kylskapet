@@ -62,6 +62,14 @@ beforeEach(() => {
 });
 
 describe('getPutAwayOptions', () => {
+  it('låter sent laddat lager styra mängdtyp, plats och kategori även efter redigering', () => {
+    const oil = makeItem('Olja', { qty_type: 'weight', count: null, unit: 'ml', amount: 300 });
+    const edits = { ...baseOptions, placeId: 'annan', category: 'other' as const, count: 2 };
+    expect(getPutAwayOptions('Olja', [oil], [], [], [], edits).options).toMatchObject({
+      qtyType: 'weight', unit: 'ml', placeId: oil.place_id, category: oil.category,
+    });
+  });
+
   it('ger standardvärden när varan inte finns i skafferiet', () => {
     const places = [makePlace('place-fridge', 'Kyl'), makePlace('place-pantry', 'Skafferi')];
 
@@ -69,7 +77,7 @@ describe('getPutAwayOptions', () => {
 
     expect(result).toEqual({
       options: {
-        placeId: 'place-fridge',
+        placeId: '',
         category: 'other',
         qtyType: 'count',
         expiresOn: '',
@@ -78,6 +86,25 @@ describe('getPutAwayOptions', () => {
       existing: null,
       staple: false,
     });
+  });
+
+  it('minns även varor utan kod men väljer aldrig en borttagen plats', () => {
+    const memory = [{
+      household_id: 'household-1', name_norm: 'ägg', category: 'dairy' as const,
+      place_id: 'kyl', qty_type: 'level' as const, updated_at: '',
+    }];
+    const places = [makePlace('annan'), makePlace('kyl')];
+    expect(getPutAwayOptions('  ÄGG ', [], places, [], memory).options).toMatchObject({
+      placeId: 'kyl', category: 'dairy', qtyType: 'level',
+    });
+    expect(getPutAwayOptions('ägg', [], places.slice(0, 1), [], memory).options.placeId).toBe('');
+  });
+
+  it('lägger till hela det valda antalet och sparar vald nivå', async () => {
+    await putAwayShoppingItem('household-1', 'Ägg', { ...baseOptions, count: 6 }, [makeItem('Ägg')], []);
+    expect(updateItem).toHaveBeenCalledWith('item-ägg', { count: 7 });
+    await putAwayShoppingItem('household-1', 'Mjölk', { ...baseOptions, qtyType: 'level', level: 2 }, [], []);
+    expect(addItem).toHaveBeenCalledWith(expect.objectContaining({ level: 2, count: null }));
   });
 
   it('förifyller tomt bäst före för ny förpackning av nivåvara', () => {
@@ -209,6 +236,18 @@ describe('putAwayShoppingItem – bäst före', () => {
     }));
   });
 
+  it.each([
+    ['count', 'weight'], ['weight', 'count'], ['level', 'count'],
+    ['count', 'level'], ['weight', 'level'], ['level', 'weight'],
+  ] as const)('stoppar andra raden vid byte från %s till %s i samma omgång', async (first, second) => {
+    addItem.mockImplementationOnce(async (input) => makeItem('Mjöl', input));
+    const working = await putAwayShoppingItem('hh', 'Mjöl', { ...baseOptions, qtyType: first }, [], []);
+    const result = await putAwayShoppingItem('hh', 'mjöl', { ...baseOptions, qtyType: second }, working!, []);
+    expect(result).toBeNull();
+    expect(addItem).toHaveBeenCalledOnce();
+    expect(updateItem).not.toHaveBeenCalled();
+  });
+
   it('skapar ny nivåvara bredvid befintlig utan att skriva över dess expires_on', async () => {
     const existingLevel = makeItem('Fil', {
       qty_type: 'level',
@@ -220,7 +259,7 @@ describe('putAwayShoppingItem – bäst före', () => {
     await putAwayShoppingItem(
       'household-1',
       'Fil',
-      { ...baseOptions, expiresOn: '2026-12-28' },
+      { ...baseOptions, qtyType: 'level', expiresOn: '2026-12-28' },
       [existingLevel],
       [],
     );
@@ -251,7 +290,28 @@ describe('putAwayShoppingItem – bäst före', () => {
 });
 
 describe('putAwayShoppingItem – viktvaror och dubbletter', () => {
-  it('returnerar null för viktvara och ändrar inget', async () => {
+  it('sparar vald mängd i en ny förpackning med samma enhet', async () => {
+    const existing = makeItem('Olja', { qty_type: 'weight', count: null, amount: 300, unit: 'ml' });
+    const { options } = getPutAwayOptions('Olja', [existing], [makePlace(existing.place_id)], []);
+    await putAwayShoppingItem('household-1', 'Olja', { ...options, amount: 750 }, [existing], []);
+    expect(addItem).toHaveBeenCalledWith(expect.objectContaining({ amount: 750, unit: 'ml' }));
+    expect(updateItem).not.toHaveBeenCalled();
+  });
+
+  it('låter en befintlig viktvara styra låsta fält trots tidigare radval', async () => {
+    const oil = makeItem('Olja', { qty_type: 'weight', count: null, amount: 300, unit: 'ml' });
+    const { options } = getPutAwayOptions('Olja', [oil], [], [], [], {
+      qtyType: 'count', placeId: 'gammal', amount: 750, expiresOn: '2027-01-10',
+    });
+    expect(options).toMatchObject({ qtyType: 'weight', placeId: oil.place_id, unit: 'ml' });
+    const result = await putAwayShoppingItem('household-1', 'Olja', options, [oil], []);
+    expect(result).not.toBeNull();
+    expect(addItem).toHaveBeenCalledWith(expect.objectContaining({
+      qty_type: 'weight', amount: 750, unit: 'ml', expires_on: '2027-01-10',
+    }));
+  });
+
+  it('returnerar null när en antalsvara hunnit bli en viktvara', async () => {
     const weight = makeItem('Mjöl', { qty_type: 'weight', count: null, amount: 500, unit: 'g' });
 
     const result = await putAwayShoppingItem('household-1', 'Mjöl', baseOptions, [weight], []);

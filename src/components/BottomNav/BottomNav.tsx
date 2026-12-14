@@ -31,12 +31,12 @@ export function BottomNav({ active: activeProp, onAdd }: BottomNavProps) {
     return location.pathname === to ? 'page' : 'true';
   }
 
-  function addItem() {
+  function addItem(name?: string) {
     if (location.pathname === '/vara/ny') {
       onAdd();
       return;
     }
-    navigate('/vara/ny', { state: { backgroundLocation: location } });
+    navigate('/vara/ny', { state: { backgroundLocation: location, name } });
   }
 
   function openPlus() {

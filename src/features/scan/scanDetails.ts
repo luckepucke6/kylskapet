@@ -3,6 +3,18 @@ import { dateKindLabel, type ItemMemory, type Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
 import { suggestPlaceAndCategory } from './placeSuggestion';
+import { findItemMemory } from '../inventory/itemMemory';
+
+export function scanDefaults(product: Product, places: Place[], memory?: ItemMemory[]) {
+  const suggestion = suggestPlaceAndCategory(product, places, memory);
+  const qtyType = findItemMemory(memory, product.name)?.qty_type ?? 'count';
+  return {
+    placeId: suggestion.origin === 'fallback' || suggestion.origin === 'name-rule'
+      ? null : suggestion.place?.id ?? null,
+    category: suggestion.category,
+    qtyType,
+  };
+}
 
 export function defaultDetails(
   entry: BatchRow,
@@ -10,15 +22,13 @@ export function defaultDetails(
   places: Place[],
   memory?: ItemMemory[],
 ): BatchEntryDetails {
-  const suggestion = suggestPlaceAndCategory(product, places, memory);
+  const defaults = scanDefaults(product, places, memory);
   return {
-    placeId: suggestion.place?.id ?? null,
-    category: suggestion.category,
-    qtyType: 'count',
+    ...defaults,
     count: entry.count,
     level: 4,
-    amount: null,
-    unit: null,
+    amount: defaults.qtyType === 'weight' ? 500 : null,
+    unit: defaults.qtyType === 'weight' ? 'g' : null,
     expiresOn: null,
   };
 }
@@ -30,10 +40,10 @@ export function effectiveDetails(
   memory?: ItemMemory[],
 ): BatchEntryDetails {
   if (!entry.details) return defaultDetails(entry, product, places, memory);
-  const suggestion = suggestPlaceAndCategory(product, places, memory);
+  const suggestion = scanDefaults(product, places, memory);
   return {
     ...entry.details,
-    placeId: entry.details.placeId || suggestion.place?.id || null,
+    placeId: entry.details.placeId || suggestion.placeId,
     category: entry.details.category ?? suggestion.category,
   };
 }

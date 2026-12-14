@@ -8,8 +8,8 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [x] 4. QuickCheckSheet väljer exemplaret som går ut först 🟦
 - [x] 5. Receptbuggar: healthLevel-filtret, sparade AI-recept tappar ingredients_parsed 🟨
 - [x] 6. Varuminne (kategori, plats, mängdtyp per namn), migration 0036 🟦🟪
-- [ ] 7. Gemensamt inläggningsark: mängd alltid, plats förvald, bäst före valfritt 🟦🟨
-- [ ] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨
+- [x] 7. Gemensamt inläggningsark: mängd alltid, plats förvald, bäst före valfritt 🟦🟨 (ocommittat)
+- [x] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨 (ocommittat)
 - [-] 9. Ersatt av 23–24
 - [ ] 10. Tre nivåer: Mycket kvar, Under hälften, Behöver påfyllas (ingen migration) 🟨
 - [ ] 11. Slå ihop Skafferi och Kryddor, migration 0037 (rör produktionsdata) 🟦
@@ -28,6 +28,10 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [ ] 19. (valfri) is_cooked, migration 0035 🟦
 - [ ] 20. (valfri) Skanningskön: lås mellan flikar + omförsök i kön 🟪
 - [ ] 21. (valfri) Märken i realtid, recept-id i RecipesPage 🟨
+
+## ✅ Steg 7–8 byggda (2026-12-14, ocommittat)
+`AddSheet` (features/inventory/AddSheet/) används av ItemFormPage, skanning, QuickCheckSheet och inköpslistan; PlusSheet söker i varuminnet. 1 048 tester, tsc grönt. Granskning: validator + codex-reviewer (agy-reviewer ej körd, Gemini-kvoten var slut), 5 VIKTIGA rättade. savedPlace före minne är avsiktligt.
+Kvar: ny oberoende granskning (agy-reviewer) efter rättningarna; Ångra-triggerfallet kräver migration 0041 (Lucas kör); dubblerad g/ml-hårdkodning kollad i QuickCheckSheet.
 
 ## ✅ Granskning av steg 23–26 åtgärdad (2026-12-14, ocommittat)
 De 5 VIKTIGA fynden är fixade och validerade (735 tester, tsc grönt): dubbelskanning kräver paus ≥700 ms + synlig produktvy + synkron busy-ref, `data-scan-through` på översta modalen i stället för global räknare, paginering i usage.ts, 90-dagarsfilter för topRemoved, KNOWN_PAGES kompletterad. Rester: RestockPrompt-fallback bara vid 23503, SavedRecipesPage delar på sista " – ", loggning av item_added (shopping, även Direkt) och recipe_opened (sökträff).

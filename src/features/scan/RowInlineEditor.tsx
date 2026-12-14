@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
-import { Chips, ExpiryPicker, SegmentedControl, Stepper } from '../../components/Choice';
+import { Chips, SegmentedControl, Stepper } from '../../components/Choice';
 import { isEditableTarget } from '../../lib/keyboardShortcuts';
 import { nextDateKind, type Place } from '../inventory/types';
-import { categories, DateKindPicker } from '../shopping/PutAwayFields';
+import { AddSheet, categories } from '../inventory/AddSheet';
 import type { BatchEntryDetails } from './batchQueue';
 import { QuickLevelPicker, type QuickLevelChoice } from './QuickLevelPicker';
 
@@ -102,103 +102,108 @@ export function RowInlineEditor({
       )}
     >
       {typing && <p className="m-0 sk-small" role="status">Skanner pausad medan du skriver</p>}
-      {quickPanel && (
-        <fieldset className="m-0 border-0 p-0" disabled={disabled} aria-invalid={!quickPanel.quantitySelected}>
-          <legend className="sk-field-label">Mängd</legend>
-          <SegmentedControl
-            label={`Mängdtyp för ${quickPanel.name}`}
-            options={[
-              { value: 'level', label: 'Nivå' },
-              { value: 'count', label: 'Antal' },
-              { value: 'weight', label: 'g/ml' },
-            ]}
-            value={details.qtyType}
-            onChange={changeQuantityType}
-          />
-        </fieldset>
-      )}
-      {(!isWeight && (!quickPanel || !isCount)) && (
-        <QuickLevelPicker
-          disabled={disabled}
-          includeCountChoice={!quickPanel}
-          onChoose={chooseLevel}
-          selected={quickPanel && !quickPanel.quantitySelected
-            ? null
-            : isCount ? 'unopened' : details.level as QuickLevelChoice}
-        />
-      )}
-      {(isCount || isWeight) && (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" disabled={disabled}>
-          <legend className="sk-field-label">{isCount ? 'Antal' : 'Mängd'}</legend>
-          {quickPanel && isWeight && (
-            <SegmentedControl
-              label={`Enhet för ${quickPanel.name}`}
-              options={[
-                { value: 'g', label: 'g' },
-                { value: 'ml', label: 'ml' },
-              ]}
-              value={unit}
-              onChange={(nextUnit) => update({ ...details, unit: nextUnit })}
-            />
+      <AddSheet
+        key={expiryReset}
+        expiresOn={details.expiresOn ?? ''}
+        dateKind={details.dateKind}
+        disabled={disabled}
+        onExpiry={changeExpiry}
+        allowNone={!quickPanel}
+        onDateKind={(dateKind) => update({ ...details, dateKind })}
+        quantity={<>
+          {quickPanel && (
+            <fieldset className="m-0 border-0 p-0" disabled={disabled} aria-invalid={!quickPanel.quantitySelected}>
+              <legend className="sk-field-label">Mängd</legend>
+              <SegmentedControl
+                label={`Mängdtyp för ${quickPanel.name}`}
+                options={[
+                  { value: 'level', label: 'Nivå' },
+                  { value: 'count', label: 'Antal' },
+                  { value: 'weight', label: 'g/ml' },
+                ]}
+                value={details.qtyType}
+                onChange={changeQuantityType}
+              />
+            </fieldset>
           )}
-          <Stepper
-            label={isCount ? (quickPanel ? `Antal för ${quickPanel.name}` : 'Antal') : 'Mängd'}
-            value={isCount ? details.count : amount}
-            min={1}
-            max={isCount ? 1000 : undefined}
-            step={isCount ? 1 : 50}
-            onChange={isCount ? changeCount : changeWeight}
-            unit={isCount ? 'st' : unit}
-          />
-          {quickPanel && !quickPanel.quantitySelected && (
-            <Button
-              variant="secondary"
-              className="min-h-14 min-w-12 self-start"
+          {(!isWeight && (!quickPanel || !isCount)) && (
+            <QuickLevelPicker
               disabled={disabled}
-              onClick={() => isCount ? changeCount(details.count) : changeWeight(amount)}
-            >
-              Använd {isCount ? `${details.count} st` : `${amount} ${unit}`}
-            </Button>
+              includeCountChoice={!quickPanel}
+              onChoose={chooseLevel}
+              selected={quickPanel && !quickPanel.quantitySelected
+                ? null
+                : isCount ? 'unopened' : details.level as QuickLevelChoice}
+            />
           )}
-        </fieldset>
-      )}
-      {quickPanel && !quickPanel.quantitySelected && (
-        <p className="m-0 sk-small text-status-expired" role="alert">Välj mängd</p>
-      )}
-      {quickPanel && (
-        <>
-          <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel.missingPlace}>
-            <legend className="sk-field-label">Plats</legend>
-            <Chips
-              scroll
-              label={`Plats för ${quickPanel.name}`}
-              options={quickPanel.places.map((place) => ({ value: place.id, label: place.name }))}
-              value={details.placeId ?? ''}
-              onChange={(placeId) => update({ ...details, placeId: placeId || null })}
-            />
-            {quickPanel.missingPlace && <p className="m-0 sk-small text-status-expired" role="alert">Välj plats</p>}
-          </fieldset>
-          <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel.missingCategory}>
-            <legend className="sk-field-label">Kategori</legend>
-            <Chips
-              scroll
-              label={`Kategori för ${quickPanel.name}`}
-              options={categories}
-              value={quickPanel.missingCategory ? '' : details.category}
-              onChange={(category) => {
-                if (category) update({ ...details, category }, undefined, true);
-              }}
-            />
-            {quickPanel.missingCategory && <p className="m-0 sk-small text-status-expired" role="alert">Välj kategori</p>}
-          </fieldset>
-        </>
-      )}
-      <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
-        <legend className="sk-field-label">{quickPanel ? 'Datum (valfritt)' : 'Datum'}</legend>
-        <ExpiryPicker key={expiryReset} value={details.expiresOn ?? ''} onChange={changeExpiry} allowNone={!quickPanel} />
-        {details.expiresOn && (
-          <DateKindPicker dateKind={details.dateKind} onChange={(dateKind) => update({ ...details, dateKind })} />
+          {(isCount || isWeight) && (
+            <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" disabled={disabled}>
+              <legend className="sk-field-label">{isCount ? 'Antal' : 'Mängd'}</legend>
+              {quickPanel && isWeight && (
+                <SegmentedControl
+                  label={`Enhet för ${quickPanel.name}`}
+                  options={[
+                    { value: 'g', label: 'g' },
+                    { value: 'ml', label: 'ml' },
+                  ]}
+                  value={unit}
+                  onChange={(nextUnit) => update({ ...details, unit: nextUnit })}
+                />
+              )}
+              <Stepper
+                label={isCount ? (quickPanel ? `Antal för ${quickPanel.name}` : 'Antal') : 'Mängd'}
+                value={isCount ? details.count : amount}
+                min={1}
+                max={isCount ? 1000 : undefined}
+                step={isCount ? 1 : 50}
+                onChange={isCount ? changeCount : changeWeight}
+                unit={isCount ? 'st' : unit}
+              />
+              {quickPanel && !quickPanel.quantitySelected && (
+                <Button
+                  variant="secondary"
+                  className="min-h-14 min-w-12 self-start"
+                  disabled={disabled}
+                  onClick={() => isCount ? changeCount(details.count) : changeWeight(amount)}
+                >
+                  Använd {isCount ? `${details.count} st` : `${amount} ${unit}`}
+                </Button>
+              )}
+            </fieldset>
+          )}
+          {quickPanel && !quickPanel.quantitySelected && (
+            <p className="m-0 sk-small text-status-expired" role="alert">Välj mängd</p>
+          )}
+        </>}
+        placement={quickPanel && (
+          <>
+            <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel.missingPlace}>
+              <legend className="sk-field-label">Plats</legend>
+              <Chips
+                scroll
+                label={`Plats för ${quickPanel.name}`}
+                options={quickPanel.places.map((place) => ({ value: place.id, label: place.name }))}
+                value={details.placeId ?? ''}
+                onChange={(placeId) => update({ ...details, placeId: placeId || null })}
+              />
+              {quickPanel.missingPlace && <p className="m-0 sk-small text-status-expired" role="alert">Välj plats</p>}
+            </fieldset>
+            <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel.missingCategory}>
+              <legend className="sk-field-label">Kategori</legend>
+              <Chips
+                scroll
+                label={`Kategori för ${quickPanel.name}`}
+                options={categories}
+                value={quickPanel.missingCategory ? '' : details.category}
+                onChange={(category) => {
+                  if (category) update({ ...details, category }, undefined, true);
+                }}
+              />
+              {quickPanel.missingCategory && <p className="m-0 sk-small text-status-expired" role="alert">Välj kategori</p>}
+            </fieldset>
+          </>
         )}
+      >
         {quickPanel && (
           <Button
             variant="secondary"
@@ -212,7 +217,7 @@ export function RowInlineEditor({
             Rensa
           </Button>
         )}
-      </fieldset>
+      </AddSheet>
       {quickPanel ? (
         <div className="grid grid-cols-2 gap-2">
           <Button

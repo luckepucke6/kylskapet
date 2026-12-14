@@ -34,6 +34,17 @@ const defaults: BatchEntryDetails = {
 };
 
 describe('skanningsdetaljer', () => {
+  it('kräver platsval vid gissning och minns mängdtyp även när produktplatsen vinner', () => {
+    const unknown = { ...product, defaultLocation: null, category: null };
+    expect(defaultDetails(entry, unknown, [pantry]).placeId).toBeNull();
+    const memory: ItemMemory[] = [{
+      household_id: 'hh-1', name_norm: 'knäckebröd', category: 'dry', place_id: fridge.id,
+      qty_type: 'level', updated_at: '',
+    }];
+    expect(defaultDetails(entry, { ...unknown, defaultPlaceId: pantry.id }, [pantry, fridge], memory))
+      .toMatchObject({ placeId: pantry.id, category: 'dry', qtyType: 'level' });
+  });
+
   it('förifyller plats, kategori och antal skanningar', () => {
     expect(defaultDetails(entry, product, [pantry])).toEqual(defaults);
   });

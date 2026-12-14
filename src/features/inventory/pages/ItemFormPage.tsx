@@ -8,13 +8,14 @@ import { FadeImg } from '../../../components/Skeleton/FadeImg';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { SkeletonCard } from '../../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
-import { normalizeBarcode, type ScannedProduct } from '../openfoodfacts';
+import { scanDefaults } from '../../scan/scanDetails';
+import { normalizeBarcode } from '../openfoodfacts';
 import { lookupProduct, productToScanned } from '../../products/lookup';
 import { rememberPlacement, saveProduct } from '../../products/api';
 import { baseFromNutrition, nutritionStatus } from '../../products/nutritionStatus';
 import { validateProductName } from '../../products/productName';
 import type { Product } from '../../products/types';
-import { ChoiceTiles, Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
+import { ChoiceTiles, Chips, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor, type IconName } from '../../../icons';
 import { validateItemTimes } from '../../../lib/dateRules';
 import { hasItemTimes } from '../../../lib/itemTimes';
@@ -29,27 +30,17 @@ import { restockAfterDeletion } from '../../shopping/match';
 import { useSettings } from '../../settings/hooks';
 import { checkProduct, type ProductCheck } from '../../shopping/preferences';
 import { PreferenceFeedback } from '../../shopping/PreferenceFeedback';
-import { DateKindPicker } from '../../shopping/PutAwayFields';
+import { AddSheet, categories } from '../AddSheet';
+import { ItemMemorySuggestions } from '../components/ItemMemorySuggestions';
+import { findItemMemory } from '../itemMemory';
 import { addItem, deleteItem, updateItem } from '../api';
 import { ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { ItemTimeFields } from '../components/ItemTimeFields';
 import { NutritionPanel } from '../components/NutritionPanel';
-import { useItems, usePlaces } from '../hooks';
+import { useItemMemory, useItems, usePlaces } from '../hooks';
 import { expiryTip } from '../expiryTips';
 import { nextDateKind, type DateKind, type Item, type ItemCategory, type ItemTimes, type Nutrition, type QtyType } from '../types';
 import type { Level } from '../../../lib/levels';
-
-const categories: { value: ItemCategory; label: string }[] = [
-  { value: 'dairy', label: 'Mejeri' },
-  { value: 'meat', label: 'Kött & fisk' },
-  { value: 'produce', label: 'Frukt & grönt' },
-  { value: 'dry', label: 'Torrvaror' },
-  { value: 'spice', label: 'Kryddor & såser' },
-  { value: 'frozen', label: 'Fryst' },
-  { value: 'bread', label: 'Bröd & bakat' },
-  { value: 'drink', label: 'Dryck' },
-  { value: 'other', label: 'Övrigt' },
-];
 
 const placeLook: Record<string, { icon: IconName; color: string }> = {
   kyl: { icon: 'fridge', color: 'var(--color-place-fridge-soft)' },
@@ -79,15 +70,20 @@ function FormFrame({
   return <InventoryFrame title={title} active="pantry" hero={hero}>{children}</InventoryFrame>;
 }
 
-export function ItemFormPage({
-  sheet = false,
-  onClose,
-  returnToScan = false,
-}: {
+type ItemFormProps = {
   sheet?: boolean;
   onClose?: () => void;
   returnToScan?: boolean;
-}) {
+};
+
+export function ItemFormPage(props: ItemFormProps) {
+  const { id } = useParams();
+  const location = useLocation();
+  // Ett nytt plusval kan navigera till samma adress med ett annat namn.
+  return <ItemForm key={id ?? location.key} {...props} />;
+}
+
+function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProps) {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -115,20 +111,25 @@ export function ItemFormPage({
   // Versionsvakt: bara det senaste uppslaget får skriva till formuläret
   const lookupVersion = useRef(0);
   const lookupAbort = useRef<AbortController | null>(null);
-  // Kamerans callback kan köras efter att hushållet eller platslistan har ändrats.
+  // Kamerans callback kan köras efter att hushållet har ändrats.
   const householdRef = useRef(householdId);
-  const placesRef = useRef(places);
-  placesRef.current = places;
+  const { memory } = useItemMemory(householdId);
+  const [lookupResult, setLookupResult] = useState<Product | null>(null);
   const [imageZoom, setImageZoom] = useState(false);
   const zoomRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? '');
-  const [placeId, setPlaceId] = useState('');
+  const [chosenPlace, setPlaceId] = useState('');
+  const [searching, setSearching] = useState(false);
+  const remembered = !id && name.trim() ? findItemMemory(memory, name) : undefined;
+  const defaults = !id && lookupResult ? scanDefaults({ ...lookupResult, name }, places, memory) : null;
   const [foodType, setFoodType] = useState<'regular' | 'cooked'>();
   const [timeDraft, setTimeDraft] = useState<ItemTimes>({});
   const isCooked = foodType ? foodType === 'cooked' : Boolean(item && hasItemTimes(item));
   const savedPlaceKind = places.find((place) => place.id === item?.place_id)?.kind;
-  const placeKind = places.find((place) => place.id === placeId)?.kind;
   const fridgeId = places.find((place) => place.kind === 'fridge')?.id;
+  const placeId = chosenPlace || (!id && isCooked && fridgeId) || defaults?.placeId
+    || places.find((place) => place.id === remembered?.place_id)?.id || '';
+  const placeKind = places.find((place) => place.id === placeId)?.kind;
   const storedTimes = {
     cooked_at: item?.cooked_at ?? null,
     chilled_at: savedPlaceKind === 'fridge' ? item?.chilled_at ?? null : null,
@@ -141,11 +142,12 @@ export function ItemFormPage({
     chilled_at: isCooked && placeKind === 'fridge' ? storedTimes.chilled_at : null,
     reminder_on: isCooked ? storedTimes.reminder_on : null,
   };
-  const [category, setCategory] = useState<ItemCategory>('other');
-  const [qtyType, setQtyType] = useState<QtyType>('level');
+  const [chosenCategory, setCategory] = useState<ItemCategory>();
+  const [chosenQtyType, setQtyType] = useState<QtyType>();
+  const qtyType = chosenQtyType ?? remembered?.qty_type ?? 'level';
   const [level, setLevel] = useState<Level>(4);
   const [count, setCount] = useState('1');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState('500');
   const [unit, setUnit] = useState<'g' | 'ml'>('g');
   const [expiresOn, setExpiresOn] = useState('');
   const [dateKind, setDateKind] = useState<DateKind | null>(null);
@@ -164,8 +166,10 @@ export function ItemFormPage({
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
   // Senast uppslagna produkt; kontrollen mot preferenser räknas vid rendering så den följer inställningarna
-  const [scannedProduct, setScannedProduct] = useState<ScannedProduct | null>(null);
-  const [guessed, setGuessed] = useState(false);
+  const scannedProduct = lookupResult ? productToScanned(lookupResult) : null;
+  const category = chosenCategory ?? (remembered?.category !== 'other' ? remembered?.category : null)
+    ?? defaults?.category ?? scannedProduct?.category ?? 'other';
+  const guessed = scannedProduct && !chosenCategory && (!remembered?.category || remembered.category === 'other');
   const [initialized, setInitialized] = useState(false);
   const [useNextTime, setUseNextTime] = useState(false);
   const nextTimeDescription = useId();
@@ -175,20 +179,24 @@ export function ItemFormPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Manuell ändring av namn/streckkod gör också att skannad produktdata inte längre gäller.
-  const invalidateScan = useCallback(() => {
+  const cancelLookup = useCallback(() => {
     lookupVersion.current += 1;
     lookupAbort.current?.abort();
     lookupAbort.current = null;
     setLookupBusy(false);
-    setScannedProduct(null);
+    setLookupMessage(null);
   }, []);
+
+  const invalidateScan = useCallback(() => {
+    cancelLookup();
+    setLookupResult(null);
+    setSearching(false);
+  }, [cancelLookup]);
 
   useLayoutEffect(() => {
     if (householdRef.current === householdId) return;
     householdRef.current = householdId;
     invalidateScan();
-    setLookupMessage(null);
   }, [householdId, invalidateScan]);
 
   useEffect(() => {
@@ -207,10 +215,8 @@ export function ItemFormPage({
       setImageUrl(item.image_url ?? null);
       setNutrition(item.nutrition ?? null);
       setInitialized(true);
-    } else if (!id && !placeId && places.length) {
-      setPlaceId((isCooked && fridgeId) || places[0].id);
     }
-  }, [id, item, initialized, placeId, places, isCooked, fridgeId]);
+  }, [id, item, initialized]);
 
   function finishSave(savedPlaceId: string) {
     if (!mounted.current) return;
@@ -265,6 +271,15 @@ export function ItemFormPage({
     let savedName = name.trim();
     if (!savedName) {
       setError('Fyll i varans namn.');
+      return;
+    }
+    const minimum = id ? 0 : 1;
+    if (qtyType === 'count' && (!count.trim() || !Number.isInteger(Number(count)) || Number(count) < minimum || Number(count) > 1000)) {
+      setError(`Ange ett heltal mellan ${minimum} och 1 000 för antal.`);
+      return;
+    }
+    if (qtyType === 'weight' && (!amount.trim() || !Number.isFinite(Number(amount)) || Number(amount) < minimum || Number(amount) > 100_000)) {
+      setError(`Ange en mängd mellan ${minimum} och 100 000 ${unit}.`);
       return;
     }
     const timeError = validateItemTimes(times, new Date());
@@ -383,7 +398,8 @@ export function ItemFormPage({
     setBarcode(raw.trim());
     setNutrition(null);
     setLookupMessage(null);
-    setScannedProduct(null);
+    setLookupResult(null);
+    setSearching(false);
     if (!normalizeBarcode(raw)) {
       setLookupMessage('Streckkoden ska vara 8–14 siffror.');
       return;
@@ -400,19 +416,16 @@ export function ItemFormPage({
       }
       if (result.status === 'error') throw new Error(result.message);
       const product = productToScanned(result.product);
-      setScannedProduct(product);
+      setLookupResult(result.product);
       setBarcode(product.barcode);
       setName(product.name);
-      setCategory(product.category);
-      const rememberedPlace = placesRef.current.find((place) => place.id === result.product.defaultPlaceId);
-      if (rememberedPlace && !id) setPlaceId(rememberedPlace.id);
+      if (id) setCategory(product.category);
       setImageUrl(product.imageUrl);
       setNutrition(product.nutrition);
       setSearchTerms(product.searchTerms);
       setLookupMessage(
         `Hittade ${product.name}${product.quantity ? ` (${product.quantity})` : ''}. Fyll i datumet från förpackningen.`,
       );
-      setGuessed(true);
     } catch (reason) {
       if (version !== lookupVersion.current || !mounted.current) return;
       setLookupMessage(reason instanceof Error ? reason.message : 'Uppslaget misslyckades.');
@@ -451,6 +464,7 @@ export function ItemFormPage({
           text: `${item.name} borttagen`,
           undo: async () => {
             await addItem(input);
+            await queryClient.invalidateQueries({ queryKey: keys.itemMemory(input.household_id) });
             await queryClient.invalidateQueries({ queryKey: keys.items(input.household_id) });
           },
         });
@@ -504,7 +518,6 @@ export function ItemFormPage({
   function changeFoodType(next: 'regular' | 'cooked') {
     setFoodType(next);
     if (next === 'cooked') setSuggestedDate(null);
-    if (!id && next === 'cooked' && !isCooked && fridgeId) setPlaceId(fridgeId);
   }
 
   function changeExpiry(date: string) {
@@ -594,13 +607,21 @@ export function ItemFormPage({
           <Icon name={iconFor(name, categoryLabel)} size={32} />
           <input
             required
+            type={id ? undefined : 'search'}
+            autoComplete="off"
             autoFocus={!id && !sheet}
             aria-label="Namn"
-            placeholder={isCooked ? 'Vad har du lagat?' : 'Vad har du köpt?'}
+            placeholder={isCooked ? 'Vad har du lagat?' : 'Sök tidigare vara eller skriv ett namn'}
             value={name}
-            onChange={(event) => { invalidateScan(); setLookupMessage(null); setName(event.target.value); }}
+            onChange={(event) => { cancelLookup(); setName(event.target.value); setSearching(true); }}
           />
         </label>
+        {!id && searching && (
+          <ItemMemorySuggestions memory={memory} name={name} onSelect={(selected) => {
+            setName(selected);
+            setSearching(false);
+          }} />
+        )}
         {productBarcode && (
           <div>
             <label className="flex min-h-12 items-center gap-3 font-bold">
@@ -619,70 +640,84 @@ export function ItemFormPage({
         )}
         {lookupMessage && <p className="sk-small" role="status">{lookupMessage}</p>}
         {scannedCheck && <PreferenceFeedback check={scannedCheck} hasPreferences={hasPreferences || !settingsReady} />}
-        <section>
-          <span className="sk-field-label">Var ska den ligga?</span>
-          {placesPending ? (
-            <div className="sk-tiles" aria-busy="true">
-              {[0, 1, 2, 3].map((index) => <Skeleton key={index} visible={showPlaceSkeletons} height={64} />)}
-            </div>
-          ) : places.length ? (
-            <ChoiceTiles label="Plats" options={placeOptions} value={placeId} onChange={setPlaceId} />
-          ) : placesError || householdError ? null : (
-            <p className="sk-small">Skapa en plats först.</p>
-          )}
-        </section>
-        {isCooked && (
-          <ItemTimeFields
-            times={times}
-            placeKind={placeKind}
-            itemName={name}
-            returningToFridge={Boolean(item && placeKind === 'fridge' && savedPlaceKind !== 'fridge')}
-            onChange={(change) => setTimeDraft((current) => ({ ...current, ...change }))}
-          />
-        )}
-        <section>
-          <span className="sk-field-label">
-            Kategori {guessed && <span className="sk-pill sk-pill--ai"><Icon name="sparkle" size={14} /> Gissad</span>}
-          </span>
-          <Chips scroll label="Kategori" options={categoryOptions} value={category} onChange={(next) => { setCategory(next); setGuessed(false); }} />
-        </section>
-        <section className="flex flex-col gap-3">
-          <span className="sk-field-label">Hur mycket?</span>
-          <SegmentedControl
-            label="Mängdtyp"
-            value={qtyType}
-            onChange={setQtyType}
-            options={[
-              { value: 'level', label: 'Nivå' },
-              { value: 'count', label: 'Antal' },
-              { value: 'weight', label: 'Vikt' },
-            ]}
-          />
-          {qtyType === 'level' && <LevelPicker level={level} onChange={setLevel} />}
-          {qtyType === 'count' && <Stepper label="Antal" value={numberValue(count)} min={0} onChange={(next) => setCount(String(next))} unit="st" />}
-          {qtyType === 'weight' && (
-            <>
-              <Stepper label="Mängd" value={numberValue(amount)} min={0} step={unit === 'g' ? 50 : 100} onChange={(next) => setAmount(String(next))} unit={unit} />
-              <SegmentedControl label="Enhet" value={unit} onChange={setUnit} options={[{ value: 'g', label: 'Gram' }, { value: 'ml', label: 'Milliliter' }]} />
-            </>
-          )}
-        </section>
-        <section className="min-w-0 [&_button]:min-h-14 [&_button]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12">
-          <span className="sk-field-label">Förpackningens datummärkning</span>
-          <ExpiryPicker value={displayedDate.expiresOn} onChange={changeExpiry} />
-          {displayedDate.expiresOn && <DateKindPicker dateKind={displayedDate.dateKind} onChange={changeDateKind} />}
+        <AddSheet
+          expiresOn={displayedDate.expiresOn}
+          dateKind={displayedDate.dateKind}
+          onExpiry={changeExpiry}
+          onDateKind={changeDateKind}
+          quantity={
+            <section
+              className="flex flex-col gap-3"
+              onChangeCapture={(event) => {
+                // Stepper skickar bara numeriska värden medan användaren skriver.
+                if (!(event.target instanceof HTMLInputElement) || event.target.value !== '') return;
+                if (qtyType === 'count') setCount('');
+                if (qtyType === 'weight') setAmount('');
+              }}
+            >
+              <span className="sk-field-label">Hur mycket?</span>
+              <SegmentedControl
+                label="Mängdtyp"
+                value={qtyType}
+                onChange={setQtyType}
+                options={[
+                  { value: 'level', label: 'Nivå' },
+                  { value: 'count', label: 'Antal' },
+                  { value: 'weight', label: 'Vikt' },
+                ]}
+              />
+              {qtyType === 'level' && <LevelPicker level={level} onChange={setLevel} />}
+              {qtyType === 'count' && <Stepper label="Antal" value={numberValue(count)} min={0} onChange={(next) => setCount(String(next))} unit="st" />}
+              {qtyType === 'weight' && (
+                <>
+                  <Stepper label="Mängd" value={numberValue(amount)} min={0} step={unit === 'g' ? 50 : 100} onChange={(next) => setAmount(String(next))} unit={unit} />
+                  <SegmentedControl label="Enhet" value={unit} onChange={setUnit} options={[{ value: 'g', label: 'Gram' }, { value: 'ml', label: 'Milliliter' }]} />
+                </>
+              )}
+            </section>
+          }
+          placement={<>
+            <section>
+              <span className="sk-field-label">Var ska den ligga?</span>
+              {placesPending ? (
+                <div className="sk-tiles" aria-busy="true">
+                  {[0, 1, 2, 3].map((index) => <Skeleton key={index} visible={showPlaceSkeletons} height={64} />)}
+                </div>
+              ) : places.length ? (
+                <ChoiceTiles label="Plats" options={placeOptions} value={placeId} onChange={setPlaceId} />
+              ) : placesError || householdError ? null : (
+                <p className="sk-small">Skapa en plats först.</p>
+              )}
+            </section>
+            {isCooked && (
+              <ItemTimeFields
+                times={times}
+                placeKind={placeKind}
+                itemName={name}
+                returningToFridge={Boolean(item && placeKind === 'fridge' && savedPlaceKind !== 'fridge')}
+                onChange={(change) => setTimeDraft((current) => ({ ...current, ...change }))}
+              />
+            )}
+            <section>
+              <span className="sk-field-label">
+                Kategori {guessed && <span className="sk-pill sk-pill--ai"><Icon name="sparkle" size={14} /> Gissad</span>}
+              </span>
+              <Chips scroll label="Kategori" options={categoryOptions} value={category} onChange={setCategory} />
+            </section>
+          </>}
+        >
           {dateTip && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <p className="sk-small">Förslag på datum om {dateTip.days} {dateTip.days === 1 ? 'dag' : 'dagar'} ({dateTip.note})</p>
               <Button variant="secondary" className="min-h-14! min-w-12 px-3 text-sm" onClick={applyDateTip}>Använd</Button>
             </div>
           )}
-        </section>
+        </AddSheet>
         <section className="flex flex-col gap-3">
           <span className="sk-field-label">Streckkod (valfritt)</span>
           <label className="sk-input">
             <Icon name="barcode" />
-            <input aria-label="Streckkod" value={barcode} onChange={(event) => { invalidateScan(); setLookupMessage(null); setUseNextTime(false); setBarcode(event.target.value); }} inputMode="numeric" />
+            <input aria-label="Streckkod" value={barcode} onChange={(event) => { invalidateScan(); setUseNextTime(false); setBarcode(event.target.value); }} inputMode="numeric" />
           </label>
           <Button variant="secondary" disabled={busy || lookupBusy || !barcode.trim()} onClick={() => void lookup(barcode)}>
             {lookupBusy ? 'Söker…' : 'Slå upp'}
@@ -708,7 +743,7 @@ export function ItemFormPage({
         )}
         {nutrition && <NutritionPanel nutrition={nutrition} />}
         {error && <ErrorMessage>{error}</ErrorMessage>}
-        <Button type="submit" variant="large" disabled={busy || lookupBusy || placesPending || !places.length}>
+        <Button type="submit" variant="large" disabled={busy || lookupBusy || placesPending || !placeId || !places.length}>
           {busy ? 'Sparar…' : 'Spara vara'}
         </Button>
       </form>

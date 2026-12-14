@@ -99,6 +99,7 @@ describe('RowInlineEditor', () => {
     vi.setSystemTime(new Date(2026, 11, 12, 12));
     render();
 
+    act(() => buttonWithText('Lägg till bäst före').click());
     act(() => buttonWithText('3 dagar').click());
 
     const dated: BatchEntryDetails = { ...details, expiresOn: '2026-12-15', dateKind: 'best_before' };
@@ -132,7 +133,7 @@ describe('RowInlineEditor', () => {
     act(() => {
       button('[role="radio"][aria-label="½"]').click();
       button('[role="group"][aria-label="Antal"] button[aria-label="Öka"]').click();
-      buttonWithText('3 dagar').click();
+      buttonWithText('Lägg till bäst före').click();
     });
 
     expect(onChange).not.toHaveBeenCalled();

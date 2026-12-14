@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { useHousehold } from '../../features/auth/useHousehold';
+import { ItemMemorySuggestions } from '../../features/inventory/components/ItemMemorySuggestions';
+import { useItemMemory } from '../../features/inventory/hooks';
 import { BottomSheet } from '../Motion/BottomSheet';
 import { Button } from '../Button';
 import { Icon } from '../../icons';
@@ -8,22 +12,47 @@ export function PlusSheet({
   onScanMany,
 }: {
   onClose: () => void;
-  onAddItem: () => void;
+  onAddItem: (name?: string) => void;
   onScanMany: () => void;
 }) {
+  const { householdId } = useHousehold();
+  const { memory, loading, error } = useItemMemory(householdId);
+  const [search, setSearch] = useState('');
+
+  function addItem(requestClose: () => void, name = search.trim()) {
+    requestClose();
+    onAddItem(name || undefined);
+  }
+
   return (
     <BottomSheet label="Lägg till" onClose={onClose}>
       {(requestClose) => (
         <div className="flex flex-col gap-4">
           <h2 className="sk-title-2 m-0">Lägg till</h2>
+          <label className="sk-input">
+            <Icon name="search" />
+            <input
+              type="search"
+              autoComplete="off"
+              aria-label="Sök tidigare vara"
+              placeholder="Sök tidigare vara"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing || !search.trim()) return;
+                event.preventDefault();
+                addItem(requestClose);
+              }}
+            />
+          </label>
+          {loading && <p className="sk-small" role="status">Hämtar tidigare varor…</p>}
+          {error && <p className="sk-small" role="alert">Kunde inte hämta tidigare varor. Du kan fortfarande lägga till en vara.</p>}
+          <ItemMemorySuggestions memory={memory} name={search} includeExact onSelect={(name) => addItem(requestClose, name)} />
           <div className="flex flex-col gap-3">
             <Button
               variant="secondary"
               className="min-h-20! w-full justify-start gap-4 whitespace-normal text-left"
-              onClick={() => {
-                requestClose();
-                onAddItem();
-              }}
+              onClick={() => addItem(requestClose)}
             >
               <Icon name="plus" size={28} />
               <span className="flex flex-col items-start">

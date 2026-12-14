@@ -233,7 +233,7 @@ describe('QuickCheckSheet', () => {
     expect(nutrients).toEqual(expect.arrayContaining(['Energi350 kcal', 'Protein10 g', 'Kolhydrater70 g', 'Fett3 g']));
     expect(container.textContent).toContain('Bra val');
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('gluten/vete');
-    expect(button('+1 i skafferiet')?.disabled).toBe(false);
+    expect(button('Lägg in')?.disabled).toBe(false);
     expect(button('-1 / Ta bort')).toBeUndefined();
   });
 
@@ -308,10 +308,47 @@ describe('QuickCheckSheet', () => {
     });
   });
 
+  it('kräver plats för okänd placering och skickar valt antal och datum', async () => {
+    lookupProduct.mockResolvedValue({
+      status: 'hit', from: 'cache', product: { ...product, defaultLocation: null, category: null },
+    });
+    await render();
+    expect(button('Lägg in')?.disabled).toBe(true);
+    await act(async () => button('Skafferi')!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Öka"]')!.click());
+    await act(async () => button('Lägg till bäst före')!.click());
+    await act(async () => button('3 dagar')!.click());
+    await act(async () => button('Lägg in')!.click());
+    expect(addScannedItems.mock.calls[0][0][0]).toMatchObject({
+      placeId: pantry.id, count: 2, expiresOn: expect.any(String), dateKind: 'best_before',
+    });
+  });
+
+  it.each(['g', 'ml'])('sparar viktvaran med enheten %s', async (unit) => {
+    await render();
+    act(() => button('Vikt')!.click());
+    if (unit === 'ml') act(() => button('ml')!.click());
+    await act(async () => button('Lägg in')!.click());
+    expect(addScannedItems.mock.calls[0][0][0]).toMatchObject({ qtyType: 'weight', amount: 500, unit });
+  });
+
+  it('återanvänder id efter nätfel och redigering men byter efter lyckad registrering', async () => {
+    addScannedItems.mockRejectedValueOnce(new Error('Nätfel'));
+    await render();
+    await act(async () => button('Lägg in')!.click());
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Öka"]')!.click());
+    await act(async () => button('Lägg in')!.click());
+    const [first, retry] = addScannedItems.mock.calls;
+    expect(retry[0][0].count).toBe(2);
+    expect(retry[1]).toBe(first[1]);
+    await act(async () => button('Lägg in')!.click());
+    expect(addScannedItems.mock.calls[2][1]).not.toBe(first[1]);
+  });
+
   it('lägger till en vara i skafferiet och uppdaterar lagerfrågan', async () => {
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     await render();
-    await act(async () => button('+1 i skafferiet')?.click());
+    await act(async () => button('Lägg in')?.click());
 
     expect(addScannedItems).toHaveBeenCalledExactlyOnceWith([{
       householdId: 'hh-1',
@@ -337,7 +374,7 @@ describe('QuickCheckSheet', () => {
       status: 'hit', from: 'cache', product: { ...product, name: 'Pasta', category: undefined },
     });
     await render();
-    await act(async () => button('+1 i skafferiet')?.click());
+    await act(async () => button('Lägg in')?.click());
 
     expect(addScannedItems.mock.calls[0][0][0].category).toBe('dry');
   });
@@ -346,8 +383,8 @@ describe('QuickCheckSheet', () => {
     usePlaces.mockReturnValue({ places: [], loading: false, error: null });
     await render();
 
-    expect(button('+1 i skafferiet')?.disabled).toBe(true);
-    act(() => button('+1 i skafferiet')?.click());
+    expect(button('Lägg in')?.disabled).toBe(true);
+    act(() => button('Lägg in')?.click());
     expect(addScannedItems).not.toHaveBeenCalled();
   });
 

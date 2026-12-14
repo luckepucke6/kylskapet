@@ -16,7 +16,7 @@ import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
 import { SkeletonRow } from '../../components/Skeleton/SkeletonRow';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
-import { useItems, usePlaces, useStaples } from '../inventory/hooks';
+import { useItemMemory, useItems, usePlaces, useStaples } from '../inventory/hooks';
 import type { Item, ItemCategory } from '../inventory/types';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { getLevelLabel } from '../../lib/levels';
@@ -128,6 +128,7 @@ export function ShoppingPage() {
   } = useShoppingItems(householdId);
   const queryClient = useQueryClient();
   const { items, loading: itemsLoading, error: itemsError, refresh: refreshItems } = useItems(householdId);
+  const { memory } = useItemMemory(householdId);
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const [name, setName] = useState('');
@@ -192,11 +193,8 @@ export function ShoppingPage() {
     ? {
         id: queued.id,
         name: queued.name,
-        options: { ...getPutAwayOptions(queued.name, items, places, staples).options, ...queued.edits },
+        ...getPutAwayOptions(queued.name, items, places, staples, memory, queued.edits),
       }
-    : null;
-  const putAwayExisting = activePutAway
-    ? getPutAwayOptions(activePutAway.name, items, places, staples).existing
     : null;
   const putAwayReady = !placesLoading && !staplesLoading && !itemsLoading && places.length > 0;
   const listboxId = 'pantry-search-suggestions';
@@ -372,8 +370,7 @@ export function ShoppingPage() {
         track('item_added', 'shopping');
         await removeItem(activePutAway.id);
       } else {
-        // Viktvaror kan inte läggas in här: varan stannar bockad på listan.
-        setActionError(`${activePutAway.name} finns redan som viktvara – uppdatera mängden själv. Varan ligger kvar på listan.`);
+        setActionError(`${activePutAway.name} finns redan med en annan mängdtyp. Varan ligger kvar på listan.`);
       }
       removeFromQueue(activePutAway.id);
     } finally {
@@ -670,19 +667,19 @@ export function ShoppingPage() {
         <section className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-card" aria-labelledby="direct-putaway-title">
           <h2 id="direct-putaway-title" className="sk-title-2">Lägg in {activePutAway.name}</h2>
           <PutAwayFields
+            key={activePutAway.id}
             name={activePutAway.name}
             options={activePutAway.options}
             places={places}
             disabled={putAwayBusy}
-            existing={Boolean(putAwayExisting)}
-            expiresLocked={putAwayExisting?.qty_type === 'count' && putAwayExisting.expires_on != null}
+            existing={Boolean(activePutAway.existing)}
             onChange={(change) => setPutAwayQueue((queue) => queue.map((entry, index) => index === 0
               ? { ...entry, edits: { ...entry.edits, ...change } }
               : entry))}
           />
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" disabled={putAwayBusy} onClick={skipDirectPutAway}>Hoppa över</Button>
-            <Button disabled={!putAwayReady || putAwayBusy} onClick={() => void runAction(finishDirectPutAway)}>Lägg in</Button>
+            <Button disabled={!putAwayReady || putAwayBusy || !places.some((place) => place.id === activePutAway.options.placeId)} onClick={() => void runAction(finishDirectPutAway)}>Lägg in</Button>
           </div>
         </section>
       )}

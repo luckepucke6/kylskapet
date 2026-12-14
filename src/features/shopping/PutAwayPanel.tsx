@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useItemMemory } from '../inventory/hooks';
 import { track } from '../../lib/track';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
@@ -24,10 +25,11 @@ interface Props {
 
 interface Row {
   checked: boolean;
-  options: PutAwayOptions;
+  edits: Partial<PutAwayOptions>;
 }
 
 export function PutAwayPanel({ householdId, done, items, places, staples, onFinished }: Props) {
+  const { memory } = useItemMemory(householdId);
   const queryClient = useQueryClient();
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [busy, setBusy] = useState(false);
@@ -47,18 +49,18 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
   }
 
   const describe = (shopping: ShoppingItem) => {
-    const defaults = getPutAwayOptions(shopping.name, items, places, staples);
-    const row: Row = rows[shopping.id] ?? { checked: true, options: defaults.options };
+    const row = rows[shopping.id] ?? { checked: true, edits: {} };
+    const { options, existing, staple } = getPutAwayOptions(shopping.name, items, places, staples, memory, row.edits);
     let note = 'Läggs till som ny vara';
-    if (defaults.staple) note = 'Alltid hemma – läggs inte in';
-    else if (defaults.existing?.qty_type === 'level') {
-      note = `Läggs till som en ny, full ${defaults.existing.name} bredvid den du har`;
-    } else if (defaults.existing?.qty_type === 'count') {
-      note = 'Lägger till 1 st på en befintlig rad om datum och märkning matchar, annars på en ny rad';
-    } else if (defaults.existing) {
-      note = `${defaults.existing.name} finns redan – uppdatera mängden själv`;
+    if (staple) note = 'Alltid hemma – läggs inte in';
+    else if (existing?.qty_type === 'level') {
+      note = `Läggs till som en ny ${existing.name} bredvid den du har`;
+    } else if (existing?.qty_type === 'count') {
+      note = `Lägger till ${options.count ?? 1} st på en befintlig rad om datum och märkning matchar, annars på en ny rad`;
+    } else if (existing) {
+      note = 'Läggs till som en ny förpackning med vald mängd';
     }
-    return { row, existing: defaults.existing, staple: defaults.staple, note };
+    return { row, options, existing, staple, note };
   };
 
   function patch(id: string, current: Row, change: Partial<Row>) {
@@ -74,9 +76,9 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
       let working = items;
       const keepIds: string[] = [];
       for (const shopping of done) {
-        const { row, staple } = describe(shopping);
+        const { row, options, staple } = describe(shopping);
         if (!row.checked || staple || shopping.id.startsWith('temp-')) continue;
-        const next = await putAwayShoppingItem(householdId, shopping.name, row.options, working, staples);
+        const next = await putAwayShoppingItem(householdId, shopping.name, options, working, staples);
         if (next) {
           working = next;
           itemsChanged = true;
@@ -97,13 +99,18 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
     }
   }
 
+  const missingPlace = done.some((shopping) => {
+    const { row, options, staple } = describe(shopping);
+    return row.checked && !staple && !places.some((place) => place.id === options.placeId);
+  });
+
   return (
     <section aria-labelledby="putaway-title" className="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card">
       <h2 id="putaway-title" className="sk-title-2">Vill du lägga in dessa i skafferiet?</h2>
       <p className="sk-small">Bocka ur de som inte ska läggas in.</p>
       <ul className="flex list-none flex-col gap-3 p-0">
         {done.map((shopping) => {
-          const { row, existing, staple, note } = describe(shopping);
+          const { row, options, existing, staple, note } = describe(shopping);
           return (
             <li key={shopping.id} className="flex flex-col gap-2">
               <label className="flex items-center gap-3 font-bold">
@@ -120,11 +127,11 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
               {row.checked && !staple && (
                 <PutAwayFields
                   name={shopping.name}
-                  options={row.options}
+                  options={options}
                   places={places}
                   disabled={busy}
                   existing={Boolean(existing)}
-                  onChange={(change) => patch(shopping.id, row, { options: { ...row.options, ...change } })}
+                  onChange={(change) => patch(shopping.id, row, { edits: { ...row.edits, ...change } })}
                 />
               )}
             </li>
@@ -134,7 +141,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
       {error && <p role="alert" className="sk-small">{error}</p>}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="secondary" disabled={busy} onClick={() => void skip()}>Hoppa över</Button>
-        <Button disabled={busy || !places.length} onClick={() => void confirm()}>
+        <Button disabled={busy || !places.length || missingPlace} onClick={() => void confirm()}>
           {busy ? 'Lägger in…' : 'Lägg in valda'}
         </Button>
       </div>
