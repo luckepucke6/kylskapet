@@ -6,7 +6,7 @@ import { BottomSheet } from '../../components/Motion/BottomSheet';
 import { useBarcodeReceiver } from '../../components/BarcodeInput/BarcodeInputProvider';
 import { useHousehold } from '../auth/useHousehold';
 import { fetchItems } from '../inventory/api';
-import { usePlaces } from '../inventory/hooks';
+import { useItemMemory, usePlaces } from '../inventory/hooks';
 import type { Item } from '../inventory/types';
 import { isEditableTarget } from '../../lib/keyboardShortcuts';
 import { keys } from '../../lib/queryKeys';
@@ -91,6 +91,8 @@ export function ScanBatchPage() {
   const queryClient = useQueryClient();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
+  // Minnet blockerar inte: tom lista medan det laddar eller vid fel
+  const { memory } = useItemMemory(householdId);
   const { settings, ready: settingsReady, error: settingsError } = useSettings(householdId);
   const { register } = useBarcodeReceiver();
   const [hydratedQueue, setQueue] = useState(EMPTY_BATCH_QUEUE);
@@ -272,7 +274,7 @@ export function ScanBatchPage() {
   // Sparbara uppgifter: allt som saknas eller är ogiltigt får ett förval, så att
   // en rad aldrig blockerar "Lägg till". Användaren kan fylla i mer i efterhand.
   function saveDetails(row: BatchRow, product: Product): (BatchEntryDetails & { placeId: string }) | null {
-    const base = effectiveDetails(row, product, places);
+    const base = effectiveDetails(row, product, places, memory);
     const placeId = places.some((place) => place.id === base.placeId) ? base.placeId : places[0]?.id ?? null;
     if (!placeId) return null;
     const weightOk = base.qtyType !== 'weight'
@@ -293,7 +295,7 @@ export function ScanBatchPage() {
     if (!product || row.quick !== 'done' || !hasSelectedQuantity(row)
       || !product.name.trim() || product.barcode !== row.barcode || !/^\d{8,14}$/.test(product.barcode)
       || !Number.isSafeInteger(row.count) || row.count < 1 || row.count > MAX_BATCH_SCANS) return false;
-    const details = effectiveDetails(row, product, places);
+    const details = effectiveDetails(row, product, places, memory);
     return isBatchEntryDetails(details)
       && places.some((place) => place.id === details.placeId)
       && (details.category !== 'other' || !(row.quickCategoryMissing ?? !row.details?.category))
@@ -339,7 +341,7 @@ export function ScanBatchPage() {
 
   const activeQuickProduct = activeQuickRow ? queue.lookups[activeQuickRow.barcode]?.product : undefined;
   const quickDetails = activeQuickRow && activeQuickProduct
-    ? effectiveDetails(activeQuickRow, activeQuickProduct, places)
+    ? effectiveDetails(activeQuickRow, activeQuickProduct, places, memory)
     : undefined;
   const quickWaiting = queue.rows.filter((row) => !readyRowIds.has(row.id) && row.id !== activeQuickId
     && canOpenQuickRow(row)).length;
@@ -444,7 +446,7 @@ export function ScanBatchPage() {
     }
 
     const product = queue.lookups[row.barcode]?.product;
-    const previous = product ? effectiveDetails(row, product, places) : row.details ?? defaultRowDetails(row);
+    const previous = product ? effectiveDetails(row, product, places, memory) : row.details ?? defaultRowDetails(row);
     const quantityChanged = (inline && previous.qtyType !== details.qtyType)
       || (details.qtyType === 'count' && previous.count !== details.count)
       || (details.qtyType === 'level' && previous.level !== details.level)
@@ -535,6 +537,7 @@ export function ScanBatchPage() {
       track('item_added', 'scan', { rows: attempt.rowIds.length });
       clearAttempt(householdId, attempt.rowIds);
       void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      void queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
     } catch (reason) {
       if (queueOwner.current === owner) {
         setSaveError(reason instanceof Error ? reason.message : 'Varorna kunde inte läggas till.');
@@ -645,6 +648,7 @@ export function ScanBatchPage() {
         rows={queue.rows}
         lookups={queue.lookups}
         places={places}
+        memory={memory}
         preferences={settings}
         settingsReady={settingsReady}
         settingsError={settingsError}
@@ -696,7 +700,7 @@ export function ScanBatchPage() {
         <ScanEntrySheet
           key={detailsEntry.id}
           product={detailsProduct}
-          details={effectiveDetails(detailsEntry, detailsProduct, places)}
+          details={effectiveDetails(detailsEntry, detailsProduct, places, memory)}
           places={places}
           onSave={(details) => changeAdditionalDetails(detailsEntry.id, details)}
           onClose={() => setDetailsRowId(null)}

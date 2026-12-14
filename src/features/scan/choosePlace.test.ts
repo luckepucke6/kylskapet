@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Place } from '../inventory/types';
+import type { ItemMemory, Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { choosePlace } from './choosePlace';
 
@@ -46,5 +46,13 @@ describe('choosePlace', () => {
 
   it('returnerar undefined när inga platser finns', () => {
     expect(choosePlace(product, [])).toBeUndefined();
+  });
+
+  it('minnet slår igenom över sparad plats', () => {
+    const memory: ItemMemory[] = [{
+      household_id: 'hh-1', name_norm: 'knäckebröd', category: null, place_id: custom.id,
+      qty_type: null, updated_at: '2026-01-01',
+    }];
+    expect(choosePlace(product, places, memory)).toEqual(custom);
   });
 });

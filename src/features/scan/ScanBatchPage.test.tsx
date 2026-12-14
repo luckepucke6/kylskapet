@@ -20,7 +20,7 @@ vi.mock('../../components/BarcodeInput/BarcodeInputProvider', () => ({
   useBarcodeReceiver: () => ({ register }),
 }));
 vi.mock('../auth/useHousehold', () => ({ useHousehold: () => ({ householdId: 'hh-1' }) }));
-vi.mock('../inventory/hooks', () => ({ usePlaces: () => ({ places: [pantry] }) }));
+vi.mock('../inventory/hooks', () => ({ usePlaces: () => ({ places: [pantry] }), useItemMemory: () => ({ memory: [], loading: false, error: null }) }));
 vi.mock('../settings/hooks', () => ({
   useSettings: () => ({ settings: { allergies: [], diets: [], dislikes: [] }, ready: true }),
 }));

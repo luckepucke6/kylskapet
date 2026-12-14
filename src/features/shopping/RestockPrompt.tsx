@@ -124,8 +124,9 @@ export function useRestockPrompt(householdId: string | null) {
           try {
             try {
               await addShoppingItem(householdId, removed.name, { itemId: removed.id });
-            } catch {
-              // Hårt raderad vara: id:t finns inte längre, lägg till utan koppling.
+            } catch (reason) {
+              // Bara främmande nyckel-fel (hårt raderad vara): lägg till utan koppling.
+              if ((reason as { code?: string } | null)?.code !== '23503') throw reason;
               await addShoppingItem(householdId, removed.name);
             }
             void queryClient.invalidateQueries({ queryKey: keys.shopping(householdId) });

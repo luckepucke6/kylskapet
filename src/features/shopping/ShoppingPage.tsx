@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { track } from '../../lib/track';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
@@ -368,6 +369,7 @@ export function ShoppingPage() {
     try {
       const result = await putAwayShoppingItem(householdId, activePutAway.name, activePutAway.options, items, staples);
       if (result) {
+        track('item_added', 'shopping');
         await removeItem(activePutAway.id);
       } else {
         // Viktvaror kan inte läggas in här: varan stannar bockad på listan.
@@ -378,6 +380,7 @@ export function ShoppingPage() {
       // Uppdatera alltid lagret (även per plats) – också om något ovan kastade.
       await refreshItems();
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      await queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
       setPutAwayBusy(false);
     }
   }

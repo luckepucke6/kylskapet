@@ -1,10 +1,11 @@
-import type { ItemCategory, Place, PlaceKind } from '../inventory/types';
+import { normalizeItemName } from '../inventory/api';
+import type { ItemCategory, ItemMemory, Place, PlaceKind } from '../inventory/types';
 import type { Product } from '../products/types';
 
 export interface PlaceAndCategorySuggestion {
   place?: Place;
   category: ItemCategory;
-  origin: 'saved' | 'tagged' | 'name-rule' | 'fallback' | 'none';
+  origin: 'memory' | 'saved' | 'tagged' | 'name-rule' | 'fallback' | 'none';
 }
 
 const nameRules: Array<{ name: string; category: ItemCategory; kind: PlaceKind }> = [
@@ -39,13 +40,25 @@ function orderedPlaces(places: Place[]): Place[] {
 export function suggestPlaceAndCategory(
   product: Product,
   places: Place[],
+  memory?: ItemMemory[],
 ): PlaceAndCategorySuggestion {
   const sortedPlaces = orderedPlaces(places);
   const nameRule = findNameRule(product.name);
   const catalogCategory = product.category && product.category !== 'other'
     ? product.category
     : undefined;
-  const category = catalogCategory ?? nameRule?.category ?? product.category ?? 'other';
+  // Minnet från tidigare val har företräde framför allt annat
+  const nameNorm = normalizeItemName(product.name);
+  const found = memory?.find((m) => m.name_norm === nameNorm);
+  // Kategori 'other' räknas som att minnet saknar kategori (katalog/namnregel vinner)
+  const rememberedCategory = found?.category && found.category !== 'other' ? found.category : undefined;
+  const remembered = found;
+  const category = rememberedCategory
+    ?? catalogCategory ?? nameRule?.category ?? product.category ?? 'other';
+  const memoryPlace = remembered?.place_id
+    ? places.find((place) => place.id === remembered.place_id)
+    : undefined;
+  if (memoryPlace) return { place: memoryPlace, category, origin: 'memory' };
 
   const savedPlace = product.defaultPlaceId
     ? places.find((place) => place.id === product.defaultPlaceId)
@@ -69,7 +82,9 @@ export function suggestPlaceAndCategory(
     if (place) return { place, category, origin: 'name-rule' };
   }
 
-  const pantry = sortedPlaces.find((place) => place.kind === 'pantry');
+  // Minnet har kategori men ingen plats: välj plats efter kategorin
+  const fallbackKind = rememberedCategory ? placeKindForCategory(rememberedCategory) : 'pantry';
+  const pantry = sortedPlaces.find((place) => place.kind === fallbackKind);
   return pantry
     ? { place: pantry, category, origin: 'fallback' }
     : { category, origin: 'none' };

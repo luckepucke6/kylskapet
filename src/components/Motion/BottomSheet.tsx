@@ -8,10 +8,13 @@ export function BottomSheet({
   children,
   onClose,
   label,
+  scanThrough = false,
 }: {
   children: ReactNode | ((requestClose: () => void) => ReactNode);
   onClose: () => void;
   label: string;
+  // Släpper igenom streckkodsskanning medan arket är översta modalen.
+  scanThrough?: boolean;
 }) {
   const sheetRef = useRef<HTMLElement>(null);
   const dragControls = useDragControls();
@@ -54,6 +57,7 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        data-scan-through={scanThrough || undefined}
         tabIndex={-1}
         className="absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-xl bg-bg px-5 pb-8 pt-0 shadow-card outline-none"
         drag={reduced ? false : 'y'}

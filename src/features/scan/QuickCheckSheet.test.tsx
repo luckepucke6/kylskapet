@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keys } from '../../lib/queryKeys';
 import type { Item, Place } from '../inventory/types';
 import type { Product } from '../products/types';
+import { BarcodeInputProvider } from '../../components/BarcodeInput/BarcodeInputProvider';
 import { NUTRITION_UNCERTAIN_TEXT } from '../products/nutritionStatus';
 
 const { fetchProduct, addScannedItems, deleteItem, updateItem, lookupProduct, useItems, usePlaces } = vi.hoisted(() => ({
@@ -30,8 +31,12 @@ vi.mock('../../components/Motion/BottomSheet', () => ({
 vi.mock('../auth/useHousehold', () => ({
   useHousehold: () => ({ householdId: 'hh-1', loading: false, error: null }),
 }));
-vi.mock('../inventory/api', () => ({ deleteItem, updateItem }));
-vi.mock('../inventory/hooks', () => ({ useItems, usePlaces }));
+vi.mock('../inventory/api', () => ({
+  deleteItem,
+  updateItem,
+  normalizeItemName: (name: string) => name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase(),
+}));
+vi.mock('../inventory/hooks', () => ({ useItems, usePlaces, useItemMemory: () => ({ memory: [], loading: false, error: null }) }));
 vi.mock('../settings/hooks', () => ({
   useSettings: () => ({
     settings: { allergies: ['gluten'], diets: [], dislikes: [] },
@@ -123,6 +128,91 @@ describe('QuickCheckSheet', () => {
       </QueryClientProvider>,
     ));
   }
+
+  async function renderWithScanner() {
+    await act(async () => root.render(
+      <QueryClientProvider client={queryClient}>
+        <BarcodeInputProvider>
+          <QuickCheckSheet barcode={barcode} onClose={onClose} />
+        </BarcodeInputProvider>
+      </QueryClientProvider>,
+    ));
+  }
+
+  async function scanKeys(code: string) {
+    for (const key of code) {
+      await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
+    }
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
+  }
+
+  it('dubbelskanning av samma kod efter en sekund tar bort varan, men inte direkt', async () => {
+    const now = vi.spyOn(performance, 'now');
+    let t = 10_000;
+    now.mockImplementation(() => t);
+    useItems.mockReturnValue({ items: [{ ...item, count: 1 }], loading: false, error: null });
+    await renderWithScanner();
+    t += 200;
+    await scanKeys(barcode);
+    expect(deleteItem).not.toHaveBeenCalled();
+    t += 2000;
+    await scanKeys(barcode);
+    expect(deleteItem).toHaveBeenCalledExactlyOnceWith(item.id);
+    now.mockRestore();
+  });
+
+  // Hjälp: kör en serie skanningar med given tid (ms) före varje skanning.
+  async function scanSeries(gaps: number[], setT: (add: number) => void) {
+    for (const gap of gaps) {
+      setT(gap);
+      await scanKeys(barcode);
+    }
+  }
+
+  it('kontinuerlig läsning tätare än 700 ms tar inte bort varan', async () => {
+    const now = vi.spyOn(performance, 'now');
+    let t = 10_000;
+    now.mockImplementation(() => t);
+    useItems.mockReturnValue({ items: [{ ...item, count: 1 }], loading: false, error: null });
+    await renderWithScanner();
+    await scanSeries([600, 600, 600, 600], (add) => { t += add; });
+    expect(deleteItem).not.toHaveBeenCalled();
+    now.mockRestore();
+  });
+
+  it('dubbelskanning med paus tar bort varan', async () => {
+    const now = vi.spyOn(performance, 'now');
+    let t = 10_000;
+    now.mockImplementation(() => t);
+    useItems.mockReturnValue({ items: [{ ...item, count: 1 }], loading: false, error: null });
+    await renderWithScanner();
+    await scanSeries([1500, 1500], (add) => { t += add; });
+    expect(deleteItem).toHaveBeenCalledExactlyOnceWith(item.id);
+    now.mockRestore();
+  });
+
+  it('tar inte bort under laddning av varor', async () => {
+    const now = vi.spyOn(performance, 'now');
+    let t = 10_000;
+    now.mockImplementation(() => t);
+    useItems.mockReturnValue({ items: [{ ...item, count: 1 }], loading: true, error: null });
+    await renderWithScanner();
+    await scanSeries([1500, 1500], (add) => { t += add; });
+    expect(deleteItem).not.toHaveBeenCalled();
+    now.mockRestore();
+  });
+
+  it('tar inte bort när uppslaget är okänt (rescue)', async () => {
+    const now = vi.spyOn(performance, 'now');
+    let t = 10_000;
+    now.mockImplementation(() => t);
+    lookupProduct.mockResolvedValue({ status: 'unknown', barcode });
+    useItems.mockReturnValue({ items: [{ ...item, count: 1 }], loading: false, error: null });
+    await renderWithScanner();
+    await scanSeries([1500, 1500], (add) => { t += add; });
+    expect(deleteItem).not.toHaveBeenCalled();
+    now.mockRestore();
+  });
 
   function button(label: string) {
     return [...container.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === label);
@@ -242,6 +332,16 @@ describe('QuickCheckSheet', () => {
     expect(container.querySelector('[role="status"]')?.textContent).toContain('lagts till i skafferiet');
   });
 
+  it('skickar inte category other när produkten saknar kategori (namnregel används)', async () => {
+    lookupProduct.mockResolvedValue({
+      status: 'hit', from: 'cache', product: { ...product, name: 'Pasta', category: undefined },
+    });
+    await render();
+    await act(async () => button('+1 i skafferiet')?.click());
+
+    expect(addScannedItems.mock.calls[0][0][0].category).toBe('dry');
+  });
+
   it('inaktiverar plusknappen när skafferiplatsen saknas', async () => {
     usePlaces.mockReturnValue({ places: [], loading: false, error: null });
     await render();
@@ -258,7 +358,7 @@ describe('QuickCheckSheet', () => {
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     useItems.mockReturnValue({ items: [{ ...item, count }], loading: false, error: null });
     await render();
-    await act(async () => button('-1 / Ta bort')?.click());
+    await act(async () => button('Ta bort')?.click());
 
     if (count === 2) {
       expect(updateItem).toHaveBeenCalledExactlyOnceWith(item.id, { count: 1 });

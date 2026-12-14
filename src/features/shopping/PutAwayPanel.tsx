@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { track } from '../../lib/track';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
 import { keys } from '../../lib/queryKeys';
@@ -79,6 +80,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
         if (next) {
           working = next;
           itemsChanged = true;
+          track('item_added', 'shopping');
           // Avmarkera bara lyckade rader så ett nytt försök efter ett mittfel inte lägger in dem igen
           patch(shopping.id, row, { checked: false });
         } else keepIds.push(shopping.id);
@@ -89,6 +91,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
     } finally {
       if (itemsChanged) {
         void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+        void queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
       }
       setBusy(false);
     }

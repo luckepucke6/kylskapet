@@ -7,7 +7,7 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [x] 3. Inköpslistefråga även vid hård radering, bara sista exemplaret 🟨
 - [x] 4. QuickCheckSheet väljer exemplaret som går ut först 🟦
 - [x] 5. Receptbuggar: healthLevel-filtret, sparade AI-recept tappar ingredients_parsed 🟨
-- [ ] 6. Varuminne (kategori, plats, mängdtyp per namn), migration 0036 🟦🟪
+- [x] 6. Varuminne (kategori, plats, mängdtyp per namn), migration 0036 🟦🟪
 - [ ] 7. Gemensamt inläggningsark: mängd alltid, plats förvald, bäst före valfritt 🟦🟨
 - [ ] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨
 - [-] 9. Ersatt av 23–24
@@ -21,13 +21,18 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [ ] 17. Förenkla enligt G3 (alla förslag godkända 2026-12-13, se docs/reviews/2026-12-innehall.md) (död kod, Fota kvittot, ScanSimulator, dubbla ingångar) 🟩
 - [ ] 18. G2 Designgenomgång + rubrikvikt + unslop 🟦
 - [x] 22. Kvittens-bock i övre hörnet med Ångra (före 7) 🟦🟨
-- [ ] 23. Snabb utskanning: en Ta bort-knapp först när varan finns (ersätter 9) 🟨
-- [ ] 24. Dubbelskanning av samma kod = Ta bort 🟦
-- [x] 25. Användningslogg `app_events`, migration 0040 🟦🟨
-- [ ] 26. Användningsvy i Inställningar (när det finns data) 🟨
+- [x] 23. Snabb utskanning: en Ta bort-knapp först när varan finns (ersätter 9) 🟨
+- [x] 24. Dubbelskanning av samma kod = Ta bort 🟦
+- [x] 25. Användningslogg `app_events`, migration 0040 🟦🟨 (0040 körd i produktion 2026-12-14, pushad)
+- [x] 26. Användningsvy i Inställningar (när det finns data) 🟨
 - [ ] 19. (valfri) is_cooked, migration 0035 🟦
 - [ ] 20. (valfri) Skanningskön: lås mellan flikar + omförsök i kön 🟪
 - [ ] 21. (valfri) Märken i realtid, recept-id i RecipesPage 🟨
+
+## ✅ Granskning av steg 23–26 åtgärdad (2026-12-14, ocommittat)
+De 5 VIKTIGA fynden är fixade och validerade (735 tester, tsc grönt): dubbelskanning kräver paus ≥700 ms + synlig produktvy + synkron busy-ref, `data-scan-through` på översta modalen i stället för global räknare, paginering i usage.ts, 90-dagarsfilter för topRemoved, KNOWN_PAGES kompletterad. Rester: RestockPrompt-fallback bara vid 23503, SavedRecipesPage delar på sista " – ", loggning av item_added (shopping, även Direkt) och recipe_opened (sökträff).
+Kvar: `inventory_count` loggas först med steg 12. Visning av loggens startdatum i användningsvyn (falska "används inte" första 60 dagarna). Testmocken för BottomSheet saknar aria-modal.
+✅ Steg 6 (varuminne) byggt och granskat (2026-12-14, ocommittat). Migration `0036_item_memory.sql` körd av Lucas 2026-12-14. SQL-test (`item_memory.sql`, `date_kind.sql`) och alla 36 migrationer gröna mot lokal Postgres 17. Granskning: agy-reviewer, final-reviewer, validator, inga KRITISKA; rättat: trigger-WHEN (bara ändrade fält), 'other' skriver inte över minnet, blanksteg/NFC i SQL och JS, cache-invalidering, service_role-revoke, plats via placeKindForCategory. Uppskjutet: minnet för varor utan streckkod (ItemFormPage/PutAwayFields) hör till steg 7/8; Ångra-nollställning-kantfall; Map/useMemo i useItemMemory om minnet blir stort; savedPlace före minne. is_staple kommer med steg 13.
 
 ## 2026-12-13: Förbättringar A mergad till main
 Steg 1–19 i `docs/plans/2026-12-12-forbattringar.md` klara, grenen `feat/forbattringar-a` mergad till `main` och pushad (v.103, Pages-bygget grönt). Migration 0033 och 0034 körda av Lucas i SQL-editorn (db push går inte: remote-historiken har tidsstämpelversioner). SQL-testerna gick igenom i lokal Postgres.

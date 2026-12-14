@@ -1,6 +1,6 @@
 import { validateItemTimes } from '../../lib/dateRules';
 import { supabase } from '../../lib/supabase';
-import type { Item, ItemInput, ItemTimes, ItemUpdate, Place, Staple } from './types';
+import type { Item, ItemInput, ItemMemory, ItemTimes, ItemUpdate, Place, Staple } from './types';
 
 export type ItemWithSearchTerms = Item & { search_terms?: string[] | null };
 type ItemInputWithSearchTerms = ItemInput & { search_terms?: string[] | null };
@@ -128,4 +128,28 @@ export async function addStaple(householdId: string, name: string): Promise<Stap
 export async function deleteStaple(id: string): Promise<void> {
   const { error } = await supabase.from('staples').delete().eq('id', id);
   if (error) throw new Error('Kunde inte ta bort grundvaran.');
+}
+
+// Samma normalisering som i SQL: lower(trim(name))
+export function normalizeItemName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
+}
+
+// Hämtar varuminnet i sidor om 1000 (API-gränsen) med stabil ordning.
+// OBS: listan trunkeras efter 50 sidor (50 000 poster).
+export async function fetchItemMemory(householdId: string): Promise<ItemMemory[]> {
+  const all: ItemMemory[] = [];
+  for (let page = 0; page < 50; page += 1) {
+    const { data, error } = await supabase
+      .from('item_memory')
+      .select('household_id, name_norm, category, place_id, qty_type, updated_at')
+      .eq('household_id', householdId)
+      .order('name_norm')
+      .range(page * 1000, page * 1000 + 999);
+    if (error) throw new Error('Kunde inte hämta varuminnet.');
+    const rows = (data ?? []) as ItemMemory[];
+    all.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return all;
 }

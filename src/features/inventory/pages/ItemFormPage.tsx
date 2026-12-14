@@ -363,6 +363,7 @@ export function ItemFormPage({
         }
       }
       await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      await queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
       if (productChange) await saveProductChange(productChange);
       else finishSave(placeId);
     } catch (reason) {

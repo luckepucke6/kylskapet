@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { track } from '../../lib/track';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
@@ -116,7 +117,10 @@ export function LibraryHits({ hits, householdId, showIngredientBreakdown = false
                 <Button
                   variant="soft"
                   className={actionClassName}
-                  onClick={() => navigate(`/recept/${hit.recipe.id}/redigera`)}
+                  onClick={() => {
+                    track('recipe_opened');
+                    navigate(`/recept/${hit.recipe.id}/redigera`);
+                  }}
                 >
                   Öppna recept
                 </Button>

@@ -7,6 +7,7 @@ export const keys = {
     placeId ? ['items', householdId, placeId] as const : ['items', householdId] as const
   ),
   places: (householdId: string) => ['places', householdId] as const,
+  itemMemory: (householdId: string) => ['itemMemory', householdId] as const,
   staples: (householdId: string) => ['staples', householdId] as const,
   shopping: (householdId: string) => ['shopping', householdId] as const,
   settings: (householdId: string) => ['settings', householdId] as const,

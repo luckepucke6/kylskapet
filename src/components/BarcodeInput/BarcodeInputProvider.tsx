@@ -45,3 +45,7 @@ export function useBarcodeReceiver(): BarcodeInputValue {
   if (!context) throw new Error('useBarcodeReceiver måste användas inom BarcodeInputProvider');
   return context;
 }
+
+export function useOptionalBarcodeReceiver(): BarcodeInputValue | null {
+  return useContext(BarcodeInputContext);
+}

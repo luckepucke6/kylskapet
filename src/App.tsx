@@ -20,6 +20,7 @@ import { SavedRecipesPage } from './features/recipes/SavedRecipesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ShoppingPage } from './features/shopping/ShoppingPage';
 import { MealPlanPage } from './features/mealplan/MealPlanPage';
+import { UsagePage } from './features/settings/UsagePage';
 import { QuickCheckSheet } from './features/scan/QuickCheckSheet';
 import { ScanBatchPage } from './features/scan/ScanBatchPage';
 import { Gallery } from './routes/Gallery';
@@ -169,6 +170,7 @@ function RoutedApp({
               <Route path="/grundvaror" element={<StaplesPage />} />
               <Route path="/hushall" element={<HouseholdPage />} />
               <Route path="/installningar" element={<SettingsPage />} />
+              <Route path="/installningar/anvandning" element={<UsagePage />} />
               <Route path="/lista" element={<ShoppingPage />} />
               <Route path="/skanna" element={
                 <>

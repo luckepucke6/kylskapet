@@ -45,7 +45,9 @@ export async function addShoppingItem(
     })
     .select('*')
     .single();
-  if (error) throw new Error('Kunde inte lägga till varan på inköpslistan.');
+  if (error) {
+    throw Object.assign(new Error('Kunde inte lägga till varan på inköpslistan.'), { code: error.code });
+  }
   track('shopping_added');
   return data as ShoppingItem;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Place } from '../inventory/types';
+import type { ItemMemory, Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { defaultDetails, detailsSummary, effectiveDetails, isSuggestedPlace } from './scanDetails';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
@@ -86,5 +86,14 @@ describe('skanningsdetaljer', () => {
 
     // Månadsförkortningen kan ha en punkt beroende på miljöns språkdata.
     expect(summary).toMatch(/^Skafferi · 2 st · Datum 14 dec\.?$/);
+  });
+
+  it('minnet ger plats och räknas inte som gissad', () => {
+    const memory: ItemMemory[] = [{
+      household_id: 'hh-1', name_norm: 'knäckebröd', category: null, place_id: fridge.id,
+      qty_type: null, updated_at: '2026-01-01',
+    }];
+    expect(defaultDetails(entry, product, [pantry, fridge], memory).placeId).toBe(fridge.id);
+    expect(isSuggestedPlace(product, [pantry, fridge], memory)).toBe(false);
   });
 });

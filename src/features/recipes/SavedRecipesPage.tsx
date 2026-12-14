@@ -53,8 +53,10 @@ function savedUsageIngredients(recipe: SavedRecipe): ParsedIngredient[] {
 
   return ingredients.map((ingredient) => {
     // Läs AI-receptets mängdanteckning efter namnet vid lageravdrag.
-    const [name, ...notes] = ingredient.raw.trim().split(' – ');
-    return notes.length ? { ...ingredient, name, raw: notes.join(' – ') } : ingredient;
+    // Mängdanteckningen står efter sista " – ", så namn som själva innehåller " – " kapas inte.
+    const raw = ingredient.raw.trim();
+    const cut = raw.lastIndexOf(' – ');
+    return cut > 0 ? { ...ingredient, name: raw.slice(0, cut), raw: raw.slice(cut + 3) } : ingredient;
   });
 }
 
@@ -323,7 +325,7 @@ export function SavedRecipesPage() {
                             <li key={`${index}-${ingredient}`}>
                               {ingredient}
                               <PantryCandidateHint
-                                candidates={candidatesFor(recipe.source === 'ai' ? ingredient.split(' – ', 1)[0] : ingredient)}
+                                candidates={candidatesFor(recipe.source === 'ai' ? ingredient.slice(0, ingredient.lastIndexOf(' – ') > 0 ? ingredient.lastIndexOf(' – ') : undefined) : ingredient)}
                                 placeNames={placeNames}
                               />
                             </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Place } from '../inventory/types';
+import type { ItemMemory, Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { suggestPlaceAndCategory } from './placeSuggestion';
 
@@ -77,5 +77,40 @@ describe('suggestPlaceAndCategory', () => {
 
     expect(result.place).toBeUndefined();
     expect(result.origin).toBe('none');
+  });
+});
+
+describe('suggestPlaceAndCategory med minne', () => {
+  const mem = (over: Partial<ItemMemory>): ItemMemory => ({
+    household_id: 'hh-1', name_norm: 'mjölk', category: 'dairy', place_id: 'freezer-1',
+    qty_type: null, updated_at: '2026-01-01', ...over,
+  });
+
+  it('minnet vinner över defaultPlaceId och namnregel (normaliserat namn)', () => {
+    const p = { ...product, name: ' Mjölk ', defaultPlaceId: 'pantry-1' };
+    expect(suggestPlaceAndCategory(p, places, [mem({})])).toEqual({
+      place: freezer, category: 'dairy', origin: 'memory',
+    });
+    const rule = { ...product, name: ' Pasta ' };
+    expect(suggestPlaceAndCategory(rule, places, [mem({ name_norm: 'pasta', category: null })]).origin)
+      .toBe('memory');
+  });
+
+  it('saknad plats faller vidare men behåller minnets kategori', () => {
+    const p = { ...product, name: 'Mjölk', defaultPlaceId: 'pantry-1' };
+    expect(suggestPlaceAndCategory(p, places, [mem({ place_id: 'borta' })])).toEqual({
+      place: pantry, category: 'dairy', origin: 'saved',
+    });
+  });
+
+  it('minne med kategori other räknas som saknad kategori', () => {
+    const p = { ...product, name: 'Mjölk', category: 'dairy' as const };
+    expect(suggestPlaceAndCategory(p, places, [mem({ category: 'other', place_id: null })]).category)
+      .toBe('dairy');
+  });
+
+  it('utan träff är beteendet oförändrat', () => {
+    expect(suggestPlaceAndCategory(product, places, [mem({ name_norm: 'annat' })]))
+      .toEqual(suggestPlaceAndCategory(product, places));
   });
 });

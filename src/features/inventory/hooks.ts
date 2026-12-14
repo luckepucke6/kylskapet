@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getPlaces, fetchItems, fetchStaples, updateItem as saveItem } from './api';
+import { getPlaces, fetchItems, fetchStaples, fetchItemMemory, updateItem as saveItem } from './api';
 import type { Item, Staple } from './types';
 import type { Level } from '../../lib/levels';
 import { keys } from '../../lib/queryKeys';
@@ -16,6 +16,20 @@ export function usePlaces(householdId: string | null) {
     loading: Boolean(householdId) && query.isPending,
     error: query.error instanceof Error ? query.error.message : null,
     refresh: query.refetch,
+  };
+}
+
+// Varuminnet för hushållet (tomt tills det hunnit hämtas)
+export function useItemMemory(householdId: string | null) {
+  const query = useQuery({
+    queryKey: keys.itemMemory(householdId ?? ''),
+    queryFn: () => fetchItemMemory(householdId!),
+    enabled: Boolean(householdId),
+  });
+  return {
+    memory: query.data ?? [],
+    loading: Boolean(householdId) && query.isPending,
+    error: query.error instanceof Error ? query.error.message : null,
   };
 }
 
@@ -70,7 +84,10 @@ export function useItems(householdId: string | null, placeId?: string) {
     } finally {
       changing.current.delete(id);
       // Synka alla items-nycklar (även syskon) med servern
-      if (householdId) void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      if (householdId) {
+        void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+        void queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
+      }
     }
   }, [householdId, placeId, queryClient]);
 

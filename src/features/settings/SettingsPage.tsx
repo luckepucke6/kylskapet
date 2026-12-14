@@ -284,6 +284,10 @@ export function SettingsPage() {
           <span className="flex items-center gap-3"><Icon name="receipt" />Skriv ut lager</span>
           <Icon name="chevron-right" />
         </Link>
+        <Link className="sk-card flex items-center justify-between font-bold text-ink" to="/installningar/anvandning">
+          <span className="flex items-center gap-3"><Icon name="receipt" />Användning</span>
+          <Icon name="chevron-right" />
+        </Link>
       </div>
       <section className="sk-card flex flex-col gap-4" aria-labelledby="settings-reset-inventory">
         <h2 className="sk-title-2 m-0" id="settings-reset-inventory">Börja om med lagret</h2>

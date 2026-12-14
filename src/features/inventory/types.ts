@@ -100,3 +100,13 @@ export interface ItemInput extends ItemTimes {
 }
 
 export type ItemUpdate = Partial<Omit<ItemInput, 'household_id'>>;
+
+// Minne över tidigare val per varunamn (fylls av en DB-trigger, klienten läser bara)
+export interface ItemMemory {
+  household_id: string;
+  name_norm: string;
+  category: ItemCategory | null;
+  place_id: string | null;
+  qty_type: QtyType | null;
+  updated_at: string;
+}

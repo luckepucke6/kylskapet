@@ -24,11 +24,18 @@ function isTouchDevice(): boolean {
     (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
 }
 
+// Ark som själva tar emot streckkoder (snabbkollen) har data-scan-through. Skanningen släpps
+// bara igenom när just det arket är översta modalen.
+function isTopModalBlocking(): boolean {
+  const top = getTopModal();
+  return Boolean(top) && !top?.hasAttribute('data-scan-through');
+}
+
 function isBlocked(target: EventTarget | null = null): boolean {
   return (
     isEditableTarget(target) ||
     isEditableTarget(document.activeElement) ||
-    Boolean(getTopModal()) ||
+    isTopModalBlocking() ||
     Boolean(document.querySelector('[data-shortcut-recording="true"]'))
   );
 }

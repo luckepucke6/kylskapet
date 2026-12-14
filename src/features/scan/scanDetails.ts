@@ -1,5 +1,5 @@
 import { getLevelLabel, type Level } from '../../lib/levels';
-import { dateKindLabel, type Place } from '../inventory/types';
+import { dateKindLabel, type ItemMemory, type Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
 import { suggestPlaceAndCategory } from './placeSuggestion';
@@ -8,8 +8,9 @@ export function defaultDetails(
   entry: BatchRow,
   product: Product,
   places: Place[],
+  memory?: ItemMemory[],
 ): BatchEntryDetails {
-  const suggestion = suggestPlaceAndCategory(product, places);
+  const suggestion = suggestPlaceAndCategory(product, places, memory);
   return {
     placeId: suggestion.place?.id ?? null,
     category: suggestion.category,
@@ -26,9 +27,10 @@ export function effectiveDetails(
   entry: BatchRow,
   product: Product,
   places: Place[],
+  memory?: ItemMemory[],
 ): BatchEntryDetails {
-  if (!entry.details) return defaultDetails(entry, product, places);
-  const suggestion = suggestPlaceAndCategory(product, places);
+  if (!entry.details) return defaultDetails(entry, product, places, memory);
+  const suggestion = suggestPlaceAndCategory(product, places, memory);
   return {
     ...entry.details,
     placeId: entry.details.placeId || suggestion.place?.id || null,
@@ -36,8 +38,13 @@ export function effectiveDetails(
   };
 }
 
-export function isSuggestedPlace(product: Product, places: Place[]): boolean {
-  const { origin } = suggestPlaceAndCategory(product, places);
+export function isSuggestedPlace(
+  product: Product,
+  places: Place[],
+  memory?: ItemMemory[],
+): boolean {
+  // origin 'memory' är inte en gissning
+  const { origin } = suggestPlaceAndCategory(product, places, memory);
   return origin === 'name-rule' || origin === 'fallback';
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
-import type { Item, Place } from '../inventory/types';
+import type { Item, ItemMemory, Place } from '../inventory/types';
 import { checkProduct } from '../shopping/preferences';
 import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
 import { getLevelLabel, type Level } from '../../lib/levels';
@@ -18,6 +18,7 @@ interface ScanQueueListProps {
   rows: BatchRow[];
   lookups: Record<string, BatchLookup>;
   places: Place[];
+  memory?: ItemMemory[];
   preferences: { allergies: string[]; diets: string[]; dislikes: string[] };
   settingsReady: boolean;
   settingsError: string | null;
@@ -50,6 +51,7 @@ export function ScanQueueList({
   rows,
   lookups,
   places,
+  memory,
   preferences,
   settingsReady,
   settingsError,
@@ -204,13 +206,13 @@ export function ScanQueueList({
             const lookup = lookups[row.barcode];
             const product = lookup?.status === 'found' ? lookup.product : undefined;
             const details = product
-              ? effectiveDetails(row, product, places)
+              ? effectiveDetails(row, product, places, memory)
               : row.details ?? defaultRowDetails(row);
             const suggestedPlace = Boolean(
               product
               && !row.details
               && details.placeId
-              && isSuggestedPlace(product, places),
+              && isSuggestedPlace(product, places, memory),
             );
             const isUnknown = lookup?.status === 'unknown' || lookup?.status === 'error';
 
