@@ -15,6 +15,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
 import { nextStockholmMidnight } from '../../lib/dateRules';
 import { keys } from '../../lib/queryKeys';
+import { track } from '../../lib/track';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { isAvailable } from '../inventory/availability';
@@ -208,6 +209,7 @@ function RecipeCard({
     try {
       const expected = Object.fromEntries(items.map(({ id, updated_at }) => [id, { updated_at }]));
       const updated = await cookRecipe(usage, expected);
+      track('recipe_cooked');
       await refreshItems();
       setConfirming(false);
       onCooked();
@@ -327,7 +329,9 @@ function RecipeCard({
           </section>
         </div>
 
-        <details className="rounded-lg bg-surface-muted p-4">
+        <details className="rounded-lg bg-surface-muted p-4" onToggle={(event) => {
+          if (event.currentTarget.open) track('recipe_opened');
+        }}>
           <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa steg</summary>
           <ol className="flex list-decimal flex-col gap-2 pl-5">
             {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
@@ -340,7 +344,10 @@ function RecipeCard({
       {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
 
       <div className="flex flex-wrap gap-3">
-        <Button variant="soft" onClick={() => setCookingMode(true)}>
+        <Button variant="soft" onClick={() => {
+          setCookingMode(true);
+          track('recipe_opened');
+        }}>
           <Icon name="pot" />
           Matlagningsläge
         </Button>
@@ -648,8 +655,11 @@ export function RecipesPage() {
       // Läget "välj": minst en vald vara ska ingå i receptet
       .filter(({ recipe }) => pantryMode !== 'pick' || selectedItems.length === 0
         || recipe.ingredients_parsed.some((ingredient) => matchPantry(ingredient.name, selectedItems, [])))
-      // Nyttighetsnivå (sparade recept saknar nivå och faller bort när ett val är gjort)
-      .filter(({ recipe }) => healthLevel === 'any' || healthById.get(recipe.id) === healthLevel)
+      // Recept utan hälsoklassning, som sparade recept, visas vid alla nivåer.
+      .filter(({ recipe }) => {
+        const health = healthById.get(recipe.id);
+        return healthLevel === 'any' || health == null || health === healthLevel;
+      })
       .slice(0, count);
     setRankedRecipes(ranked);
     const fallback = shouldFallbackToAI(ranked, { maxMissing });

@@ -105,6 +105,22 @@ export function isLow(item: Item): boolean {
   return (item.amount ?? 0) < 100;
 }
 
+export function asDepleted(item: Item): Item {
+  if (item.qty_type === 'level') return { ...item, level: 0 };
+  if (item.qty_type === 'count') return { ...item, count: 0 };
+  return { ...item, amount: 0 };
+}
+
+export function restockAfterDeletion(items: Item[], deleted: Item): Item[] | null {
+  // Vid radering räknas även ett exemplar som snart är slut som kvarvarande.
+  if (!isAvailable(deleted) || items.some((item) => (
+    item.id !== deleted.id && isAvailable(item) && namesMatch(deleted.name, item.name)
+  ))) return null;
+
+  // Behåll id:t så att inköpsfrågan ser att den raderade varan har tagit slut.
+  return items.map((item) => (item.id === deleted.id ? asDepleted(item) : item));
+}
+
 // Gruppen är "snart slut" när summan per mängdtyp/enhet är låg (samma regel som inköpsförslagen).
 export function isGroupLow(items: Item[]): boolean {
   return availableItemsAreLow(items);

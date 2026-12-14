@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { track } from '../../lib/track';
 
 export interface ShoppingItem {
   id: string;
@@ -45,6 +46,7 @@ export async function addShoppingItem(
     .select('*')
     .single();
   if (error) throw new Error('Kunde inte lägga till varan på inköpslistan.');
+  track('shopping_added');
   return data as ShoppingItem;
 }
 
@@ -79,6 +81,7 @@ export async function addMissingFromRecipe(
     })))
     .select('*');
   if (error) throw new Error('Kunde inte lägga till receptets varor på inköpslistan.');
+  if (data?.length) track('shopping_added', undefined, { rows: data.length });
   return data as ShoppingItem[];
 }
 
@@ -90,6 +93,7 @@ export async function toggleDone(id: string, done: boolean): Promise<ShoppingIte
     .select('*')
     .single();
   if (error) throw new Error('Kunde inte ändra varans status.');
+  if (done) track('shopping_done');
   return data as ShoppingItem;
 }
 

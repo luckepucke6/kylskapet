@@ -26,6 +26,8 @@ import { Gallery } from './routes/Gallery';
 import { VersionBadge } from './components/VersionBadge';
 import { duration, ease, useReducedMotion } from './motion';
 import { getTopModal } from './lib/focus';
+import { ConfirmProvider } from './lib/confirm';
+import { track } from './lib/track';
 
 /** Egenskaper som skickas till övergångsvarianterna (nästa vy, delad övergång, webbläsar-Tillbaka). */
 interface RouteCustom {
@@ -63,6 +65,7 @@ function RoutedApp({
   onCloseQuickCheck: () => void;
 }) {
   const location = useLocation();
+  const { session, loading } = useAuth();
   const navigate = useNavigate();
   const navigationType = useNavigationType();
   const reduced = useReducedMotion();
@@ -72,6 +75,15 @@ function RoutedApp({
   const currentPath = routeLocation.pathname;
   const returnToScan = backgroundLocation?.pathname === '/skanna';
   const previousPathRef = useRef<string | null>(null);
+  const trackedPathRef = useRef<string | null>(null);
+
+  // Logga sidbytet när sessionen är klar, även om sidan öppnades direkt.
+  const { pathname } = location;
+  useEffect(() => {
+    if (loading || !session || trackedPathRef.current === pathname) return;
+    trackedPathRef.current = pathname;
+    track('page_view', pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ':id'));
+  }, [loading, pathname, session]);
 
   // Flytta fokus till huvudinnehållet vid sidbyte (ej första laddning eller när ett bottenark öppnas).
   useEffect(() => {
@@ -217,7 +229,9 @@ export function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
-        <BarcodeInputApp />
+        <ConfirmProvider>
+          <BarcodeInputApp />
+        </ConfirmProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -1,5 +1,39 @@
 # Progress – Skafferiappen
 
+## ⏭️ Nästa omgång: Förbättringar B (planerad 2026-12-13, inget påbörjat)
+Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 med föreslagen ordning. Börja med bara steg 1–2 (genomgångarna) i en ny session på Sonnet. Migrationer 0035–0039 körs av Lucas i SQL-editorn. Edge-funktionen `recipes` deployar Lucas.
+- [x] 1. G1 Funktionsgenomgång (rapport, inkl. Byt-dialog, kandidatrader, lång Snart slut-lista) 🟩
+- [x] 2. G3 Saknas/överflödigt (rapport + beslut) 🟩🟦
+- [x] 3. Inköpslistefråga även vid hård radering, bara sista exemplaret 🟨
+- [x] 4. QuickCheckSheet väljer exemplaret som går ut först 🟦
+- [x] 5. Receptbuggar: healthLevel-filtret, sparade AI-recept tappar ingredients_parsed 🟨
+- [ ] 6. Varuminne (kategori, plats, mängdtyp per namn), migration 0036 🟦🟪
+- [ ] 7. Gemensamt inläggningsark: mängd alltid, plats förvald, bäst före valfritt 🟦🟨
+- [ ] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨
+- [-] 9. Ersatt av 23–24
+- [ ] 10. Tre nivåer: Mycket kvar, Under hälften, Behöver påfyllas (ingen migration) 🟨
+- [ ] 11. Slå ihop Skafferi och Kryddor, migration 0037 (rör produktionsdata) 🟦
+- [ ] 12. Inventeringsläge per plats 🟦🟨
+- [ ] 13. Basvaror styr Snart slut, topp 5 + fäll ihop, migration 0038 🟦🟨
+- [ ] 14. Gemensam receptvy (AI, bibliotek, sparat) med steg, ingredienser, makron 🟦🟨
+- [ ] 15. Makron i edge-funktionen recipes (Lucas deployar) 🟪
+- [ ] 16. Makron för biblioteks- och sparade recept, migration 0039 🟦🟩
+- [ ] 17. Förenkla enligt G3 (alla förslag godkända 2026-12-13, se docs/reviews/2026-12-innehall.md) (död kod, Fota kvittot, ScanSimulator, dubbla ingångar) 🟩
+- [ ] 18. G2 Designgenomgång + rubrikvikt + unslop 🟦
+- [x] 22. Kvittens-bock i övre hörnet med Ångra (före 7) 🟦🟨
+- [ ] 23. Snabb utskanning: en Ta bort-knapp först när varan finns (ersätter 9) 🟨
+- [ ] 24. Dubbelskanning av samma kod = Ta bort 🟦
+- [x] 25. Användningslogg `app_events`, migration 0040 🟦🟨
+- [ ] 26. Användningsvy i Inställningar (när det finns data) 🟨
+- [ ] 19. (valfri) is_cooked, migration 0035 🟦
+- [ ] 20. (valfri) Skanningskön: lås mellan flikar + omförsök i kön 🟪
+- [ ] 21. (valfri) Märken i realtid, recept-id i RecipesPage 🟨
+
+## 2026-12-13: Förbättringar A mergad till main
+Steg 1–19 i `docs/plans/2026-12-12-forbattringar.md` klara, grenen `feat/forbattringar-a` mergad till `main` och pushad (v.103, Pages-bygget grönt). Migration 0033 och 0034 körda av Lucas i SQL-editorn (db push går inte: remote-historiken har tidsstämpelversioner). SQL-testerna gick igenom i lokal Postgres.
+Kvar: Lucas kollar iPad. Ej kontrollerat i webbläsaren: Byt-dialogen, kandidatrader, lång Snart slut-lista. Edge-funktioner ej deployade. Rubrikvikt 700 (designsystemet) vs unslop-råd: öppet beslut.
+Kända begränsningar: två flikar kan skriva över skanningskön, omförsök vid produktbyte bara i komponentstate, märken delas inte i realtid, `useBrandSuggestions`-testet ostabilt i full körning, `is_cooked` saknas i schemat (skulle bli 0035), RecipesPage saknar recept-id.
+
 ## 🌅 Morgonrapport (natt/recept, 2026-12-01)
 **Läge:** alla steg 1–7 är klara. PR #1 är mergad till `main` och allt är live. Gröna grindar: tsc, 103 vitest, build, Deno 14 (recipes) + 16 (recipe-import).
 **Blockerat:** inget. Credits/veckogräns: ingen stopp, ingen övergång till extra användning noterad.

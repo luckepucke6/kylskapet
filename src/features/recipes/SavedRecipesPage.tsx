@@ -9,6 +9,7 @@ import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { Icon } from '../../icons';
 import { nextStockholmMidnight } from '../../lib/dateRules';
 import { keys } from '../../lib/queryKeys';
+import { track } from '../../lib/track';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
@@ -45,12 +46,15 @@ function parsedMatchesIngredients(recipe: { ingredients: string[]; ingredients_p
 }
 
 function savedUsageIngredients(recipe: SavedRecipe): ParsedIngredient[] {
-  if (recipe.ingredients_parsed && parsedMatchesIngredients(recipe)) return recipe.ingredients_parsed;
+  const ingredients = recipe.ingredients_parsed && parsedMatchesIngredients(recipe)
+    ? recipe.ingredients_parsed
+    : recipe.ingredients.map((line) => line.trim()).filter(Boolean).map(ingredientFromLine);
+  if (recipe.source !== 'ai') return ingredients;
 
-  return recipe.ingredients.map((line) => line.trim()).filter(Boolean).map((line) => {
-    // AI-recept kan ha mängdanteckningen efter namnet.
-    const [name, ...notes] = recipe.source === 'ai' ? line.split(' – ') : [line];
-    return notes.length ? { name, raw: notes.join(' – '), amount: null, unit: null } : ingredientFromLine(line);
+  return ingredients.map((ingredient) => {
+    // Läs AI-receptets mängdanteckning efter namnet vid lageravdrag.
+    const [name, ...notes] = ingredient.raw.trim().split(' – ');
+    return notes.length ? { ...ingredient, name, raw: notes.join(' – ') } : ingredient;
   });
 }
 
@@ -183,6 +187,7 @@ export function SavedRecipesPage() {
     try {
       const expected = Object.fromEntries(items.map(({ id, updated_at }) => [id, { updated_at }]));
       const updated = await cookRecipe(usage, expected);
+      track('recipe_cooked');
       await refreshItems();
       setConfirmingRecipe(null);
       const updatedById = new Map(updated.map((item) => [item.id, item]));
@@ -280,7 +285,9 @@ export function SavedRecipesPage() {
                 {categoryOptions.find(({ value }) => value === recipe.category)?.label}
                 {' · '}{recipe.portions} portioner · {recipe.minutes} min
               </p>
-              <details className="rounded-lg bg-surface-muted p-4">
+              <details className="rounded-lg bg-surface-muted p-4" onToggle={(event) => {
+                if (event.currentTarget.open) track('recipe_opened');
+              }}>
                 <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa recept</summary>
                 <div className="flex flex-col gap-4 pt-3">
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">

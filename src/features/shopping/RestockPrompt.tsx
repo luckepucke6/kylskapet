@@ -122,7 +122,12 @@ export function useRestockPrompt(householdId: string | null) {
         if (yes && !unmounted.current) {
           setBusy(true);
           try {
-            await addShoppingItem(householdId, removed.name, { itemId: removed.id });
+            try {
+              await addShoppingItem(householdId, removed.name, { itemId: removed.id });
+            } catch {
+              // Hårt raderad vara: id:t finns inte längre, lägg till utan koppling.
+              await addShoppingItem(householdId, removed.name);
+            }
             void queryClient.invalidateQueries({ queryKey: keys.shopping(householdId) });
             shoppingNames.push(removed.name);
           } catch {

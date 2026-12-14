@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isAvailable } from '../inventory/availability';
 import type { Staple } from '../inventory/types';
 import {
   isGroupLow,
@@ -6,6 +7,7 @@ import {
   lowStockSuggestions,
   matchPantry,
   matchShoppingItems,
+  restockAfterDeletion,
   searchItems,
   shouldAskRestock,
   suggestRestock,
@@ -388,6 +390,33 @@ describe('shouldAskRestock', () => {
     const availableMilk = item('Mjölk', { id: 'mjolk-1', level: 1 });
 
     expect(shouldAskRestock(availableMilk, [availableMilk], [], [])).toBe(false);
+  });
+});
+
+describe('restockAfterDeletion', () => {
+  it.each([
+    item('Mjölk'),
+    item('Ägg', { qty_type: 'count', count: 1, level: null }),
+    item('Mjöl', { qty_type: 'weight', amount: 250, unit: 'g', level: null }),
+  ])('ger inköpsfrågan när sista exemplaret av $name raderas', (deleted) => {
+    const other = item('Smör');
+    const before = [deleted, other];
+    const after = restockAfterDeletion(before, deleted);
+    if (!after) throw new Error('Förväntade lagret efter radering');
+    const [depleted, remaining] = after;
+
+    expect(isAvailable(deleted)).toBe(true);
+    expect(depleted.id).toBe(deleted.id);
+    expect(isAvailable(depleted)).toBe(false);
+    expect(remaining).toBe(other);
+    expect(shouldAskRestock(depleted, after, [], [])).toBe(true);
+  });
+
+  it.each([4, 1] as const)('hoppar över frågan när ett annat exemplar finns kvar på nivå %i', (level) => {
+    const remaining = item('Mjölk', { id: 'mjolk-1', level });
+    const deleted = item('Mjölk', { id: 'mjolk-2' });
+
+    expect(restockAfterDeletion([remaining, deleted], deleted)).toBeNull();
   });
 });
 

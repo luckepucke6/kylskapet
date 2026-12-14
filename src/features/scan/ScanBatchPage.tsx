@@ -11,6 +11,7 @@ import type { Item } from '../inventory/types';
 import { isEditableTarget } from '../../lib/keyboardShortcuts';
 import { keys } from '../../lib/queryKeys';
 import { supabase } from '../../lib/supabase';
+import { track } from '../../lib/track';
 import { lookupProduct } from '../products/lookup';
 import type { Product } from '../products/types';
 import { useSettings } from '../settings/hooks';
@@ -531,6 +532,7 @@ export function ScanBatchPage() {
           : UNCLEAR_SAVE_ERROR);
       }
 
+      track('item_added', 'scan', { rows: attempt.rowIds.length });
       clearAttempt(householdId, attempt.rowIds);
       void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
     } catch (reason) {

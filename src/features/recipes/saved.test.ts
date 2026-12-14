@@ -65,6 +65,21 @@ describe('recipeToSaved', () => {
     ]);
   });
 
+  it('inkluderar tolkade ingredienser med motsvarande textrader i AI-receptets payload', () => {
+    const saved = recipeToSaved({
+      ...baseRecipe,
+      missing: ['1 msk Smör', 'Sylt'],
+    }, 'household-1');
+
+    expect(saved.ingredients_parsed).toEqual([
+      { name: 'Mjölk', amount: null, unit: null, raw: 'Mjölk – 6 dl' },
+      { name: 'Vetemjöl', amount: null, unit: null, raw: 'Vetemjöl – 3 dl' },
+      { name: 'Smör', amount: null, unit: null, raw: '1 msk Smör' },
+      { name: 'Sylt', amount: null, unit: null, raw: 'Sylt' },
+    ]);
+    expect(saved.ingredients_parsed?.map(({ raw }) => raw)).toEqual(saved.ingredients);
+  });
+
   it('sätter household_id, source till ai, source_url till null och favorite till true', () => {
     const saved = recipeToSaved(baseRecipe, 'household-42');
 

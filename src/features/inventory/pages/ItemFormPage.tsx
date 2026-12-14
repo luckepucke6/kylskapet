@@ -19,10 +19,13 @@ import { Icon, iconFor, type IconName } from '../../../icons';
 import { validateItemTimes } from '../../../lib/dateRules';
 import { hasItemTimes } from '../../../lib/itemTimes';
 import { keys } from '../../../lib/queryKeys';
+import { useConfirm } from '../../../lib/confirm';
 import { supabase } from '../../../lib/supabase';
+import { track } from '../../../lib/track';
 import { useFocusTrap } from '../../../lib/useFocusTrap';
 import { useHousehold } from '../../auth/useHousehold';
 import { useRestockPrompt } from '../../shopping/RestockPrompt';
+import { restockAfterDeletion } from '../../shopping/match';
 import { useSettings } from '../../settings/hooks';
 import { checkProduct, type ProductCheck } from '../../shopping/preferences';
 import { PreferenceFeedback } from '../../shopping/PreferenceFeedback';
@@ -88,6 +91,7 @@ export function ItemFormPage({
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const location = useLocation();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
@@ -347,10 +351,12 @@ export function ItemFormPage({
         } else {
           saved = await updateItem(id, input);
         }
+        track('item_updated', 'manual', { qty_type: input.qty_type });
         // Blev varan slut? Fråga om den ska på inköpslistan.
         await askRestock(items, items.map((existing) => (existing.id === id ? saved : existing)));
       } else {
         await addItem({ household_id: householdId, ...input, ...dateInput });
+        track('item_added', 'manual', { qty_type: input.qty_type });
         if (input.barcode) {
           // Minnet är en bonus när en vara läggs till.
           await rememberPlacement(householdId, input.barcode, selectedPlace, category).catch(() => undefined);
@@ -434,7 +440,20 @@ export function ItemFormPage({
     setError(null);
     try {
       await deleteItem(id);
+      track('item_removed', 'manual', item ? { qty_type: item.qty_type, name: item.name.slice(0, 60) } : undefined);
+      const after = item ? restockAfterDeletion(items, item) : null;
+      if (after) await askRestock(items, after).catch(() => undefined);
       if (householdId) await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      if (item) {
+        const { id, created_at, updated_at, ...input } = item;
+        confirm({
+          text: `${item.name} borttagen`,
+          undo: async () => {
+            await addItem(input);
+            await queryClient.invalidateQueries({ queryKey: keys.items(input.household_id) });
+          },
+        });
+      }
       if (!mounted.current) return;
       navigate('/lager');
     } catch (reason) {
@@ -462,6 +481,7 @@ export function ItemFormPage({
         <BackButton />
         <ErrorMessage>Varan kunde inte hittas.</ErrorMessage>
         <Link className="font-bold text-ink" to="/lager">Till lagret</Link>
+        {restockDialog}
       </InventoryFrame>
     );
   }

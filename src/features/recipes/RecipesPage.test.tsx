@@ -2,11 +2,19 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CandidateRecipe } from './libraryMatch';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const fetchRecipes = vi.hoisted(() => vi.fn());
 const pantryErrors = vi.hoisted(() => ({ items: null as string | null, places: null as string | null }));
+const library = vi.hoisted(() => ({
+  candidates: [] as CandidateRecipe[],
+  healthById: new Map<string, string | null>(),
+  libraryFailed: true,
+  loading: false,
+  error: null,
+}));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
@@ -32,15 +40,7 @@ vi.mock('../shopping/RestockPrompt', () => ({
   useRestockPrompt: () => ({ askRestock: vi.fn(), dialog: null }),
 }));
 // libraryFailed gör att sökningen går direkt till recipes-funktionen
-vi.mock('./useLibraryRecipes', () => ({
-  useLibraryRecipes: () => ({
-    candidates: [],
-    healthById: new Map(),
-    libraryFailed: true,
-    loading: false,
-    error: null,
-  }),
-}));
+vi.mock('./useLibraryRecipes', () => ({ useLibraryRecipes: () => library }));
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   fetchRecipes,
@@ -101,6 +101,9 @@ beforeEach(() => {
   fetchRecipes.mockResolvedValue([]);
   pantryErrors.items = null;
   pantryErrors.places = null;
+  library.candidates = [];
+  library.healthById.clear();
+  library.libraryFailed = true;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -161,6 +164,39 @@ describe('Receptval', () => {
     click(button('Receptval'));
     expect((dialog()!.querySelector('input[aria-label="Portioner"]') as HTMLInputElement).value).toBe('3');
   });
+});
+
+it('visar recept utan hälsoklassning och filtrerar bort kända nivåer som inte matchar', async () => {
+  const savedRecipe: CandidateRecipe = {
+    id: 'saved',
+    source: 'saved',
+    title: 'Sparad soppa',
+    category: 'dinner',
+    portions: 2,
+    minutes: 20,
+    diets: [],
+    tags: [],
+    ingredients_parsed: [{ name: 'salt', amount: null, unit: null, raw: 'salt' }],
+  };
+  library.libraryFailed = false;
+  library.candidates = [
+    savedRecipe,
+    { ...savedRecipe, source: 'library', id: 'unknown', title: 'Oklassad soppa' },
+    { ...savedRecipe, source: 'library', id: 'healthy', title: 'Hälsosam soppa' },
+    { ...savedRecipe, source: 'library', id: 'indulgent', title: 'Lyxig soppa' },
+  ];
+  library.healthById = new Map([['unknown', null], ['healthy', 'healthy'], ['indulgent', 'indulgent']]);
+
+  click(button('Receptval'));
+  click(button('Hälsosamt'));
+  step('Antal receptidéer', 'Öka', 1);
+  click(button('Använd'));
+  await act(async () => { button('Vad kan jag laga?').click(); });
+
+  const hits = container.querySelector('section[aria-label="Träffar från dina recept och biblioteket"]');
+  expect(Array.from(hits!.querySelectorAll('h3'), (heading) => heading.textContent)).toEqual([
+    'Sparad soppa', 'Oklassad soppa', 'Hälsosam soppa',
+  ]);
 });
 
 describe('request to recipes function', () => {

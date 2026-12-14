@@ -3,14 +3,19 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BottomSheet } from '../../components/Motion/BottomSheet';
 import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
-import { deleteItem, updateItem } from '../inventory/api';
+import { addItem, deleteItem, updateItem } from '../inventory/api';
 import { NutritionPanel } from '../inventory/components/NutritionPanel';
 import { normalizeBarcode } from '../inventory/openfoodfacts';
 import type { Item } from '../inventory/types';
 import { useItems, usePlaces } from '../inventory/hooks';
+import { isAvailable } from '../inventory/availability';
 import { keys } from '../../lib/queryKeys';
+import { useConfirm, useConfirmOutlet } from '../../lib/confirm';
+import { track } from '../../lib/track';
+import { restockAfterDeletion } from '../shopping/match';
 import { checkProduct } from '../shopping/preferences';
 import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
+import { useRestockPrompt } from '../shopping/RestockPrompt';
 import { useSettings } from '../settings/hooks';
 import { fetchProduct } from '../products/api';
 import { lookupProduct, productToScanned } from '../products/lookup';
@@ -22,10 +27,13 @@ import { ScanMergeNotice } from './ScanMergeNotice';
 
 export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const confirmOutlet = useConfirmOutlet();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { settings, ready: settingsReady, error: settingsError } = useSettings(householdId);
+  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +42,18 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const [rescuing, setRescuing] = useState(false);
   const [lookupAttempt, setLookupAttempt] = useState(0);
   const lookupController = useRef<AbortController>(null);
-  const existingItem = items.find((item) => item.barcode === barcode) ?? null;
+  const trackedBarcode = useRef<string | null>(null);
+  // Flera exemplar: välj det som går ut först (utan datum sist).
+  const existingItem = items
+    .filter((item) => item.barcode === barcode && isAvailable(item))
+    .sort((a, b) => (a.expires_on ?? '9999-12-31').localeCompare(b.expires_on ?? '9999-12-31'))[0] ?? null;
+
+  // Logga när snabbkollen visas för en kod. Uppslaget kan köras om separat.
+  useEffect(() => {
+    if (trackedBarcode.current === barcode) return;
+    trackedBarcode.current = barcode;
+    if (barcode) track('scan', 'quick');
+  }, [barcode]);
 
   useEffect(() => {
     if (!householdId) return;
@@ -78,6 +97,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       unit: null,
       expiresOn: null,
     }], requestId);
+    track('item_added', 'scan', { qty_type: 'count' });
     await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
     setAddRequestId(null);
     setActionMessage(place.kind === 'pantry'
@@ -87,18 +107,39 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
 
   async function removeOne(item: Item) {
     if (!householdId) return;
-    if (item.qty_type === 'count' && (item.count ?? 0) > 1) {
-      await updateItem(item.id, { count: (item.count ?? 0) - 1 });
+    let afterDeletion: Item[] | null = null;
+    let undo: () => Promise<unknown>;
+    let text = `${item.name} −1`;
+    const count = item.count ?? 0;
+    const level = item.level ?? 0;
+    if (item.qty_type === 'count' && count > 1) {
+      await updateItem(item.id, { count: count - 1 });
+      undo = () => updateItem(item.id, { count });
       setActionMessage('Antalet har minskats med ett.');
-    } else if (item.qty_type === 'level' && (item.level ?? 0) > 1) {
+    } else if (item.qty_type === 'level' && level > 1) {
       const levels = [0, 0, 1, 2, 3] as const;
-      await updateItem(item.id, { level: levels[item.level ?? 0] });
+      await updateItem(item.id, { level: levels[level] });
+      undo = () => updateItem(item.id, { level });
       setActionMessage('Antalet har minskats med ett.');
     } else {
       await deleteItem(item.id);
+      afterDeletion = restockAfterDeletion(items, item);
       setActionMessage('Varan har tagits bort.');
+      text = `${item.name} borttagen`;
+      const { id, created_at, updated_at, ...input } = item;
+      undo = () => addItem(input);
     }
+    track('item_removed', 'scan', { qty_type: item.qty_type, name: item.name.slice(0, 60) });
     await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+    if (afterDeletion) await askRestock(items, afterDeletion).catch(() => undefined);
+    confirm({
+      text,
+      undo: async () => {
+        await undo();
+        setActionMessage(null);
+        await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      },
+    });
   }
 
   async function runAction(action: () => Promise<void>) {
@@ -146,7 +187,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     });
   }
 
-  return (
+  const sheet = (
     <BottomSheet label="Snabbkoll" onClose={onClose}>
       {(requestClose) => (
         <div className="flex flex-col gap-4">
@@ -231,8 +272,16 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           {lookupError && <p className="sk-small text-status-expired" role="alert">{lookupError}</p>}
           {actionMessage && <p className="sk-small" role="status">{actionMessage}</p>}
           <Button variant="secondary" className="min-h-14! min-w-12" onClick={requestClose}>Stäng</Button>
+          {confirmOutlet && <div ref={confirmOutlet} />}
         </div>
       )}
     </BottomSheet>
+  );
+
+  return (
+    <>
+      {sheet}
+      {restockDialog}
+    </>
   );
 }

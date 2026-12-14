@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import type { RecipeCategory } from './api';
-import type { Recipe } from './usage';
+import { ingredientFromLine, type Recipe } from './usage';
 
 export type { RecipeCategory } from './api';
 
@@ -115,12 +115,13 @@ export async function deleteSavedRecipe(id: string): Promise<void> {
 }
 
 export function recipeToSaved(recipe: Recipe, householdId: string): SavedRecipeInput {
-  // Behåll AI-förslagets ordning och komplettera använda varor med det som saknas.
-  const ingredients = [
-    ...recipe.uses.map(({ name, amount_note }) => (
-      amount_note.trim() ? `${name} – ${amount_note.trim()}` : name
-    )),
-    ...recipe.missing,
+  // Behåll AI-förslagets ordning och spara namnet separat för lagermatchningen.
+  const ingredientsParsed: ParsedIngredient[] = [
+    ...recipe.uses.map(({ name, amount_note }) => {
+      const note = amount_note.trim();
+      return { name, amount: null, unit: null, raw: note ? `${name} – ${note}` : name };
+    }),
+    ...recipe.missing.map(ingredientFromLine),
   ];
   return {
     household_id: householdId,
@@ -128,7 +129,8 @@ export function recipeToSaved(recipe: Recipe, householdId: string): SavedRecipeI
     category: recipe.category,
     portions: recipe.portions,
     minutes: recipe.minutes,
-    ingredients,
+    ingredients: ingredientsParsed.map(({ raw }) => raw),
+    ingredients_parsed: ingredientsParsed,
     steps: recipe.steps,
     source: 'ai',
     source_url: null,
