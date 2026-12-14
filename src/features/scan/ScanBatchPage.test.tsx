@@ -242,24 +242,21 @@ describe('ScanBatchPage', () => {
     });
   }
 
-  it('skickar bara validerade rader och tar bara bort dem efter bekräftat svar', async () => {
+  it('skickar även ofullständiga rader med förval och tar bort dem efter bekräftat svar', async () => {
     let finish!: () => void;
     addScannedItems.mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve(OK); }));
     await scanTwoFound();
     await completeActiveQuickRow();
     await act(async () => button('Fyll i senare').click());
 
-    await act(async () => { button('Lägg till 1 klar').click(); });
+    await act(async () => { button('Lägg till alla').click(); });
     const sent = addScannedItems.mock.calls[0][1].scanned_items;
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toEqual(expect.objectContaining({ barcode }));
+    expect(sent).toHaveLength(2);
     // Före bekräftat svar är båda raderna kvar.
     expect(queueRows()).toHaveLength(2);
 
     await act(async () => finish());
-    const rows = queueRows();
-    expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toContain(otherBarcode);
+    expect(queueRows()).toHaveLength(0);
   });
 
   it('blockerar dubbeltryck medan en sändning pågår', async () => {
@@ -328,7 +325,8 @@ describe('ScanBatchPage', () => {
 
     expect(queueRows()).toHaveLength(2);
     expect(container.querySelector('[aria-label="Snabbifyllning"]')).toBeNull();
-    expect(button('Lägg till 0 klara').disabled).toBe(true);
+    // Den hittade raden går att lägga till även utan ifyllda uppgifter.
+    expect(button('Lägg till 1 klar').disabled).toBe(false);
   });
 
   it.each(['level', 'expiry', 'done'] as const)('läser en sparad rad med gammalt snabbläge %s', async (quick) => {
@@ -343,7 +341,7 @@ describe('ScanBatchPage', () => {
     expect(container.querySelector('[role="alert"]')?.textContent ?? '').not.toMatch(/kunde inte läsas/);
     // En gammal rad utan sparad mängd räknas som ofärdig, så snabbpanelen visas för alla.
     expect(Boolean(container.querySelector('[aria-label="Snabbifyllning"]'))).toBe(true);
-    expect(button('Lägg till 0 klara').disabled).toBe(true);
+    expect(button('Lägg till alla').disabled).toBe(false);
   });
 
   // ---- Hjälpare för färdiga sparade köer ----

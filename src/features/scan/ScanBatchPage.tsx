@@ -268,6 +268,25 @@ export function ScanBatchPage() {
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 
+  // Sparbara uppgifter: allt som saknas eller är ogiltigt får ett förval, så att
+  // en rad aldrig blockerar "Lägg till". Användaren kan fylla i mer i efterhand.
+  function saveDetails(row: BatchRow, product: Product): (BatchEntryDetails & { placeId: string }) | null {
+    const base = effectiveDetails(row, product, places);
+    const placeId = places.some((place) => place.id === base.placeId) ? base.placeId : places[0]?.id ?? null;
+    if (!placeId) return null;
+    const weightOk = base.qtyType !== 'weight'
+      || (base.amount !== null && base.amount > 0 && base.amount <= 100_000 && base.unit !== null);
+    const expiryOk = base.expiresOn !== null && isValidExpiry(base.expiresOn, today);
+    const details: BatchEntryDetails = {
+      ...base,
+      placeId,
+      ...(weightOk ? {} : { qtyType: 'count' as const, amount: null, unit: null }),
+      ...(expiryOk ? {} : { expiresOn: null, dateKind: undefined }),
+    };
+    return isBatchEntryDetails(details) ? { ...details, placeId } : null;
+  }
+
+  // Fullt ifylld rad (styr snabbifyllningspanelen och "klar"-märkningen).
   function isReady(row: BatchRow) {
     const product = queue.lookups[row.barcode]?.product;
     if (!product || row.quick !== 'done' || !hasSelectedQuantity(row)
@@ -281,12 +300,21 @@ export function ScanBatchPage() {
       && isValidExpiry(details.expiresOn, today);
   }
 
+  // Går att skicka även om inte allt är ifyllt.
+  function isSendable(row: BatchRow) {
+    const product = queue.lookups[row.barcode]?.product;
+    if (!product || !product.name.trim() || product.barcode !== row.barcode || !/^\d{8,14}$/.test(product.barcode)
+      || !Number.isSafeInteger(row.count) || row.count < 1 || row.count > MAX_BATCH_SCANS) return false;
+    return saveDetails(row, product) !== null;
+  }
+
   const readyRows = found.filter(isReady);
   const readyRowIds = new Set(readyRows.map((row) => row.id));
   // Skicka de klara raderna i köordning. Resten ligger kvar till nästa batch.
   const rowsToSave: BatchRow[] = [];
   let readyCount = 0;
-  for (const row of readyRows) {
+  const sendableRows = found.filter(isSendable);
+  for (const row of sendableRows) {
     if (rowsToSave.length === MAX_BATCH_ROWS || readyCount + row.count > MAX_BATCH_SCANS) break;
     rowsToSave.push(row);
     readyCount += row.count;
@@ -473,11 +501,11 @@ export function ScanBatchPage() {
       if (!attempt) {
         const items = rowsToSave.map((row) => {
           const product = queue.lookups[row.barcode].product!;
-          const details = effectiveDetails(row, product, places);
-          if (!details.placeId || !isBatchEntryDetails(details) || !product.name.trim()) {
+          const details = saveDetails(row, product);
+          if (!details || !product.name.trim()) {
             throw new Error('En rad saknar uppgifter som behövs för att kunna skickas.');
           }
-          return toScannedItem(row, product, { ...details, placeId: details.placeId }, householdId);
+          return toScannedItem(row, product, details, householdId);
         });
         attempt = { rpcVersion: 2, rowIds: rowsToSave.map((row) => row.id), items };
       }
@@ -701,7 +729,7 @@ export function ScanBatchPage() {
               />
             </div>
           )}
-          {!queue.attempt && rowsToSave.length < readyRows.length && (
+          {!queue.attempt && rowsToSave.length < sendableRows.length && (
             <p className="m-0 sk-small" role="status">
               Högst {MAX_BATCH_ROWS} rader och {MAX_BATCH_SCANS} skanningar per batch. Övriga rader blir kvar i kön.
             </p>
