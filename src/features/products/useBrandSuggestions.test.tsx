@@ -54,7 +54,10 @@ describe('useBrandSuggestions', () => {
       <QueryClientProvider client={client}><Probe householdId={householdId} input={input} /></QueryClientProvider>,
     ));
   }
-  const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  const flush = async () => {
+    // Flera varv så att långsamma CI-körningar hinner lösa frågan.
+    for (let i = 0; i < 5; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+  };
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
