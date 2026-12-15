@@ -157,10 +157,9 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       undo = () => updateItem(item.id, { count });
       setActionMessage('Antalet har minskats med ett.');
     } else if (item.qty_type === 'level' && level > 1) {
-      const levels = [0, 0, 1, 2, 3] as const;
-      await updateItem(item.id, { level: levels[level] });
+      await updateItem(item.id, { level: level >= 3 ? 2 : 1 });
       undo = () => updateItem(item.id, { level });
-      setActionMessage('Antalet har minskats med ett.');
+      setActionMessage('Nivån har sänkts.');
     } else {
       await deleteItem(item.id);
       afterDeletion = restockAfterDeletion(items, item);

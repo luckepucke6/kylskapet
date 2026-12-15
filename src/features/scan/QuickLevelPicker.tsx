@@ -1,42 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-export type QuickLevelChoice = 'unopened' | 4 | 3 | 2 | 1;
+import { getLevelLabel, levelChoices, type LevelChoice } from '../../lib/levels';
 
 interface QuickLevelPickerProps {
   disabled: boolean;
-  onChoose: (choice: QuickLevelChoice) => void;
-  selected?: QuickLevelChoice | null;
-  includeCountChoice?: boolean;
+  onChoose: (choice: LevelChoice) => void;
+  selected?: LevelChoice | null;
 }
 
-const levels: { value: QuickLevelChoice; label: string; fill: number }[] = [
-  { value: 'unopened', label: 'Oöppnad', fill: 100 },
-  { value: 4, label: 'Full', fill: 100 },
-  { value: 3, label: '¾', fill: 75 },
-  { value: 2, label: '½', fill: 50 },
-  { value: 1, label: '¼', fill: 25 },
-];
-const levelsWithoutCountChoice = levels.filter((level) => level.value !== 'unopened');
+const choices = levelChoices.map((value) => ({ value, label: getLevelLabel(value), fill: value * 25 }));
 
 export function QuickLevelPicker({
   disabled,
   onChoose,
   selected = null,
-  includeCountChoice = true,
 }: QuickLevelPickerProps) {
-  const choices = includeCountChoice ? levels : levelsWithoutCountChoice;
   const focusIndex = Math.max(0, choices.findIndex((choice) => choice.value === selected));
   const [dragging, setDragging] = useState(false);
-  const [preview, setPreview] = useState<QuickLevelChoice | null>(null);
+  const [preview, setPreview] = useState<LevelChoice | null>(null);
   const pointerId = useRef<number | null>(null);
-  const previewRef = useRef<QuickLevelChoice | null>(null);
+  const previewRef = useRef<LevelChoice | null>(null);
 
-  const choiceAtPoint = useCallback((x: number, y: number): QuickLevelChoice | null => {
+  const choiceAtPoint = useCallback((x: number, y: number): LevelChoice | null => {
     const target = document.elementFromPoint(x, y)?.closest<HTMLButtonElement>('[data-quick-level]');
     if (!target) return null;
     const value = target.dataset.quickLevel;
     return choices.find((level) => String(level.value) === value)?.value ?? null;
-  }, [choices]);
+  }, []);
 
   useEffect(() => {
     if (!dragging) return undefined;
@@ -105,7 +94,7 @@ export function QuickLevelPicker({
 
   return (
     <div
-      className={`sk-lvlpick sk-lvlpick--quick${includeCountChoice ? '' : ' grid-cols-4!'}`}
+      className="sk-lvlpick sk-lvlpick--quick"
       role="radiogroup"
       aria-label="Nivå"
       onPointerDown={startDrag}

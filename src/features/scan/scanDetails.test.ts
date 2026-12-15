@@ -84,7 +84,7 @@ describe('skanningsdetaljer', () => {
 
   it.each([
     { change: {}, summary: 'Skafferi · 2 st' },
-    { change: { qtyType: 'level', level: 2 }, summary: 'Skafferi · ½ kvar' },
+    { change: { qtyType: 'level', level: 2 }, summary: 'Skafferi · Under hälften' },
     { change: { qtyType: 'weight', amount: 250, unit: 'ml' }, summary: 'Skafferi · 250 ml' },
     { change: { placeId: 'borttagen' }, summary: 'Välj plats · 2 st' },
   ] satisfies { change: Partial<BatchEntryDetails>; summary: string }[])(

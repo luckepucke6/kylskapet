@@ -55,25 +55,26 @@ describe('RowInlineEditor', () => {
     return control!;
   }
 
-  it.each([['Full', 4], ['½', 2]])('väljer nivån %s och sätter antal till ett', (label, level) => {
-    render();
+  it.each([['Mycket kvar', 4], ['Under hälften', 2]])('väljer nivån %s och sätter antal till ett', (label, level) => {
+    render({ ...details, qtyType: 'level' });
 
     act(() => button(`[role="radio"][aria-label="${label}"]`).click());
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...details, qtyType: 'level', level, count: 1 });
   });
 
-  it('byter från nivå till antal när Oöppnad väljs', () => {
+  it('byter från nivå till antal när Antal väljs', () => {
     const half: BatchEntryDetails = { ...details, qtyType: 'level', level: 2, count: 1 };
     render(half);
 
-    act(() => button('[role="radio"][aria-label="Oöppnad"]').click());
+    act(() => buttonWithText('Antal').click());
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...half, qtyType: 'count' });
   });
 
   it('visar Antal bara i antalsläge och kan öka antalet', () => {
     render();
+    expect(container.querySelector('[data-quick-level]')).toBeNull();
     act(() => button('[role="group"][aria-label="Antal"] button[aria-label="Öka"]').click());
     expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...details, count: 4 });
 
@@ -131,7 +132,7 @@ describe('RowInlineEditor', () => {
     render(details, true);
 
     act(() => {
-      button('[role="radio"][aria-label="½"]').click();
+      buttonWithText('Nivå').click();
       button('[role="group"][aria-label="Antal"] button[aria-label="Öka"]').click();
       buttonWithText('Lägg till bäst före').click();
     });

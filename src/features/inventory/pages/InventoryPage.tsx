@@ -7,30 +7,20 @@ import { useHousehold } from '../../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { InventorySearch } from '../components/InventorySearch';
 import { ItemList } from '../components/ItemList';
-import type { Level } from '../../../lib/levels';
-import { useRestockPrompt } from '../../shopping/RestockPrompt';
-import { useItems, usePlaces } from '../hooks';
+import { useInventoryList } from '../useInventoryList';
+import { usePlaces } from '../hooks';
 import { filterInventoryItems } from '../searchItems';
 
 export function InventoryPage() {
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
-  const { items, loading: itemsLoading, error: itemsError, changeLevel } = useItems(householdId);
-  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
+  const { items, loading: itemsLoading, error: itemsError, changeLevel, markDepleted, restockDialog } = useInventoryList(householdId);
   const [query, setQuery] = useState('');
   const inventoryPending = householdLoading || placesLoading || itemsLoading;
   const showSkeletons = useDelayedFlag(inventoryPending);
   const filteredItems = filterInventoryItems(items, query);
   const isSearching = Boolean(query.trim());
 
-  // Ändra nivå och fråga om inköpslistan om varan blev slut.
-  async function handleLevelChange(itemId: string, level: Level) {
-    const before = items;
-    const saved = await changeLevel(itemId, level);
-    if (saved && level === 0) {
-      await askRestock(before, before.map((item) => (item.id === itemId ? saved : item)));
-    }
-  }
 
   return (
     <InventoryFrame back title="Lager" active="pantry">
@@ -67,7 +57,7 @@ export function InventoryPage() {
                     {[0, 1].map((index) => <SkeletonItemCard key={index} visible={showSkeletons} />)}
                   </div>
                 ) : placeItems.length ? (
-                  <ItemList items={placeItems} places={places} onLevelChange={(id, level) => void handleLevelChange(id, level)} />
+                  <ItemList items={placeItems} places={places} onLevelChange={changeLevel} onDeplete={markDepleted} />
                 ) : (
                   <EmptyMessage>Inga varor på den här platsen ännu.</EmptyMessage>
                 )}

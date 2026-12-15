@@ -28,11 +28,13 @@ const GROUP_ORDER: Record<CommandGroup, number> = {
 
 export function buildActionEntries(): PaletteEntry[] {
   return [
-    { id: 'action:new-item', group: 'actions', title: 'Ny vara', subtitle: 'Lägg till i lagret', keywords: ['lägg till', 'skapa', 'skanna'], shortcutId: 'new-item', to: '/vara/ny' },
+    { id: 'action:new-item', group: 'actions', title: 'Ny vara', subtitle: 'Lägg till i lagret', keywords: ['lägg till', 'skapa'], shortcutId: 'new-item', to: '/vara/ny' },
+    { id: 'action:scan-many', group: 'actions', title: 'Skanna flera', subtitle: 'Lägg till varor i rad', keywords: ['streckkod'], to: '/skanna' },
     { id: 'action:home', group: 'actions', title: 'Hem', subtitle: 'Översikt', keywords: ['start', 'översikt'], shortcutId: 'nav-home', to: '/' },
     { id: 'action:inventory', group: 'actions', title: 'Lager', subtitle: 'Alla varor hemma', keywords: ['skafferi', 'varor', 'alla'], shortcutId: 'nav-inventory', to: '/lager' },
     { id: 'action:shopping', group: 'actions', title: 'Inköpslista', subtitle: 'Handla och bocka av', keywords: ['handla', 'butik', 'lista'], shortcutId: 'nav-shopping', to: '/lista' },
     { id: 'action:recipes', group: 'actions', title: 'Recept', subtitle: 'Förslag utifrån lagret', keywords: ['mat', 'laga', 'förslag'], shortcutId: 'nav-recipes', to: '/recept' },
+    { id: 'action:meal-plan', group: 'actions', title: 'Matsedel', subtitle: 'Planera måltider', keywords: ['veckomeny'], to: '/matsedel' },
     { id: 'action:saved-recipes', group: 'actions', title: 'Mina recept', subtitle: 'Sparade recept och favoriter', keywords: ['favoriter', 'sparade', 'recept'], to: '/recept/sparade' },
     { id: 'action:new-recipe', group: 'actions', title: 'Nytt recept', subtitle: 'Spara eller importera recept', keywords: ['importera', 'skapa recept'], to: '/recept/nytt' },
     { id: 'action:staples', group: 'actions', title: 'Alltid hemma', subtitle: 'Grundvaror', keywords: ['grundvaror', 'basvaror'], to: '/grundvaror' },

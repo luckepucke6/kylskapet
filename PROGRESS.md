@@ -1,6 +1,6 @@
 # Progress – Skafferiappen
 
-## ⏭️ Nästa omgång: Förbättringar B (planerad 2026-12-13, inget påbörjat)
+## ⏭️ Nästa omgång: Förbättringar B (steg 1–8, 10, 13, 17, 22–26 klara 2026-12-15; nästa: steg 12 inventeringsläge, sedan 11, 14–16)
 Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 med föreslagen ordning. Börja med bara steg 1–2 (genomgångarna) i en ny session på Sonnet. Migrationer 0035–0039 körs av Lucas i SQL-editorn. Edge-funktionen `recipes` deployar Lucas.
 - [x] 1. G1 Funktionsgenomgång (rapport, inkl. Byt-dialog, kandidatrader, lång Snart slut-lista) 🟩
 - [x] 2. G3 Saknas/överflödigt (rapport + beslut) 🟩🟦
@@ -8,17 +8,17 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [x] 4. QuickCheckSheet väljer exemplaret som går ut först 🟦
 - [x] 5. Receptbuggar: healthLevel-filtret, sparade AI-recept tappar ingredients_parsed 🟨
 - [x] 6. Varuminne (kategori, plats, mängdtyp per namn), migration 0036 🟦🟪
-- [x] 7. Gemensamt inläggningsark: mängd alltid, plats förvald, bäst före valfritt 🟦🟨 (ocommittat)
-- [x] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨 (ocommittat)
+- [x] 7. Gemensamt inläggningsark: mängd alltid, plats förvald, bäst före valfritt 🟦🟨
+- [x] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨
 - [-] 9. Ersatt av 23–24
-- [ ] 10. Tre nivåer: Mycket kvar, Under hälften, Behöver påfyllas (ingen migration) 🟨
+- [x] 10. Tre nivåer: Mycket kvar, Under hälften, Behöver påfyllas (ingen migration) 🟨
 - [ ] 11. Slå ihop Skafferi och Kryddor, migration 0037 (rör produktionsdata) 🟦
 - [ ] 12. Inventeringsläge per plats 🟦🟨
-- [ ] 13. Basvaror styr Snart slut, topp 5 + fäll ihop, migration 0038 🟦🟨
+- [x] 13. Basvaror styr Snart slut, topp 5 + fäll ihop, migration 0038 🟦🟪 (byggt av Codex, Copilot-kvoten slut; 0038 körd)
 - [ ] 14. Gemensam receptvy (AI, bibliotek, sparat) med steg, ingredienser, makron 🟦🟨
 - [ ] 15. Makron i edge-funktionen recipes (Lucas deployar) 🟪
 - [ ] 16. Makron för biblioteks- och sparade recept, migration 0039 🟦🟩
-- [ ] 17. Förenkla enligt G3 (alla förslag godkända 2026-12-13, se docs/reviews/2026-12-innehall.md) (död kod, Fota kvittot, ScanSimulator, dubbla ingångar) 🟩
+- [x] 17. Förenkla enligt G3 (alla förslag godkända 2026-12-13, se docs/reviews/2026-12-innehall.md) (död kod, Fota kvittot, ScanSimulator, dubbla ingångar) 🟩
 - [ ] 18. G2 Designgenomgång + rubrikvikt + unslop 🟦
 - [x] 22. Kvittens-bock i övre hörnet med Ångra (före 7) 🟦🟨
 - [x] 23. Snabb utskanning: en Ta bort-knapp först när varan finns (ersätter 9) 🟨
@@ -28,6 +28,11 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [ ] 19. (valfri) is_cooked, migration 0035 🟦
 - [ ] 20. (valfri) Skanningskön: lås mellan flikar + omförsök i kön 🟪
 - [ ] 21. (valfri) Märken i realtid, recept-id i RecipesPage 🟨
+
+## ✅ Steg 13 byggt och validerat (2026-12-14, committat 2026-12-15 tillsammans med 7–8, 10, 17, 23–26)
+Steg 10 (tre nivåer) och 17 (död kod borttagen: QuickAdd, ComingSoonPage, parse) byggda via delegate-impl; hela sviten grön vid commit: 1 069 tester, tsc grönt. 10 och 17 har ingen separat validator/granskning ännu.
+Migration `0038_item_memory_staple.sql` körd i produktion av Lucas 2026-12-14. SQL-test `item_memory.sql` grönt mot lokal Postgres 17 (alla migrationer + stubbar för auth/roller; testet är psql-fil och ska inte klistras in i SQL-editorn). Snart slut: bara basvaror (nivå 1, styck ≤1, <25 % av förpackning, 100 g utan förpackning), topp 5 + "Visa fler (n)", basvara-flagga på varukortet (`useItemStaple.ts`). `staples` orörda. 98 tester, tsc grönt, validator godkänd efter 1 rättningsrunda.
+Kvar (MINDRE): basvara kan inte avmarkeras för vara som saknas i lagret (inställningsvy?); Snart slut döljs för alla basvaror medan viktvarors produktuppslag pågår; localStorage utan try/catch i ShoppingPage.test.tsx.
 
 ## ✅ Steg 7–8 byggda (2026-12-14, ocommittat)
 `AddSheet` (features/inventory/AddSheet/) används av ItemFormPage, skanning, QuickCheckSheet och inköpslistan; PlusSheet söker i varuminnet. 1 048 tester, tsc grönt. Granskning: validator + codex-reviewer (agy-reviewer ej körd, Gemini-kvoten var slut), 5 VIKTIGA rättade. savedPlace före minne är avsiktligt.

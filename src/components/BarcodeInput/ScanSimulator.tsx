@@ -1,23 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router-dom';
 import { Button } from '../Button';
 
 const KNOWN_CODES = ['3017620422003', '5449000000996'];
 // Interna testnummer för uppslag som ska kunna gå vidare som okända.
 const UNKNOWN_CODES = ['0200000000004', '0200000000011'];
-const BATCH_CODES = Array.from({ length: 10 }, (_, index) => [
-  KNOWN_CODES[index % KNOWN_CODES.length],
-  UNKNOWN_CODES[index % UNKNOWN_CODES.length],
-]).flat();
 
-export function ScanSimulator() {
-  const { search } = useLocation();
-  const visible = import.meta.env.DEV || new URLSearchParams(search).get('scandev') === '1';
-
-  return visible ? <SimulatorPanel /> : null;
+function batchCodes() {
+  return Array.from({ length: 10 }, (_, index) => [
+    KNOWN_CODES[index % KNOWN_CODES.length],
+    UNKNOWN_CODES[index % UNKNOWN_CODES.length],
+  ]).flat();
 }
 
-function SimulatorPanel() {
+export function ScanSimulator() {
   const [code, setCode] = useState(KNOWN_CODES[0]);
   const [running, setRunning] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -77,7 +72,7 @@ function SimulatorPanel() {
         </label>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={running}>Skanna kod</Button>
-          <Button variant="secondary" disabled={running} onClick={() => simulate(BATCH_CODES)}>20 i rad</Button>
+          <Button variant="secondary" disabled={running} onClick={() => simulate(batchCodes())}>20 i rad</Button>
         </div>
       </form>
     </details>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { track } from '../../lib/track';
 import type { ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { BarcodeScanner } from '../../components/BarcodeScanner/BarcodeScanner';
 import { Button } from '../../components/Button';
@@ -21,10 +21,13 @@ import type { Item, ItemCategory } from '../inventory/types';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { getLevelLabel } from '../../lib/levels';
 import { isAvailable } from '../inventory/availability';
+import { normalizeItemName } from '../inventory/itemMemory';
 import type { ScannedProduct } from '../inventory/openfoodfacts';
 import { lookupProduct, productToScanned } from '../products/lookup';
+import { fetchProduct } from '../products/api';
 import { useSettings } from '../settings/hooks';
 import { lowStockSuggestions, matchPantry, matchShoppingItems, searchItems, suggestRestock } from './match';
+import { useItemStapleNames } from './useItemStaple';
 import { checkProduct, type ProductCheck } from './preferences';
 import { PreferenceFeedback } from './PreferenceFeedback';
 import { useShoppingItems } from './hooks';
@@ -129,6 +132,7 @@ export function ShoppingPage() {
   const queryClient = useQueryClient();
   const { items, loading: itemsLoading, error: itemsError, refresh: refreshItems } = useItems(householdId);
   const { memory } = useItemMemory(householdId);
+  const { data: stapleNames, error: stapleNamesError } = useItemStapleNames(householdId);
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const [name, setName] = useState('');
@@ -149,6 +153,7 @@ export function ShoppingPage() {
   const [scanBusy, setScanBusy] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
   const [showPutAway, setShowPutAway] = useState(false);
+  const [showMoreLowStock, setShowMoreLowStock] = useState(false);
   const [deferredDoneMoves, setDeferredDoneMoves] = useState<Record<string, boolean>>({});
   const rowMoveTimers = useRef(new Map<string, number>());
   const shoppingEntranceShown = useRef(false);
@@ -163,6 +168,7 @@ export function ShoppingPage() {
   useEffect(() => {
     setPutAwayQueue([]);
     setShowPutAway(false);
+    setShowMoreLowStock(false);
     setPendingScanAdd(null);
     setDeferredDoneMoves({});
     busyRows.current.clear();
@@ -179,11 +185,28 @@ export function ShoppingPage() {
   const restockSuggestionNames = new Set(
     restockSuggestions.map(({ name: suggestionName }) => suggestionName.trim().toLocaleLowerCase('sv')),
   );
+  const barcodes = [...new Set(items.flatMap((item) => (
+    item.qty_type === 'weight' && item.barcode && isAvailable(item) && stapleNames?.has(normalizeItemName(item.name))
+      ? [item.barcode]
+      : []
+  )))];
+  const packageQueries = useQueries({
+    queries: barcodes.map((barcode) => queryOptions({
+      queryKey: ['product', householdId, barcode],
+      queryFn: ({ signal }) => fetchProduct(householdId!, barcode, signal),
+      enabled: Boolean(householdId),
+    })),
+  });
+  const packageWeights = new Map<string, number>();
+  for (const { data: product } of packageQueries) {
+    if (product?.packageWeightG) packageWeights.set(product.barcode, product.packageWeightG);
+  }
   // Undvik att visa samma namn både som slut och snart slut.
-  const lowStockSuggestionItems = !loading && !itemsLoading
-    ? lowStockSuggestions(items, staples, openShoppingNames)
+  const lowStockSuggestionItems = !loading && !itemsLoading && stapleNames && !packageQueries.some((query) => query.isPending)
+    ? lowStockSuggestions(items, staples, openShoppingNames, stapleNames, packageWeights)
       .filter((item) => !restockSuggestionNames.has(item.name.trim().toLocaleLowerCase('sv')))
     : [];
+  const moreLowStockCount = lowStockSuggestionItems.length - 5;
   const searchMatch = pantryQuery.trim() ? matchPantry(pantryQuery.trim(), items, staples) : null;
   const suggestions = !itemsLoading && pantryQuery.trim() && !suggestionsDismissed
     ? searchItems(pantryQuery.trim(), items).slice(0, 6)
@@ -520,6 +543,7 @@ export function ShoppingPage() {
       {shoppingError && <ErrorMessage>{shoppingError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
+      {stapleNamesError && <ErrorMessage>{stapleNamesError.message}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
 
@@ -788,17 +812,26 @@ export function ShoppingPage() {
         <section>
           <h2 className="text-base font-semibold">Snart slut – lägg till?</h2>
           <div className="flex flex-wrap gap-2">
-            {lowStockSuggestionItems.map((item) => (
-              <button
+            {(showMoreLowStock ? lowStockSuggestionItems : lowStockSuggestionItems.slice(0, 5)).map((item) => (
+              <Button
                 key={`${item.id}-${item.name}`}
-                type="button"
-                className="sk-quick-chip"
+                variant="soft"
                 onClick={() => void runAction(() => addShoppingItem(item.name))}
               >
                 {item.name}
-              </button>
+              </Button>
             ))}
           </div>
+          {moreLowStockCount > 0 && (
+            <Button
+              variant="secondary"
+              className="mt-2"
+              aria-expanded={showMoreLowStock}
+              onClick={() => setShowMoreLowStock((show) => !show)}
+            >
+              {showMoreLowStock ? 'Visa färre' : `Visa fler (${moreLowStockCount})`}
+            </Button>
+          )}
         </section>
       )}
 

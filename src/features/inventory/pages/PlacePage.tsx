@@ -10,9 +10,8 @@ import { useHousehold } from '../../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../components/InventoryFrame';
 import { ItemList } from '../components/ItemList';
 import { InventorySearch } from '../components/InventorySearch';
-import type { Level } from '../../../lib/levels';
-import { useRestockPrompt } from '../../shopping/RestockPrompt';
-import { useItems, usePlaces } from '../hooks';
+import { useInventoryList } from '../useInventoryList';
+import { usePlaces } from '../hooks';
 import { filterInventoryItems } from '../searchItems';
 
 const placePageStyle: Record<string, { color: string; illustration: IllustrationName }> = {
@@ -31,23 +30,14 @@ export function PlacePage() {
   const reduced = useReducedMotion();
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
-  const { items, loading: itemsLoading, error: itemsError, changeLevel } = useItems(householdId, id);
+  const { items, loading: itemsLoading, error: itemsError, changeLevel, markDepleted, restockDialog } = useInventoryList(householdId);
   const [query, setQuery] = useState('');
-  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const routeState = location.state as { name?: string; fromPlaceCard?: boolean } | null;
   const stateName = routeState?.name;
   const sharedTransition = Boolean(routeState?.fromPlaceCard && id && !reduced);
   const pending = householdLoading || placesLoading || itemsLoading;
   const showSkeletons = useDelayedFlag(pending);
 
-  // Ändra nivå och fråga om inköpslistan om varan blev slut.
-  async function handleLevelChange(itemId: string, level: Level) {
-    const before = items;
-    const saved = await changeLevel(itemId, level);
-    if (saved && level === 0) {
-      await askRestock(before, before.map((item) => (item.id === itemId ? saved : item)));
-    }
-  }
   const place = places.find((candidate) => candidate.id === id);
   const placeItems = items.filter((item) => item.place_id === id);
   const filteredPlaceItems = filterInventoryItems(placeItems, query);
@@ -108,7 +98,8 @@ export function PlacePage() {
               items={filteredPlaceItems}
               places={places}
               enterDelay={sharedTransition ? duration.slow : 0}
-              onLevelChange={(itemId, level) => void handleLevelChange(itemId, level)}
+              onLevelChange={changeLevel}
+              onDeplete={markDepleted}
             />
           ) : (
             <EmptyMessage>Det finns inga varor här ännu. <Link className="font-bold text-ink" to="/vara/ny" state={{ backgroundLocation: location }}>Lägg till en vara</Link>.</EmptyMessage>

@@ -2,11 +2,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Stepper } from './Choice';
+import { LevelPicker, Stepper } from './Choice';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe('Stepper', () => {
+describe('Choice', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -21,6 +21,21 @@ describe('Stepper', () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  it('LevelPicker visar 3 som Mycket kvar och väljer bara 4, 2 eller 1', () => {
+    const onChange = vi.fn();
+    act(() => root.render(<LevelPicker level={3} onChange={onChange} />));
+    const radios = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    expect(radios.map((radio) => radio.textContent)).toEqual(['Mycket kvar', 'Under hälften', 'Behöver påfyllas']);
+    expect(radios[0].getAttribute('aria-checked')).toBe('true');
+    act(() => {
+      radios[0].click();
+      radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      radios[2].click();
+    });
+    expect(document.activeElement).toBe(radios[1]);
+    expect(onChange.mock.calls).toEqual([[4], [2], [1]]);
   });
 
   it('omits spinbutton/aria-value* attributes and points aria-describedby to arrow hint', () => {

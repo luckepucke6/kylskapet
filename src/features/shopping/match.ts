@@ -1,5 +1,6 @@
 import type { Item, Staple } from '../inventory/types';
 import { isAvailable } from '../inventory/availability';
+import { normalizeItemName } from '../inventory/itemMemory';
 
 export type PantryMatch =
   | { type: 'item'; item: PantryItem }
@@ -98,13 +99,6 @@ function normalizedName(name: string): string {
   return words(name).join(' ');
 }
 
-export function isLow(item: Item): boolean {
-  if (!isAvailable(item)) return false;
-  if (item.qty_type === 'level') return (item.level ?? 0) === 1;
-  if (item.qty_type === 'count') return (item.count ?? 0) <= 1;
-  return (item.amount ?? 0) < 100;
-}
-
 export function asDepleted(item: Item): Item {
   if (item.qty_type === 'level') return { ...item, level: 0 };
   if (item.qty_type === 'count') return { ...item, count: 0 };
@@ -121,12 +115,12 @@ export function restockAfterDeletion(items: Item[], deleted: Item): Item[] | nul
   return items.map((item) => (item.id === deleted.id ? asDepleted(item) : item));
 }
 
-// Gruppen är "snart slut" när summan per mängdtyp/enhet är låg (samma regel som inköpsförslagen).
+// Behåll gränsen som används i Alltid hemma och vid påfyllningsfrågan.
 export function isGroupLow(items: Item[]): boolean {
   return availableItemsAreLow(items);
 }
 
-function availableItemsAreLow(items: Item[]): boolean {
+function availableItemsAreLow(items: Item[], weightLimit: (group: Item[]) => number = () => 100): boolean {
   const groups = new Map<string, Item[]>();
   for (const item of items.filter(isAvailable)) {
     const unit = item.qty_type === 'weight' ? item.unit ?? 'null' : '';
@@ -146,7 +140,7 @@ function availableItemsAreLow(items: Item[]): boolean {
     if (first.qty_type === 'count') {
       return group.reduce((sum, item) => sum + (item.count ?? 0), 0) <= 1;
     }
-    return group.reduce((sum, item) => sum + (item.amount ?? 0), 0) < 100;
+    return group.reduce((sum, item) => sum + (item.amount ?? 0), 0) < weightLimit(group);
   });
 }
 
@@ -154,25 +148,36 @@ export function lowStockSuggestions(
   items: Item[],
   staples: Staple[],
   shoppingNames: string[],
+  stapleNames: ReadonlySet<string>,
+  packageWeights: ReadonlyMap<string, number> = new Map(),
 ): Item[] {
   const groups = new Map<string, Item[]>();
   for (const item of items) {
-    const key = normalizedName(item.name);
-    if (!key) continue;
+    const key = normalizeItemName(item.name);
+    if (!stapleNames.has(key) || !isAvailable(item)) continue;
     const group = groups.get(key);
     if (group) group.push(item);
     else groups.set(key, [item]);
   }
 
+  const weightLimit = (group: Item[]) => {
+    // När flera förpackningar delar namn, jämför den totala mängden med den största kända förpackningen.
+    const packageSize = Math.max(...group.map(({ barcode }) => packageWeights.get(barcode ?? '') ?? 0));
+    return packageSize > 0 ? packageSize * 0.25 : 100;
+  };
   const knownNames = [...staples.map(({ name }) => name), ...shoppingNames];
   return [...groups.values()]
-    .filter((group) => group.some(isAvailable) && availableItemsAreLow(group))
     .filter((group) => !knownNames.some((name) => namesMatch(group[0].name, name)))
-    .flatMap((group) => {
-      const representative = group.find((item) => isAvailable(item) && isLow(item));
-      return representative ? [representative] : [];
-    })
-    .sort((left, right) => left.name.localeCompare(right.name, 'sv'));
+    .filter((group) => availableItemsAreLow(group, weightLimit))
+    .map((group) => ({
+      item: group[0],
+      // Senaste ändringen av lagret är den närmaste sparade tiden för när gruppen blev låg.
+      changedAt: Math.max(...group.map((item) => Date.parse(item.updated_at) || Date.parse(item.created_at) || 0)),
+    }))
+    .sort((left, right) => (
+      left.changedAt - right.changedAt || left.item.name.localeCompare(right.item.name, 'sv')
+    ))
+    .map(({ item }) => item);
 }
 
 export function shouldAskRestock(

@@ -5,7 +5,8 @@ import { isEditableTarget } from '../../lib/keyboardShortcuts';
 import { nextDateKind, type Place } from '../inventory/types';
 import { AddSheet, categories } from '../inventory/AddSheet';
 import type { BatchEntryDetails } from './batchQueue';
-import { QuickLevelPicker, type QuickLevelChoice } from './QuickLevelPicker';
+import { displayLevel, type Level, type LevelChoice } from '../../lib/levels';
+import { QuickLevelPicker } from './QuickLevelPicker';
 
 interface QuickPanelOptions {
   name: string;
@@ -51,11 +52,9 @@ export function RowInlineEditor({
     else onChange(next);
   }
 
-  function chooseLevel(choice: QuickLevelChoice) {
+  function chooseLevel(choice: LevelChoice) {
     if (isEditableTarget(document.activeElement)) blurActiveElement();
-    update(choice === 'unopened'
-      ? { ...details, qtyType: 'count' }
-      : { ...details, qtyType: 'level', count: 1, level: choice }, true);
+    update({ ...details, qtyType: 'level', count: 1, level: choice }, true);
   }
 
   function changeCount(count: number) {
@@ -87,6 +86,7 @@ export function RowInlineEditor({
     update({
       ...details,
       qtyType,
+      ...(qtyType === 'level' ? { count: 1, level: displayLevel(details.level as Level) || 4 } : {}),
       ...(qtyType === 'weight'
         ? { amount, unit }
         : {}),
@@ -111,29 +111,26 @@ export function RowInlineEditor({
         allowNone={!quickPanel}
         onDateKind={(dateKind) => update({ ...details, dateKind })}
         quantity={<>
-          {quickPanel && (
-            <fieldset className="m-0 border-0 p-0" disabled={disabled} aria-invalid={!quickPanel.quantitySelected}>
-              <legend className="sk-field-label">Mängd</legend>
-              <SegmentedControl
-                label={`Mängdtyp för ${quickPanel.name}`}
-                options={[
-                  { value: 'level', label: 'Nivå' },
-                  { value: 'count', label: 'Antal' },
-                  { value: 'weight', label: 'g/ml' },
-                ]}
-                value={details.qtyType}
-                onChange={changeQuantityType}
-              />
-            </fieldset>
-          )}
-          {(!isWeight && (!quickPanel || !isCount)) && (
+          <fieldset className="m-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel && !quickPanel.quantitySelected}>
+            <legend className="sk-field-label">Mängd</legend>
+            <SegmentedControl
+              label={quickPanel ? `Mängdtyp för ${quickPanel.name}` : 'Mängdtyp'}
+              options={[
+                { value: 'level', label: 'Nivå' },
+                { value: 'count', label: 'Antal' },
+                { value: 'weight', label: 'g/ml' },
+              ]}
+              value={details.qtyType}
+              onChange={changeQuantityType}
+            />
+          </fieldset>
+          {!isWeight && !isCount && (
             <QuickLevelPicker
               disabled={disabled}
-              includeCountChoice={!quickPanel}
               onChoose={chooseLevel}
               selected={quickPanel && !quickPanel.quantitySelected
                 ? null
-                : isCount ? 'unopened' : details.level as QuickLevelChoice}
+                : displayLevel(details.level as Level) || null}
             />
           )}
           {(isCount || isWeight) && (

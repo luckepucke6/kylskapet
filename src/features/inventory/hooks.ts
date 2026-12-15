@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getPlaces, fetchItems, fetchStaples, fetchItemMemory, updateItem as saveItem } from './api';
+import { deleteItem, getPlaces, fetchItems, fetchStaples, fetchItemMemory, updateItem as saveItem } from './api';
 import type { Item, Staple } from './types';
-import type { Level } from '../../lib/levels';
+import type { LevelChoice } from '../../lib/levels';
 import { keys } from '../../lib/queryKeys';
 
 export function usePlaces(householdId: string | null) {
@@ -50,7 +50,7 @@ export function useItems(householdId: string | null, placeId?: string) {
   const items = query.data ?? [];
 
   // Returnerar den sparade varan (eller null om inget sparades).
-  const changeLevel = useCallback(async (id: string, level: Level): Promise<Item | null> => {
+  const changeLevel = useCallback(async (id: string, level: LevelChoice): Promise<Item | null> => {
     if (id.startsWith('temp-')) return null;
     if (changing.current.has(id)) return null;
     changing.current.add(id);
@@ -58,7 +58,7 @@ export function useItems(householdId: string | null, placeId?: string) {
     // Avbryt pågående hämtningar innan vi tar ögonblicksbilden
     if (householdId) await queryClient.cancelQueries({ queryKey: keys.items(householdId) });
     const previous = queryClient.getQueryData<Item[]>(keys.items(householdId ?? '', placeId))?.find((item) => item.id === id);
-    if (!previous) return null;
+    if (previous?.qty_type !== 'level') return null;
     const version = (changeVersions.current.get(id) ?? 0) + 1;
     changeVersions.current.set(id, version);
     setMutationError(null);
@@ -91,12 +91,30 @@ export function useItems(householdId: string | null, placeId?: string) {
     }
   }, [householdId, placeId, queryClient]);
 
+  const removeLevelItem = useCallback(async (item: Item) => {
+    if (!householdId || item.qty_type !== 'level' || item.id.startsWith('temp-') || changing.current.has(item.id)) return false;
+    changing.current.add(item.id);
+    setMutationError(null);
+    try {
+      await deleteItem(item.id);
+      void queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
+      void queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
+      return true;
+    } catch (reason) {
+      setMutationError(reason instanceof Error ? reason.message : 'Kunde inte ta bort varan.');
+      return false;
+    } finally {
+      changing.current.delete(item.id);
+    }
+  }, [householdId, queryClient]);
+
   return {
     items,
     loading: Boolean(householdId) && query.isPending,
     error: mutationError ?? (query.error instanceof Error ? query.error.message : null),
     refresh: query.refetch,
     changeLevel,
+    removeLevelItem,
   };
 }
 

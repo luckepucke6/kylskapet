@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../Button';
 import { useAuth } from '../../features/auth/AuthProvider';
 import {
@@ -23,6 +23,14 @@ export function dispatchShortcut(key: string): void {
 
 export function KeyboardShortcutsController() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigateTo = useCallback((to: string) => {
+    if (to === '/vara/ny') {
+      if (location.pathname !== to) navigate(to, { state: { backgroundLocation: location } });
+      return;
+    }
+    navigate(to);
+  }, [location, navigate]);
   const { session } = useAuth();
   const { bindings } = useShortcutBindings();
   const [helpOpen, setHelpOpen] = useState(false);
@@ -162,7 +170,7 @@ export function KeyboardShortcutsController() {
 
       if (action.type === 'navigate') {
         event.preventDefault();
-        navigate(action.to);
+        navigateTo(action.to);
         return;
       }
 
@@ -186,7 +194,7 @@ export function KeyboardShortcutsController() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener(SHORTCUT_DISPATCH_EVENT, onShortcut);
     };
-  }, [bindings, focusMainNav, focusPageSearch, helpOpen, navigate, paletteOpen, session]);
+  }, [bindings, focusMainNav, focusPageSearch, helpOpen, navigateTo, paletteOpen, session]);
 
   if (!session) return null;
 
@@ -195,6 +203,7 @@ export function KeyboardShortcutsController() {
       {paletteOpen && (
         <CommandPalette
           bindings={bindings}
+          onNavigate={navigateTo}
           onClose={() => setPaletteOpen(false)}
           onFocusSearch={() => {
             focusPageSearch();

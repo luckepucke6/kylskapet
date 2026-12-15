@@ -81,7 +81,7 @@ describe('formatInventoryText', () => {
 
     expect(output).toBe(
       [
-        'Kylskåp\n- Mjölk: ¾ kvar (Datum 2026-12-05)\n- Ägg: 6 st (Datum 2026-11-30, passerat)',
+        'Kylskåp\n- Mjölk: Mycket kvar (Datum 2026-12-05)\n- Ägg: 6 st (Datum 2026-11-30, passerat)',
         'Återvinning\n',
         'Övre skåp\n- Pasta: 500 g',
         'Alltid hemma\n- Salt\n- Ättika',

@@ -388,6 +388,17 @@ describe('QuickCheckSheet', () => {
     expect(addScannedItems).not.toHaveBeenCalled();
   });
 
+  it.each([[4, 2], [3, 2], [2, 1], [1, 0]])('sänker nivå %i ett synligt steg', async (level, next) => {
+    useItems.mockReturnValue({ items: [{ ...item, qty_type: 'level', count: null, level }], loading: false, error: null });
+    await render();
+    await act(async () => button('Ta bort')!.click());
+    if (next) expect(updateItem).toHaveBeenCalledExactlyOnceWith(item.id, { level: next });
+    else {
+      expect(deleteItem).toHaveBeenCalledExactlyOnceWith(item.id);
+      expect(updateItem).not.toHaveBeenCalled();
+    }
+  });
+
   it.each([
     { count: 2, message: 'Antalet har minskats med ett.' },
     { count: 1, message: 'Varan har tagits bort.' },

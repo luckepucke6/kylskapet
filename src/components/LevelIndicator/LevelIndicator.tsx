@@ -1,10 +1,9 @@
 import { useId } from 'react';
-import type { Level } from '../../lib/levels';
-import { getLevelLabel } from '../../lib/levels';
+import { displayLevel, getLevelLabel, levelChoices, type Level, type LevelChoice } from '../../lib/levels';
 
 export interface LevelIndicatorProps {
   level: Level;
-  onLevelChange: (level: Level) => void;
+  onLevelChange: (level: LevelChoice) => void;
   large?: boolean;
   className?: string;
 }
@@ -17,9 +16,7 @@ export function LevelIndicator({
 }: LevelIndicatorProps) {
   const labelId = useId();
 
-  function chooseLevel(segment: number) {
-    onLevelChange(level === segment ? (segment - 1) as Level : segment as Level);
-  }
+  const current = displayLevel(level);
 
   return (
     <div className={`sk-level ${className}`.trim()}>
@@ -29,15 +26,15 @@ export function LevelIndicator({
         aria-label="Ändra nivå"
         aria-describedby={labelId}
       >
-        {[1, 2, 3, 4].map((segment) => (
+        {[...levelChoices].reverse().map((segment) => (
           <button
             key={segment}
             type="button"
-            aria-label={`Sätt nivå ${getLevelLabel(segment as Level)}`}
-            aria-pressed={level >= segment}
-            onClick={() => chooseLevel(segment)}
+            aria-label={`Sätt nivå ${getLevelLabel(segment)}`}
+            aria-pressed={current === segment}
+            onClick={() => onLevelChange(segment)}
           >
-            <span className={level >= segment ? 'on' : ''} />
+            <span className={current >= segment ? 'on' : ''} />
           </button>
         ))}
       </div>

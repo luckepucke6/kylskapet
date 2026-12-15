@@ -41,6 +41,9 @@ const items = [
   makeItem('ostkex', 'Ostkex', 'skafferi'),
   makeItem('knäckebröd', 'Knäckebröd', 'skafferi'),
 ];
+const removeLevelItem = vi.fn(async () => true);
+const askRestock = vi.fn(async () => undefined);
+let inventory = items;
 const changeLevel = vi.fn(async () => null);
 
 vi.mock('../../auth/useHousehold', () => ({
@@ -49,12 +52,12 @@ vi.mock('../../auth/useHousehold', () => ({
 
 vi.mock('../hooks', () => ({
   // Returnera båda platsernas varor även för en platsrutt så att sidans avgränsning testas.
-  useItems: vi.fn(() => ({ items, loading: false, error: null, changeLevel })),
+  useItems: vi.fn(() => ({ items: inventory, loading: false, error: null, changeLevel, removeLevelItem })),
   usePlaces: () => ({ places, loading: false, error: null }),
 }));
 
 vi.mock('../../shopping/RestockPrompt', () => ({
-  useRestockPrompt: () => ({ askRestock: vi.fn(), dialog: null }),
+  useRestockPrompt: () => ({ askRestock, dialog: null }),
 }));
 
 vi.mock('../../shopping/hooks', () => ({
@@ -68,6 +71,7 @@ describe('lagersökning på sidorna', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
+    inventory = items;
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -163,7 +167,7 @@ describe('lagersökning på sidorna', () => {
   it('söker och återställer bara varorna på den öppna platsen', () => {
     render('/plats/kyl');
     const input = searchInput('Sök i Kyl');
-    expect(useItems).toHaveBeenCalledWith('hh-1', 'kyl');
+    expect(useItems).toHaveBeenCalledWith('hh-1');
     expect(visibleItems()).toEqual(['Mjölk', 'Färskost']);
 
     search(input, 'ost');
@@ -181,6 +185,31 @@ describe('lagersökning på sidorna', () => {
     expect(container.textContent).not.toContain('Inga varor matchar');
   });
 
+  it('visar äldre nivå 3 som Mycket kvar och inga nivåknappar för styckvaror', () => {
+    inventory = [
+      { ...items[0], level: 3 },
+      { ...items[1], qty_type: 'count', count: 2, level: null },
+    ];
+    render('/lager');
+    const [milk, cheese] = container.querySelectorAll('article');
+    expect(milk.querySelectorAll('[aria-pressed]')).toHaveLength(3);
+    expect(milk.querySelector('[aria-pressed="true"]')?.getAttribute('aria-label')).toBe('Sätt nivå Mycket kvar');
+    expect(cheese.querySelector('[aria-label="Ändra nivå"]')).toBeNull();
+    expect(cheese.textContent).not.toContain('Slut');
+  });
+
+  it.each([true, false])('tar bort varan och frågar bara för sista exemplaret (fler kvar: %s)', async (duplicate) => {
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    inventory = duplicate ? [items[0], makeItem('extra', 'Mjölk', 'skafferi')] : [items[0]];
+    render('/plats/kyl');
+    const button = [...container.querySelectorAll('button')].find((candidate) => candidate.textContent === 'Slut');
+    await act(async () => button!.click());
+    expect(removeLevelItem).toHaveBeenCalledExactlyOnceWith(items[0]);
+    expect(changeLevel).not.toHaveBeenCalled();
+    if (duplicate) expect(askRestock).not.toHaveBeenCalled();
+    else expect(askRestock).toHaveBeenCalledExactlyOnceWith(inventory, [{ ...items[0], level: 0 }]);
+  });
+
   it.each([
     ['/lager', 'Sök i lagret'],
     ['/plats/kyl', 'Sök i Kyl'],
@@ -189,7 +218,7 @@ describe('lagersökning på sidorna', () => {
     search(searchInput(label), 'färsk');
     expect(visibleItems()).toEqual(['Färskost']);
 
-    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Sätt nivå ½ kvar"]');
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Sätt nivå Under hälften"]');
     expect(button).not.toBeNull();
     await act(async () => button!.click());
 

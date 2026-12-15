@@ -3,7 +3,6 @@ import { isAvailable } from '../inventory/availability';
 import type { Staple } from '../inventory/types';
 import {
   isGroupLow,
-  isLow,
   lowStockSuggestions,
   matchPantry,
   matchShoppingItems,
@@ -306,47 +305,62 @@ describe('search_terms med null', () => {
   });
 });
 
-describe('isLow', () => {
-  it('markerar nivå 1 som låg men inte nivå 2', () => {
-    expect(isLow(item('Mjölk', { level: 1 }))).toBe(true);
-    expect(isLow(item('Mjölk', { level: 2 }))).toBe(false);
-  });
-
-  it('markerar count 1 som låg men inte count 2', () => {
-    expect(isLow(item('Ägg', { qty_type: 'count', count: 1, level: null }))).toBe(true);
-    expect(isLow(item('Ägg', { qty_type: 'count', count: 2, level: null }))).toBe(false);
-  });
-
-  it('markerar vikt under 100 som låg (99) men inte 100', () => {
-    expect(isLow(item('Ost', { qty_type: 'weight', amount: 99, unit: 'g', level: null }))).toBe(true);
-    expect(isLow(item('Ost', { qty_type: 'weight', amount: 100, unit: 'g', level: null }))).toBe(false);
-  });
-});
-
 describe('lowStockSuggestions', () => {
+  it('matchar basvarans normaliserade namn och föreslår nivå 1 eller ett styck', () => {
+    const milk = item('  MJO\u0308LK\t naturell  ', { level: 1 });
+    const eggs = item('Ägg', { qty_type: 'count', count: 1, level: null });
+    const items = [
+      milk,
+      eggs,
+      item('Ris', { level: 2 }),
+      item('Päron', { qty_type: 'count', count: 2, level: null }),
+      item('Smör', { level: 1 }),
+      item('Mjölk', { level: 1 }),
+    ];
+    expect(lowStockSuggestions(items, [], [], new Set(['mjölk naturell', 'ägg', 'ris', 'päron'])))
+      .toEqual([milk, eggs]);
+  });
+
+  it.each([
+    { packageSize: 500, amount: 124, expected: true },
+    { packageSize: 500, amount: 125, expected: false },
+    { packageSize: undefined, amount: 99, expected: true },
+    { packageSize: undefined, amount: 100, expected: false },
+    { packageSize: undefined, amount: 0, expected: false },
+  ])('bedömer om $amount g är snart slut med förpackningsvikt $packageSize', ({ packageSize, amount, expected }) => {
+    const cheese = item('Ost', { qty_type: 'weight', amount, unit: 'g', level: null, barcode: '500' });
+    const weights = packageSize ? new Map([['500', packageSize]]) : new Map<string, number>();
+    expect(lowStockSuggestions([cheese], [], [], new Set(['ost']), weights)).toEqual(expected ? [cheese] : []);
+  });
+
+  it('sorterar efter senaste lagerändringen med den äldsta först', () => {
+    const oldest = item('Te', { level: 1, updated_at: '2026-12-01T10:00:00Z' });
+    const newest = item('Apelsin', { level: 1, updated_at: '2026-12-09T10:00:00Z' });
+    expect(lowStockSuggestions([newest, oldest], [], [], new Set(['te', 'apelsin']))).toEqual([oldest, newest]);
+  });
+
   it('ger inte "snart slut" när två nivå-1-varor med samma namn summerar till 2', () => {
     // Två öppnade förpackningar på nivå 1 motsvarar tillsammans nivå 2.
     const first = item('Mjölk', { id: 'mjolk-1', level: 1 });
     const second = item('Mjölk', { id: 'mjolk-2', level: 1 });
 
-    expect(lowStockSuggestions([first, second], [], [])).toEqual([]);
+    expect(lowStockSuggestions([first, second], [], [], new Set(['mjölk']))).toEqual([]);
   });
 
   it('ger inte "snart slut" när en nivå-1-vara kombineras med en nivå-4-vara', () => {
     const lowMilk = item('Mjölk', { id: 'mjolk-low', level: 1 });
     const fullMilk = item('Mjölk', { id: 'mjolk-full', level: 4 });
 
-    expect(lowStockSuggestions([lowMilk, fullMilk], [], [])).toEqual([]);
+    expect(lowStockSuggestions([lowMilk, fullMilk], [], [], new Set(['mjölk']))).toEqual([]);
   });
 
-  it('filtrerar bort basvaror (staple) och varor som redan finns i shoppingNames', () => {
+  it('filtrerar bort varor i Alltid hemma och på inköpslistan', () => {
     const oil = item('Olivolja', { level: 1 });
     const oatMilk = item('Havremjölk', { level: 1 });
     const butter = item('Smör', { level: 1 });
 
-    // Basvara och vara på inköpslistan ska inte föreslås, men övrig låg vara ska vara kvar.
     expect(
-      lowStockSuggestions([oil, oatMilk, butter], [staple('olivolja')], ['havremjölk']),
+      lowStockSuggestions([oil, oatMilk, butter], [staple('olivolja')], ['havremjölk'], new Set(['olivolja', 'havremjölk', 'smör'])),
     ).toEqual([butter]);
   });
 
@@ -354,7 +368,7 @@ describe('lowStockSuggestions', () => {
     // Slut-varor hanteras av suggestRestock, inte lowStockSuggestions.
     const emptyMilk = item('Mjölk', { level: 0 });
 
-    expect(lowStockSuggestions([emptyMilk], [], [])).toEqual([]);
+    expect(lowStockSuggestions([emptyMilk], [], [], new Set(['mjölk']))).toEqual([]);
   });
 });
 

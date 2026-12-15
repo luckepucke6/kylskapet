@@ -237,7 +237,7 @@ export function HomePage() {
           <EmptyMessage>Inga platser hittades.</EmptyMessage>
         )}
       </section>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <FeatureCard
           to="/lager"
           title="Allt"
@@ -253,12 +253,6 @@ export function HomePage() {
             tint="var(--color-place-pantry-soft)"
           />
         </div>
-        <FeatureCard
-          to="/lista"
-          title="Fota kvittot"
-          text="Hela handlingen på några sekunder"
-          illustration="receipt"
-        />
       </div>
       <div className="flex items-center justify-between">
         <span className="flex gap-4">

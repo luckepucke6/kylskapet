@@ -1,3 +1,4 @@
+import type { LevelChoice } from '../../lib/levels';
 import type { Product, LookupResult } from '../products/types';
 import type { DateKind, ItemCategory } from '../inventory/types';
 import type { ScannedItemInput } from './api';
@@ -60,7 +61,7 @@ export type BatchQueueAction =
   | { type: 'resolve'; barcode: string; result: LookupResult }
   | { type: 'rescue'; barcode: string; product: Product }
   | { type: 'fail'; barcode: string; error: string }
-  | { type: 'quickLevel'; id: string; choice: 'unopened' | 4 | 3 | 2 | 1; details?: BatchEntryDetails }
+  | { type: 'quickLevel'; id: string; choice: 'unopened' | LevelChoice; details?: BatchEntryDetails }
   | { type: 'quickExpiry'; id: string; date: string }
   | { type: 'quickSkipExpiry'; id: string }
   | { type: 'quickEditDetails'; id: string; details: BatchEntryDetails; quantitySelected: boolean; categoryMissing?: boolean }

@@ -5,7 +5,7 @@ import { Skeleton } from '../../../components/Skeleton/Skeleton';
 import { Enter } from '../../../components/Motion/Enter';
 import { nextStockholmMidnight } from '../../../lib/dateRules';
 import { describeChilledAge, describeCookedAge, describeReminder, hasItemTimes } from '../../../lib/itemTimes';
-import { getLevelLabel, type Level } from '../../../lib/levels';
+import { getLevelLabel, type LevelChoice } from '../../../lib/levels';
 import { useHousehold } from '../../auth/useHousehold';
 import { useShoppingItems } from '../../shopping/hooks';
 import type { Item, Place } from '../types';
@@ -37,12 +37,14 @@ export function ItemList({
   items,
   places,
   onLevelChange,
+  onDeplete,
   showGroups = true,
   enterDelay = 0,
 }: {
   items: Item[];
   places: Place[];
-  onLevelChange?: (id: string, level: Level) => void;
+  onLevelChange?: (id: string, level: LevelChoice) => void;
+  onDeplete?: (item: Item) => void;
   showGroups?: boolean;
   enterDelay?: number;
 }) {
@@ -122,7 +124,8 @@ export function ItemList({
                     dateCategory={item.category}
                     now={now}
                     bildUrl={item.image_url ?? undefined}
-                    onLevelChange={(level) => onLevelChange?.(item.id, level)}
+                    onLevelChange={item.qty_type === 'level' && onLevelChange ? (level) => onLevelChange(item.id, level) : undefined}
+                    onDeplete={item.qty_type === 'level' && onDeplete ? () => onDeplete(item) : undefined}
                     onAddToList={() => {
                       if (!householdId) {
                         setFeedback({ message: 'Hushållet kunde inte hämtas.', error: true });

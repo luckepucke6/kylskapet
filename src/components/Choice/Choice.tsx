@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons';
-import type { Level } from '../../lib/levels';
+import { displayLevel, getLevelLabel, levelChoices, type Level, type LevelChoice } from '../../lib/levels';
 
 function handleRadioGroupKeyDown(
   event: KeyboardEvent<HTMLButtonElement>,
@@ -274,24 +274,23 @@ export function Stepper({ value, onChange, min = 0, max, step = 1, decimal = fal
   );
 }
 
-const levelLabels = ['Slut', '¼', '½', '¾', 'Full'];
-
-export function LevelPicker({ level, onChange }: { level: Level; onChange: (level: Level) => void }) {
+export function LevelPicker({ level, onChange }: { level: Level; onChange: (level: LevelChoice) => void }) {
+  const selectedIndex = levelChoices.findIndex((value) => value === displayLevel(level));
   return (
     <div className="sk-lvlpick" role="radiogroup" aria-label="Nivå">
-      {levelLabels.map((text, index) => (
+      {levelChoices.map((value, index) => (
         <button
-          key={text}
+          key={value}
           type="button"
           role="radio"
-          aria-checked={level === index}
-          tabIndex={radioTabIndex(index, level)}
-          className={level === index ? 'on' : ''}
-          onClick={() => onChange(index as Level)}
-          onKeyDown={(event) => handleRadioGroupKeyDown(event, index, levelLabels.length, (next) => onChange(next as Level))}
+          aria-checked={selectedIndex === index}
+          tabIndex={radioTabIndex(index, selectedIndex)}
+          className={selectedIndex === index ? 'on' : ''}
+          onClick={() => onChange(value)}
+          onKeyDown={(event) => handleRadioGroupKeyDown(event, index, levelChoices.length, (next) => onChange(levelChoices[next]))}
         >
-          <span className="bar"><i style={{ height: `${index * 25}%` }} /></span>
-          {text}
+          <span className="bar"><i style={{ height: `${value * 25}%` }} /></span>
+          {getLevelLabel(value)}
         </button>
       ))}
     </div>

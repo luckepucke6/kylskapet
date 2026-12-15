@@ -1037,14 +1037,14 @@ main[tabindex="-1"]:focus {
 .sk-input--big { height: 72px; border-radius: var(--radius-lg); padding-left: 12px; }
 .sk-input--big input { font-size: 22px; font-weight: 600; }
 /* Nivåväljare (fem steg) */
-.sk-lvlpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: var(--color-surface); border-radius: var(--radius-lg); padding: 8px; box-shadow: var(--shadow-card); }
+.sk-lvlpick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-wrap: anywhere; gap: 8px; background: var(--color-surface); border-radius: var(--radius-lg); padding: 8px; box-shadow: var(--shadow-card); }
 .sk-lvlpick button { font: inherit; border: 0; cursor: pointer; background: transparent; border-radius: var(--radius-md); padding: 12px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--color-ink-muted); }
 .sk-lvlpick .bar { width: 22px; height: 30px; border-radius: 7px; background: var(--color-surface-muted); position: relative; overflow: hidden; }
 .sk-lvlpick .bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-ink-muted); }
 .sk-lvlpick button.on { background: var(--color-ink); color: var(--color-on-ink); }
 .sk-lvlpick button.on .bar { background: var(--color-on-ink-faint); }
 .sk-lvlpick button.on .bar i { background: var(--color-on-ink); }
-.sk-lvlpick--quick button { min-width: 48px; min-height: 56px; padding: 8px; }
+.sk-lvlpick--quick button { min-width: 48px; min-height: 56px; padding: 8px 2px; }
 .sk-lvlpick--quick { touch-action: none; }
 .sk-lvlpick--quick button > span:last-child { font-size: var(--text-caption-size, 12px); letter-spacing: 0; }
 .sk-quick-entry .sk-stepper > button { height: 56px; width: 48px; }

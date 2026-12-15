@@ -20,6 +20,10 @@ describe('buildActionEntries', () => {
       to: '/vara/ny',
       shortcutId: 'new-item',
     });
+    expect(byTitle.get('Matsedel')).toMatchObject({ to: '/matsedel' });
+    expect(filterPaletteEntries(actions, 'skanna')).toMatchObject([
+      { title: 'Skanna flera', to: '/skanna' },
+    ]);
     expect(byTitle.get('Hem')).toMatchObject({
       to: '/',
       shortcutId: 'nav-home',

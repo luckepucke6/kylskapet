@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useHousehold } from '../../features/auth/useHousehold';
 import { useItems, usePlaces } from '../../features/inventory/hooks';
 import {
@@ -16,6 +15,7 @@ import { useFocusTrap } from '../../lib/useFocusTrap';
 
 interface CommandPaletteProps {
   bindings: ShortcutBindings;
+  onNavigate: (to: string) => void;
   onClose: () => void;
   onFocusSearch: () => void;
   onFocusNav: () => void;
@@ -24,8 +24,7 @@ interface CommandPaletteProps {
 
 const GROUP_DISPLAY_ORDER: readonly CommandGroup[] = ['actions', 'places', 'items'];
 
-export function CommandPalette({ bindings, onClose, onFocusSearch, onFocusNav, onOpenHelp }: CommandPaletteProps) {
-  const navigate = useNavigate();
+export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, onFocusNav, onOpenHelp }: CommandPaletteProps) {
   const { householdId } = useHousehold();
   const { places } = usePlaces(householdId);
   const { items } = useItems(householdId);
@@ -87,7 +86,7 @@ export function CommandPalette({ bindings, onClose, onFocusSearch, onFocusNav, o
   function execute(entry: PaletteEntry) {
     onClose();
     if (entry.to) {
-      navigate(entry.to);
+      onNavigate(entry.to);
       return;
     }
     if (entry.actionType === 'focus-search') {
@@ -221,7 +220,7 @@ export function CommandPalette({ bindings, onClose, onFocusSearch, onFocusNav, o
             className="font-semibold text-ink underline-offset-2 hover:underline"
             onClick={() => {
               onClose();
-              navigate('/installningar');
+              onNavigate('/installningar');
             }}
           >
             Ändra kortkommandon

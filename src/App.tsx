@@ -221,7 +221,7 @@ function BarcodeInputApp() {
         fallbackBarcode={fallbackBarcode}
         onCloseQuickCheck={() => setFallbackBarcode(null)}
       />
-      {session && <ScanSimulator />}
+      {import.meta.env.DEV && session && <ScanSimulator />}
       <VersionBadge />
     </BarcodeInputProvider>
   );

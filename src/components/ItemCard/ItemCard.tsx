@@ -1,10 +1,13 @@
-import { useId } from 'react';
+import { useContext, useId } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
+import { useHousehold } from '../../features/auth/useHousehold';
+import { useItemStaple } from '../../features/shopping/useItemStaple';
 import { Icon } from '../../icons';
 import { Button } from '../Button';
 import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
 import { DateStatusPill } from '../DateStatusPill';
 import { LevelIndicator } from '../LevelIndicator';
-import { getLevelLabel, type Level } from '../../lib/levels';
+import { getLevelLabel, type Level, type LevelChoice } from '../../lib/levels';
 import type { DateKind, PlaceKind } from '../../features/inventory/types';
 
 export interface ItemCardProps {
@@ -19,9 +22,33 @@ export interface ItemCardProps {
   dateCategory?: string;
   now?: Date;
   bildUrl?: string;
-  onLevelChange?: (level: Level) => void;
+  onLevelChange?: (level: LevelChoice) => void;
+  onDeplete?: () => void;
   onAddToList?: () => void;
   onClick?: () => void;
+}
+
+function ItemStapleButton({ householdId, name }: { householdId: string; name: string }) {
+  const { isStaple, disabled, error, setStaple } = useItemStaple(householdId, name);
+  return (
+    <>
+      <Button
+        variant={isStaple ? 'soft' : 'secondary'}
+        aria-label={`Basvara för ${name}`}
+        aria-pressed={isStaple}
+        disabled={disabled}
+        onClick={() => setStaple(!isStaple)}
+      >
+        Basvara
+      </Button>
+      {error && <span role="alert" className="sk-small">{error}</span>}
+    </>
+  );
+}
+
+function HouseholdStapleButton({ name }: { name: string }) {
+  const { householdId } = useHousehold();
+  return householdId ? <ItemStapleButton key={householdId} householdId={householdId} name={name} /> : null;
 }
 
 export function ItemCard({
@@ -37,9 +64,11 @@ export function ItemCard({
   now,
   bildUrl,
   onLevelChange,
+  onDeplete,
   onAddToList,
   onClick,
 }: ItemCardProps) {
+  const queryClient = useContext(QueryClientContext);
   const displayLevel = nivå ?? 4;
   const dateStatusId = useId();
   const dateContext = dateCategory !== undefined || placeKind !== undefined || dateKind !== undefined
@@ -80,8 +109,13 @@ export function ItemCard({
           Lista
         </Button>
       ) : nivå !== undefined && onLevelChange ? (
-        <LevelIndicator level={nivå} onLevelChange={onLevelChange} />
+        <>
+          <LevelIndicator level={nivå} onLevelChange={onLevelChange} />
+          {onDeplete && <Button variant="secondary" onClick={onDeplete}>Slut</Button>}
+        </>
       ) : null}
+      {/* Lagerkort kan öppna en sparad vara. Demokorten har bara en liståtgärd. */}
+      {onAddToList && onClick && queryClient && <HouseholdStapleButton key={namn} name={namn} />}
     </article>
   );
 }

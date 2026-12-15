@@ -81,9 +81,9 @@ describe('QuickEntryPanel', () => {
 
   it('sparar nivån under pekaren vid ett tryck utan rörelse', () => {
     render();
-    elementFromPoint.mockReturnValue(level('½'));
+    elementFromPoint.mockReturnValue(level('Under hälften'));
 
-    act(() => level('½').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })));
+    act(() => level('Under hälften').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })));
     expect(onChange).not.toHaveBeenCalled();
     act(() => document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 })));
 
@@ -94,15 +94,15 @@ describe('QuickEntryPanel', () => {
 
   it('förhandsvisar nivån under draget och sparar först när pekaren släpps', () => {
     render();
-    elementFromPoint.mockImplementation((x) => x === 10 ? level('Full') : level('¼'));
+    elementFromPoint.mockImplementation((x) => x === 10 ? level('Mycket kvar') : level('Behöver påfyllas'));
 
-    act(() => level('Full').dispatchEvent(new PointerEvent('pointerdown', {
+    act(() => level('Mycket kvar').dispatchEvent(new PointerEvent('pointerdown', {
       bubbles: true, pointerId: 1, clientX: 10,
     })));
-    expect(level('Full').getAttribute('aria-checked')).toBe('true');
+    expect(level('Mycket kvar').getAttribute('aria-checked')).toBe('true');
     act(() => document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 50 })));
-    expect(level('Full').getAttribute('aria-checked')).toBe('false');
-    expect(level('¼').getAttribute('aria-checked')).toBe('true');
+    expect(level('Mycket kvar').getAttribute('aria-checked')).toBe('false');
+    expect(level('Behöver påfyllas').getAttribute('aria-checked')).toBe('true');
     expect(onChange).not.toHaveBeenCalled();
 
     act(() => document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 50 })));

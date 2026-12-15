@@ -589,9 +589,9 @@ describe('uppslag på batchsidan', () => {
       expect(container.textContent).toContain('1 rad väntar');
       expect(lookupProduct).toHaveBeenCalledTimes(1);
 
-      // Första raden: byt till nivå, välj ½ och tryck Klar.
+      // Första raden: byt till nivå, välj Under hälften och tryck Klar.
       await act(async () => button('Nivå').click());
-      act(() => container.querySelector<HTMLButtonElement>('[role="radio"][aria-label="½"]')!.click());
+      act(() => container.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Under hälften"]')!.click());
       await act(async () => button('Klar').click());
       expect(container.textContent).not.toContain('rad väntar');
       // Andra raden: oöppnad, 1 st.
@@ -606,7 +606,7 @@ describe('uppslag på batchsidan', () => {
       }
       // Kön visar det nyaste exemplaret först och bevarar den första radens nivå.
       expect(rows[0].textContent).toContain('Oöppnad · 1 st');
-      expect(rows[1].textContent).toContain('½ kvar');
+      expect(rows[1].textContent).toContain('Under hälften');
       await act(async () => button('Lägg till alla').click());
 
       expect(addScannedItems).toHaveBeenCalledExactlyOnceWith('add_scanned_items_v2', {

@@ -40,7 +40,7 @@ import { NutritionPanel } from '../components/NutritionPanel';
 import { useItemMemory, useItems, usePlaces } from '../hooks';
 import { expiryTip } from '../expiryTips';
 import { nextDateKind, type DateKind, type Item, type ItemCategory, type ItemTimes, type Nutrition, type QtyType } from '../types';
-import type { Level } from '../../../lib/levels';
+import { displayLevel, type Level } from '../../../lib/levels';
 
 const placeLook: Record<string, { icon: IconName; color: string }> = {
   kyl: { icon: 'fridge', color: 'var(--color-place-fridge-soft)' },
@@ -205,7 +205,7 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
       setPlaceId(item.place_id);
       setCategory(item.category);
       setQtyType(item.qty_type);
-      setLevel(item.level ?? 4);
+      setLevel(displayLevel(item.level ?? 4));
       setCount(String(item.count ?? 1));
       setAmount(item.amount == null ? '' : String(item.amount));
       setUnit(item.unit ?? 'g');
@@ -271,6 +271,10 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
     let savedName = name.trim();
     if (!savedName) {
       setError('Fyll i varans namn.');
+      return;
+    }
+    if (qtyType === 'level' && level === 0) {
+      setError('Välj en nivå eller ta bort varan om den är slut.');
       return;
     }
     const minimum = id ? 0 : 1;
@@ -749,7 +753,7 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
       </form>
       {id && (
         <Button variant="secondary" disabled={busy} onClick={() => void remove()}>
-          Ta bort vara
+          {qtyType === 'level' ? 'Slut – ta bort vara' : 'Ta bort vara'}
         </Button>
       )}
     </FormFrame>
