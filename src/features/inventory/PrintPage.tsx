@@ -1,13 +1,16 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BackButton } from '../../components/BackButton/BackButton';
 import { SegmentedControl } from '../../components/Choice';
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
+import { keys } from '../../lib/queryKeys';
+import { fetchPlaces } from './api';
 import { ErrorMessage, InventoryFrame } from './components/InventoryFrame';
 import { formatInventoryJson, formatInventoryText } from './exportInventory';
-import { useItems, usePlaces, useStaples } from './hooks';
+import { useItems, useStaples } from './hooks';
 
 type ExportFormat = 'text' | 'json';
 
@@ -45,20 +48,31 @@ function dateStamp(): string {
 export function PrintPage() {
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
-  const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
+  // Använd en egen cachenyckel för hela listan, inklusive tomma kryddplatser.
+  const placesQuery = useQuery({
+    queryKey: [...keys.places(householdId ?? ''), 'all'],
+    queryFn: () => fetchPlaces(householdId!, { hideEmptySpice: false }),
+    enabled: Boolean(householdId),
+  });
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const [format, setFormat] = useState<ExportFormat>('text');
   const [feedback, setFeedback] = useState('');
-  const preview = format === 'text'
-    ? formatInventoryText(places, items, staples)
-    : formatInventoryJson(places, items, staples);
-  const loading = householdLoading || itemsLoading || placesLoading || staplesLoading;
+  const places = placesQuery.data ?? [];
+  // Dölj tomma platser i förhandsvisningen, men behåll dem i filen och utskriften.
+  const occupiedPlaceIds = new Set(items.map((item) => item.place_id));
+  const visiblePlaces = places.filter((place) => occupiedPlaceIds.has(place.id));
+  const formatInventory = format === 'text' ? formatInventoryText : formatInventoryJson;
+  const now = new Date();
+  const preview = formatInventory(visiblePlaces, items, staples, now);
+  const exportContent = formatInventory(places, items, staples, now);
+  const loading = householdLoading || itemsLoading || (Boolean(householdId) && placesQuery.isPending) || staplesLoading;
+  const canExport = Boolean(householdId) && !loading && !householdError && !itemsError && !placesQuery.error && !staplesError;
   const showSkeleton = useDelayedFlag(loading);
 
   async function handleCopy() {
     setFeedback('');
     try {
-      await copyText(preview);
+      await copyText(exportContent);
       setFeedback('Kopierat!');
     } catch {
       setFeedback('Kunde inte kopiera texten.');
@@ -68,7 +82,7 @@ export function PrintPage() {
   function handleDownload() {
     const extension = format === 'text' ? 'txt' : 'json';
     const mimeType = format === 'text' ? 'text/plain;charset=utf-8' : 'application/json;charset=utf-8';
-    const blob = new Blob([preview], { type: mimeType });
+    const blob = new Blob([exportContent], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -84,7 +98,7 @@ export function PrintPage() {
       <BackButton />
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
-      {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
+      {placesQuery.error && <ErrorMessage>{placesQuery.error.message}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       <section className="sk-card flex flex-col gap-4">
         <SegmentedControl
@@ -104,19 +118,22 @@ export function PrintPage() {
             ? <Skeleton visible={showSkeleton} width="100%" height={192} className="block" />
             : preview}
         </pre>
+        {canExport && <pre className="inventory-print-content" aria-hidden="true">{exportContent}</pre>}
         <div className="print-controls flex flex-wrap gap-3">
-          <Button variant="soft" onClick={() => void handleCopy()}>Kopiera</Button>
-          <Button variant="soft" onClick={handleDownload}>Ladda ner</Button>
-          <Button variant="soft" onClick={() => window.print()}>Skriv ut</Button>
+          <Button variant="soft" disabled={!canExport} onClick={() => void handleCopy()}>Kopiera</Button>
+          <Button variant="soft" disabled={!canExport} onClick={handleDownload}>Ladda ner</Button>
+          <Button variant="soft" disabled={!canExport} onClick={() => window.print()}>Skriv ut</Button>
         </div>
         {feedback && <p role="status" className="sk-small m-0">{feedback}</p>}
       </section>
       <style>{`
+        @media screen {
+          .inventory-print-content { display: none; }
+        }
         @media print {
           body * { visibility: hidden !important; }
-          .inventory-print-preview,
-          .inventory-print-preview * { visibility: visible !important; }
-          .inventory-print-preview {
+          .inventory-print-content {
+            visibility: visible !important;
             /* Statiskt flöde så att flersidiga utskrifter inte klipps */
             position: static;
             width: 100%;
@@ -129,6 +146,7 @@ export function PrintPage() {
             white-space: pre-wrap;
           }
           .sk-nav,
+          .inventory-print-preview,
           .print-controls { display: none !important; }
         }
       `}</style>

@@ -10,7 +10,7 @@ import { Illustration, type IllustrationName } from '../../illustrations';
 import { duration, ease, useReducedMotion } from '../../motion';
 import { useCountUp } from '../Motion/useCountUp';
 
-export type PantryPlace = 'Kyl' | 'Frys' | 'Skafferi' | 'Kryddhylla' | 'Fruktskål' | 'Egen plats';
+export type PantryPlace = 'Kyl' | 'Frys' | 'Skafferi' | 'Fruktskål' | 'Egen plats';
 
 export interface PlaceCardProps {
   plats: PantryPlace | string;

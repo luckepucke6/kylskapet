@@ -1,6 +1,6 @@
 # Progress – Skafferiappen
 
-## ⏭️ Nästa omgång: Förbättringar B (steg 1–8, 10, 13, 17, 22–26 klara 2026-12-15; nästa: steg 12 inventeringsläge, sedan 11, 14–16)
+## ⏭️ Nästa omgång: Förbättringar B (steg 1–8, 10, 11 (0037 körd i produktion), 12, 13, 17, 22–26 byggda 2026-12-15; nästa: 14–16)
 Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 med föreslagen ordning. Börja med bara steg 1–2 (genomgångarna) i en ny session på Sonnet. Migrationer 0035–0039 körs av Lucas i SQL-editorn. Edge-funktionen `recipes` deployar Lucas.
 - [x] 1. G1 Funktionsgenomgång (rapport, inkl. Byt-dialog, kandidatrader, lång Snart slut-lista) 🟩
 - [x] 2. G3 Saknas/överflödigt (rapport + beslut) 🟩🟦
@@ -12,8 +12,8 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [x] 8. Snabb vara utan streckkod (förslag ur varuminnet) 🟨
 - [-] 9. Ersatt av 23–24
 - [x] 10. Tre nivåer: Mycket kvar, Under hälften, Behöver påfyllas (ingen migration) 🟨
-- [ ] 11. Slå ihop Skafferi och Kryddor, migration 0037 (rör produktionsdata) 🟦
-- [ ] 12. Inventeringsläge per plats 🟦🟨
+- [x] 11. Slå ihop Skafferi och Kryddor, migration 0037 (rör produktionsdata) 🟦
+- [x] 12. Inventeringsläge per plats 🟦🟨 (byggt av Codex, validerat efter 1 rättningsrunda, ocommittat)
 - [x] 13. Basvaror styr Snart slut, topp 5 + fäll ihop, migration 0038 🟦🟪 (byggt av Codex, Copilot-kvoten slut; 0038 körd)
 - [ ] 14. Gemensam receptvy (AI, bibliotek, sparat) med steg, ingredienser, makron 🟦🟨
 - [ ] 15. Makron i edge-funktionen recipes (Lucas deployar) 🟪
@@ -289,3 +289,13 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 - Migration 0033 (2026-12-13): apply_usage fick opt-in expected_updated_at (40001) och strict (22003), körd mot remote som enskild fil, verifierad via pg_get_functiondef. cookRecipe skickar båda. SQL-testet supabase/tests/apply_usage_strict.sql är skrivet men INTE körd. 969 tester gröna, tsc rent. Samtidighetsrisken är därmed stängd.
 - Steg 19 (2026-12-13): tsc rent, full vitest 85 filer / 955 tester gröna. Webbläsare 390/768/1024 px på /recept och startsidan: ingen horisontell scroll, bottennav täcker inget innehåll. Ej sett: lång chip-lista Snart slut (ingen data), Byt-dialogen och kandidatrader (kräver recept), receptval-arket, riktig iPad. unslop-audit ej körd, fynd ska visas för Lucas före åtgärd.
 - Steg 18: mindre fynd efter granskning rättade (decimalavrundning, behållen mängd vid byte, unika aria-labels, key på dialog, blandade enheter, sortering av förpackningar som behöver bedömas) med tester.
+
+## ✅ Steg 12 byggt och validerat (2026-12-15, ocommittat)
+Inventeringsläge på `/inventera` (`features/inventory/Inventory/`, knapp "Inventera" på Hem). Plats → en vara i taget (först ut först) → Stämmer / nivå / antal / Finns inte (inköpslistefråga vid sista exemplaret) → sammanfattning. `track('inventory_count')` per klar plats, ingen migration. Byggt av Codex, validator godkände efter 1 rättningsrunda: 137 tester, tsc grönt. Ingen separat granskning (nivå Mellan).
+Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarliggande actionError kan synas över sammanfattningen om kön töms via bakgrundsuppdatering.
+
+## ✅ Steg 11 byggt och validerat (2026-12-15, ocommittat)
+- Migration `0037_merge_spice_into_pantry.sql` (KÖRD i produktion 2026-12-16, verifierad: inga spice-platser, places_no_spice finns, alla hushåll har Skafferi, create_household uppdaterad). Testad lokalt mot Postgres 17 (`supabase/tests/merge_spice_into_pantry.sql` OK, idempotent). Lucas kör den själv i SQL-editorn efter backup; psql-testet körs aldrig i editorn.
+- Klienten tål att 0037 inte körts (döljer tomma spice-platser, mappar Kryddor→Skafferi). Export, backup och ångra använder hela platslistan. Kör 0037 före eller samtidigt med deploy.
+- Granskad: validator, agy-reviewer, codex-reviewer, omvalidering GODKÄND (390 tester, tsc grönt).
+- MINDRE kvar: SettingsPage saknar eget test, felmeddelande saknas när placesQuery/staplesError stänger av Nollställ, ItemFormPage/PutAwayFields mappar inte spice→pantry före 0037, `/inventera` saknas i KNOWN_PAGES.

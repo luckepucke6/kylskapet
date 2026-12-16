@@ -7,8 +7,9 @@ import { BackButton } from '../../components/BackButton/BackButton';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { useHousehold } from '../auth/useHousehold';
+import { fetchPlaces } from '../inventory/api';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
-import { useItems, usePlaces, useStaples } from '../inventory/hooks';
+import { useItems, useStaples } from '../inventory/hooks';
 import { getLastReset, restoreInventoryReset } from '../inventory/resetApi';
 import { ResetInventoryDialog } from './ResetInventoryDialog';
 import { MAX_ITEMS_ERROR } from './api';
@@ -149,7 +150,12 @@ export function SettingsPage() {
   const { householdId, loading: householdLoading, error: householdError } = useHousehold();
   const { settings, loading, saving, error, ready, save } = useSettings(householdId);
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
-  const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
+  // Säkerhetskopian behöver alla platser, även tomma kryddplatser.
+  const placesQuery = useQuery({
+    queryKey: [...keys.places(householdId ?? ''), 'all'],
+    queryFn: () => fetchPlaces(householdId!, { hideEmptySpice: false }),
+    enabled: Boolean(householdId),
+  });
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
   const lastResetQuery = useQuery({
     queryKey: ['inventory-reset', householdId ?? ''],
@@ -188,10 +194,12 @@ export function SettingsPage() {
     setResetError(null);
     setResetMessage(null);
     try {
+      // Servern återställer från sin kopia och kontrollerar alla sparade plats-id:n.
       const result = await restoreInventoryReset(householdId, lastResetQuery.data?.created_at);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) }),
         queryClient.invalidateQueries({ queryKey: keys.items(householdId) }),
+        queryClient.invalidateQueries({ queryKey: keys.places(householdId) }),
         queryClient.invalidateQueries({ queryKey: ['inventory-reset', householdId] }),
       ]);
       setResetMessage(
@@ -318,8 +326,8 @@ export function SettingsPage() {
             !householdId ||
             itemsLoading ||
             Boolean(itemsError) ||
-            placesLoading ||
-            Boolean(placesError) ||
+            placesQuery.isPending ||
+            Boolean(placesQuery.error) ||
             staplesLoading ||
             Boolean(staplesError)
           }
@@ -347,7 +355,7 @@ export function SettingsPage() {
         <ResetInventoryDialog
           householdId={householdId}
           items={items}
-          places={places}
+          places={placesQuery.data ?? []}
           staples={staples}
           onClose={() => {
             setShowResetDialog(false);

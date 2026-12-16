@@ -85,7 +85,6 @@ export function Gallery() {
           <PlaceCard plats="Kyl" antalVaror={18} antalSnart={3} onClick={() => setMessage('Kyl vald')} />
           <PlaceCard plats="Frys" antalVaror={9} onClick={() => setMessage('Frys vald')} />
           <PlaceCard plats="Skafferi" antalVaror={24} antalSnart={2} onClick={() => setMessage('Skafferi valt')} />
-          <PlaceCard plats="Kryddhylla" antalVaror={31} onClick={() => setMessage('Kryddhylla vald')} />
         </div>
       </section>
 

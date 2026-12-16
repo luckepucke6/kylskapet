@@ -173,7 +173,10 @@ export function HomePage() {
         </section>
       ) : <EatSoonCard items={soon} now={now} />}
       <section className="flex flex-col gap-3" aria-labelledby="home-places" data-tour="places">
-        <h2 className="sk-title-2" id="home-places">Dina platser</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="sk-title-2" id="home-places">Dina platser</h2>
+          <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/inventera">Inventera</Link>
+        </div>
         {placesPending ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-busy="true">
             <SkeletonPlaceCard visible={showPlaceSkeletons} />

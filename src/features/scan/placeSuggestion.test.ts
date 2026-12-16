@@ -26,6 +26,7 @@ const product: Product = {
 };
 const pantry: Place = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
 const freezer: Place = { ...pantry, id: 'freezer-1', name: 'Frys', kind: 'freezer' };
+const spice = { ...pantry, id: 'spice-1', name: 'Kryddor', kind: 'spice' as const, items: [{ id: 'item-1' }] };
 const places = [pantry, freezer];
 
 describe('suggestPlaceAndCategory', () => {
@@ -44,6 +45,12 @@ describe('suggestPlaceAndCategory', () => {
   it('väljer frysen för en vara med kategorin frozen', () => {
     expect(suggestPlaceAndCategory({ ...product, name: 'Frysta ärtor', category: 'frozen' }, places)).toEqual({
       place: freezer, category: 'frozen', origin: 'tagged',
+    });
+  });
+
+  it('föreslår skafferiet för en vara med den äldre standardplatsen spice', () => {
+    expect(suggestPlaceAndCategory({ ...product, defaultLocation: 'spice' }, [...places, spice])).toEqual({
+      place: pantry, category: 'other', origin: 'tagged',
     });
   });
 
@@ -100,6 +107,19 @@ describe('suggestPlaceAndCategory med minne', () => {
     const p = { ...product, name: 'Mjölk', defaultPlaceId: 'pantry-1' };
     expect(suggestPlaceAndCategory(p, places, [mem({ place_id: 'borta' })])).toEqual({
       place: pantry, category: 'dairy', origin: 'saved',
+    });
+  });
+
+  it('föreslår hushållets skafferi när minnet pekar på en kryddplats med varor', () => {
+    const otherPantry = { ...pantry, id: 'pantry-2', household_id: 'hh-2', sort_order: -1 };
+    const p = { ...product, name: 'Peppar' };
+    const memory = [mem({ name_norm: 'peppar', category: 'spice', place_id: spice.id })];
+
+    expect(suggestPlaceAndCategory(p, [otherPantry, spice, pantry], memory)).toEqual({
+      place: pantry, category: 'spice', origin: 'memory',
+    });
+    expect(suggestPlaceAndCategory(p, [otherPantry, spice], memory)).toEqual({
+      place: spice, category: 'spice', origin: 'memory',
     });
   });
 

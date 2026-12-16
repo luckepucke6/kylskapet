@@ -15,9 +15,10 @@ vi.mock('../../components/Motion/BottomSheet', () => ({
   BottomSheet: ({ children }: { children: ReactNode }) => <section role="dialog">{children}</section>,
 }));
 
-const pantry: Place = { id: 'pantry-1', household_id: 'hh-1', name: 'Skafferi', kind: 'pantry', sort_order: 0 };
+const spice: Place = { id: 'spice-1', household_id: 'hh-1', name: 'Kryddor', kind: 'spice', sort_order: 0 };
+const emptySpice: Place = { ...spice, id: 'spice-2', name: 'Tom kryddplats', sort_order: 1 };
 const item: Item = {
-  id: 'item-1', household_id: 'hh-1', place_id: pantry.id, name: 'Knäckebröd', category: 'bread',
+  id: 'item-1', household_id: 'hh-1', place_id: spice.id, name: 'Svartpeppar', category: 'spice',
   qty_type: 'count', count: 2, level: null, amount: null, unit: null, expires_on: null,
   barcode: null, image_url: null, nutrition: null,
   created_at: '2026-12-12T00:00:00Z', updated_at: '2026-12-12T00:00:00Z',
@@ -38,7 +39,7 @@ describe('ResetInventoryDialog', () => {
     const client = new QueryClient();
     act(() => root.render(
       <QueryClientProvider client={client}>
-        <ResetInventoryDialog householdId="hh-1" items={[item]} places={[pantry]} staples={[]} onClose={onClose} />
+        <ResetInventoryDialog householdId="hh-1" items={[item]} places={[spice, emptySpice]} staples={[]} onClose={onClose} />
       </QueryClientProvider>,
     ));
   });
@@ -80,7 +81,7 @@ describe('ResetInventoryDialog', () => {
   it('startar nedladdningen av JSON-kopian först efter att resetInventory lyckats', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date(2026, 11, 12, 12));
-    const createObjectURL = vi.fn(() => 'blob:lagerkopia');
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:lagerkopia');
     const revokeObjectURL = vi.fn();
     vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }));
     const download = vi.fn();
@@ -96,6 +97,17 @@ describe('ResetInventoryDialog', () => {
     expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       type: 'application/json;charset=utf-8',
     }));
+    const blob = createObjectURL.mock.calls[0][0];
+    const backup = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    expect(JSON.parse(backup).places).toEqual([
+      { name: 'Kryddor', items: [expect.objectContaining({ name: 'Svartpeppar', category: 'spice' })] },
+      { name: 'Tom kryddplats', items: [] },
+    ]);
     expect(download).toHaveBeenCalledExactlyOnceWith('skafferi-lager-2026-12-12.json', 'blob:lagerkopia');
     expect(resetInventory).toHaveBeenCalledExactlyOnceWith('hh-1', 1, 'NOLLSTÄLL');
     expect(resetInventory.mock.invocationCallOrder[0]).toBeLessThan(download.mock.invocationCallOrder[0]);

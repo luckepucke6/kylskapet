@@ -7,6 +7,7 @@ import { BottomSheet } from './components/Motion/BottomSheet';
 import { KeyboardShortcutsController } from './components/KeyboardShortcuts/KeyboardShortcutsOverlay';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { RequireAuth } from './features/auth/RequireAuth';
+import { Inventory } from './features/inventory/Inventory';
 import { PrintPage } from './features/inventory/PrintPage';
 import { HouseholdPage } from './features/inventory/pages/HouseholdPage';
 import { HomePage } from './features/inventory/pages/HomePage';
@@ -163,6 +164,7 @@ function RoutedApp({
             <Route element={<RequireAuth><Outlet /></RequireAuth>}>
               <Route path="/" element={<HomePage />} />
               <Route path="/lager" element={<InventoryPage />} />
+              <Route path="/inventera" element={<Inventory />} />
               <Route path="/lager/utskrift" element={<PrintPage />} />
               <Route path="/plats/:id" element={<PlacePage />} />
               <Route path="/vara/ny" element={<ItemFormPage />} />

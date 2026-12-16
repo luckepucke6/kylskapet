@@ -37,6 +37,14 @@ function orderedPlaces(places: Place[]): Place[] {
   });
 }
 
+function findSavedPlace(places: Place[], id: string | null | undefined): Place | undefined {
+  const place = places.find((candidate) => candidate.id === id);
+  if (place?.kind !== 'spice') return place;
+  return places.find((candidate) =>
+    candidate.kind === 'pantry' && candidate.household_id === place.household_id,
+  ) ?? place;
+}
+
 export function suggestPlaceAndCategory(
   product: Product,
   places: Place[],
@@ -52,18 +60,15 @@ export function suggestPlaceAndCategory(
   const rememberedCategory = found?.category && found.category !== 'other' ? found.category : undefined;
   const category = rememberedCategory
     ?? catalogCategory ?? nameRule?.category ?? product.category ?? 'other';
-  const savedPlace = product.defaultPlaceId
-    ? places.find((place) => place.id === product.defaultPlaceId)
-    : undefined;
+  const savedPlace = findSavedPlace(sortedPlaces, product.defaultPlaceId);
   if (savedPlace) return { place: savedPlace, category, origin: 'saved' };
 
-  const memoryPlace = found?.place_id
-    ? places.find((place) => place.id === found.place_id)
-    : undefined;
+  const memoryPlace = findSavedPlace(sortedPlaces, found?.place_id);
   if (memoryPlace) return { place: memoryPlace, category, origin: 'memory' };
 
-  const locationPlace = product.defaultLocation && product.defaultLocation !== 'custom'
-    ? sortedPlaces.find((place) => place.kind === product.defaultLocation)
+  const defaultLocation = product.defaultLocation === 'spice' ? 'pantry' : product.defaultLocation;
+  const locationPlace = defaultLocation && defaultLocation !== 'custom'
+    ? sortedPlaces.find((place) => place.kind === defaultLocation)
     : undefined;
   if (locationPlace) return { place: locationPlace, category, origin: 'tagged' };
 

@@ -16,20 +16,30 @@ const defaultPlaces = [
   { name: 'Kyl', kind: 'fridge', sort_order: 0 },
   { name: 'Frys', kind: 'freezer', sort_order: 1 },
   { name: 'Skafferi', kind: 'pantry', sort_order: 2 },
-  { name: 'Kryddor', kind: 'spice', sort_order: 3 },
 ] as const;
 
 const placeRequests = new Map<string, Promise<Place[]>>();
 
-export async function fetchPlaces(householdId: string): Promise<Place[]> {
+export async function fetchPlaces(
+  householdId: string,
+  { hideEmptySpice = false } = {},
+): Promise<Place[]> {
   const { data, error } = await supabase
     .from('places')
-    .select('*')
+    .select('*, items(id)')
     .eq('household_id', householdId)
     .order('sort_order')
-    .order('name');
+    .order('name')
+    .limit(1, { referencedTable: 'items' });
   if (error) throw new Error('Kunde inte hämta platserna.');
-  if (data.length) return data as Place[];
+  if (data.length) {
+    const rows = data as (Place & { items: { id: string }[] })[];
+    const visible = rows.filter(({ kind, items }) =>
+      !hideEmptySpice || kind !== 'spice' || items.length > 0,
+    );
+    // Behåll ett platsval om hushållet bara har tomma kryddplatser.
+    return (visible.length ? visible : rows.slice(0, 1)).map(({ items, ...place }) => place);
+  }
 
   const { data: created, error: createError } = await supabase
     .from('places')
@@ -43,7 +53,8 @@ export async function fetchPlaces(householdId: string): Promise<Place[]> {
 export function getPlaces(householdId: string): Promise<Place[]> {
   const existing = placeRequests.get(householdId);
   if (existing) return existing;
-  const request = fetchPlaces(householdId).finally(() => placeRequests.delete(householdId));
+  const request = fetchPlaces(householdId, { hideEmptySpice: true })
+    .finally(() => placeRequests.delete(householdId));
   placeRequests.set(householdId, request);
   return request;
 }

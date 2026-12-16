@@ -52,11 +52,12 @@ export function ResetInventoryDialog({
     setError(null);
     try {
       // Först nollställningen, sedan nedladdningen: på iPad öppnar nedladdningen en filvisare som avbryter pågående nätverksanrop.
-      // Kopian byggs av raderna som visades i dialogen, och servern sparar dessutom en egen kopia i 30 dagar.
+      // Spara hela platslistan och varorna före nollställningen till den nedladdade kopian.
       const snapshot = { places, items, staples };
       await resetInventory(householdId, items.length, 'NOLLSTÄLL');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.items(householdId) }),
+        queryClient.invalidateQueries({ queryKey: keys.places(householdId) }),
         queryClient.invalidateQueries({ queryKey: ['inventory-reset', householdId] }),
       ]);
       downloadInventoryJson(snapshot.places, snapshot.items, snapshot.staples);
