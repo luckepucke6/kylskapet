@@ -13,7 +13,7 @@ import { track } from '../../lib/track';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useHousehold } from '../auth/useHousehold';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
-import { CookingModeModal } from './CookingModeModal';
+import { RecipeView, fromSaved } from './RecipeView';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
 import { dateKindLabel, type Item } from '../inventory/types';
 import { updateSavedRecipe, deleteSavedRecipe } from './saved';
@@ -99,6 +99,33 @@ export function PantryCandidateHint({ candidates, placeNames }: {
   );
 }
 
+// Receptvyn för ett sparat recept, med lagerförslag efter varje ingrediens
+function SavedRecipeBody({ recipe, matches, statusUnavailable, candidatesFor, placeNames }: {
+  recipe: SavedRecipe;
+  matches: ReturnType<typeof matchIngredients> | null;
+  statusUnavailable: boolean;
+  candidatesFor: (name: string) => PantryCandidate[];
+  placeNames: ReadonlyMap<string, string>;
+}) {
+  // Namnet som används för lagerförslag, samma som tidigare
+  const names = matches
+    ? matches.map(({ ingredient }) => ingredient.name)
+    : recipe.ingredients.map((line) => (
+      recipe.source === 'ai' ? line.slice(0, line.lastIndexOf(' – ') > 0 ? line.lastIndexOf(' – ') : undefined) : line
+    ));
+  return (
+    <RecipeView
+      model={fromSaved(recipe, matches)}
+      compact
+      hideMissing
+      statusUnavailable={statusUnavailable}
+      ingredientExtra={(_, index) => (
+        <PantryCandidateHint candidates={candidatesFor(names[index] ?? '')} placeNames={placeNames} />
+      )}
+    />
+  );
+}
+
 export function SavedRecipesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -132,7 +159,6 @@ export function SavedRecipesPage() {
   const [cookError, setCookError] = useState<string | null>(null);
   const [staleIds, setStaleIds] = useState<string[]>();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [cookingRecipe, setCookingRecipe] = useState<SavedRecipe | null>(null);
   const [confirmingRecipe, setConfirmingRecipe] = useState<SavedRecipe | null>(null);
   const [cooking, setCooking] = useState(false);
   const confirmDialogRef = useRef<HTMLElement>(null);
@@ -292,56 +318,16 @@ export function SavedRecipesPage() {
               }}>
                 <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa recept</summary>
                 <div className="flex flex-col gap-4 pt-3">
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
-                    <section>
-                      <h3 className="sk-title-3">Ingredienser</h3>
-                      {parsedMatchesIngredients(recipe) ? (
-                        <ul className="flex list-disc flex-col gap-2 pl-5">
-                          {matchIngredients(recipe.ingredients_parsed ?? [], eligibleItems, staples, now, placeKinds).map(({ ingredient, status }, index) => (
-                            <li key={`${index}-${ingredient.raw}`} className="pl-1">
-                              <span className="break-words [overflow-wrap:anywhere]">{ingredient.raw}</span>
-                              {pantryPending || pantryError ? (
-                                <span className="ml-2 inline-flex rounded-full bg-surface-muted px-2 py-1 text-xs font-semibold text-ink-muted">
-                                  Status ej tillgänglig
-                                </span>
-                              ) : (
-                                <span
-                                  className={`ml-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                                    status === 'have'
-                                      ? 'bg-status-ok-bg text-status-ok'
-                                      : 'bg-status-soon-bg text-status-soon'
-                                  }`}
-                                >
-                                  {status === 'have' ? 'Har hemma' : 'Saknas'}
-                                </span>
-                              )}
-                              <PantryCandidateHint candidates={candidatesFor(ingredient.name)} placeNames={placeNames} />
-                            </li>
-                          ))}
-                        </ul>
-                      ) : recipe.ingredients.length ? (
-                        <ul className="flex list-disc flex-col gap-2 pl-5">
-                          {recipe.ingredients.map((ingredient, index) => (
-                            <li key={`${index}-${ingredient}`}>
-                              {ingredient}
-                              <PantryCandidateHint
-                                candidates={candidatesFor(recipe.source === 'ai' ? ingredient.slice(0, ingredient.lastIndexOf(' – ') > 0 ? ingredient.lastIndexOf(' – ') : undefined) : ingredient)}
-                                placeNames={placeNames}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      ) : <p className="sk-small">Inga ingredienser angivna.</p>}
-                    </section>
-                    <section>
-                      <h3 className="sk-title-3">Steg</h3>
-                      {recipe.steps.length ? (
-                        <ol className="flex list-decimal flex-col gap-2 pl-5">
-                          {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
-                        </ol>
-                      ) : <p className="sk-small">Inga steg angivna.</p>}
-                    </section>
-                  </div>
+                  {/* Gemensam receptvy: märke, makron, ingredienser (Har hemma/Saknas), steg och Matlagningsläge */}
+                  <SavedRecipeBody
+                    recipe={recipe}
+                    matches={parsedMatchesIngredients(recipe)
+                      ? matchIngredients(recipe.ingredients_parsed ?? [], eligibleItems, staples, now, placeKinds)
+                      : null}
+                    statusUnavailable={pantryPending || Boolean(pantryError)}
+                    candidatesFor={candidatesFor}
+                    placeNames={placeNames}
+                  />
                   {recipe.source_url && (
                     <a
                       className="min-h-12 min-w-12 self-start py-2 font-medium text-ink underline"
@@ -363,9 +349,6 @@ export function SavedRecipesPage() {
                       }}
                     >
                       Jag lagade det här
-                    </Button>
-                    <Button variant="soft" onClick={() => setCookingRecipe(recipe)}>
-                      Matlagningsläge
                     </Button>
                     <Button variant="secondary" onClick={() => navigate(`/recept/${recipe.id}/redigera`)}>
                       Redigera
@@ -399,25 +382,6 @@ export function SavedRecipesPage() {
           onCancel={() => { if (!cooking) setConfirmingRecipe(null); }}
           onConfirm={confirmCook}
           dialogRef={confirmDialogRef}
-        />
-      )}
-      {cookingRecipe && (
-        <CookingModeModal
-          title={cookingRecipe.title}
-          meta={`${categoryOptions.find(({ value }) => value === cookingRecipe.category)?.label ?? ''} · ${cookingRecipe.portions} portioner · ${cookingRecipe.minutes} min`}
-          steps={cookingRecipe.steps}
-          onClose={() => setCookingRecipe(null)}
-          ingredients={
-            cookingRecipe.ingredients.length ? (
-              <ul className="flex list-disc flex-col gap-2 pl-5">
-                {cookingRecipe.ingredients.map((ingredient, index) => (
-                  <li key={`${index}-${ingredient}`}>{ingredient}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="sk-small">Inga ingredienser angivna.</p>
-            )
-          }
         />
       )}
       {restockDialog}

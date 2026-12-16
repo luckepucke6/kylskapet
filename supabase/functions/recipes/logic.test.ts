@@ -205,3 +205,31 @@ Deno.test("salvageRecipes tål överflödig } utan att djupet går under 0", asy
   const r = '{"title":"A","minutes":5,"uses":[],"missing":[],"steps":["a"]}';
   assertEquals(salvageRecipes(`{"recipes":[} }${r}]}`).recipes.length, 1);
 });
+
+Deno.test("validateRecipes: giltiga makron får approx:true", () => {
+  const out = validateRecipes({ recipes: [{ ...rec("a"), macros: { kcal: 420, protein: 28, carbs: 40, fat: 12 } }] }, new Set(["a"]));
+  assertEquals(out[0].macros, { kcal: 420, protein: 28, carbs: 40, fat: 12, approx: true });
+});
+
+Deno.test("validateRecipes: saknade makron blir null", () => {
+  const out = validateRecipes({ recipes: [rec("a")] }, new Set(["a"]));
+  assertEquals(out.length, 1);
+  assertEquals(out[0].macros, null);
+});
+
+Deno.test("validateRecipes: negativa eller orimliga makron släpps men receptet behålls", () => {
+  const bad = [
+    { kcal: -1, protein: 1, carbs: 1, fat: 1 },
+    { kcal: 5000, protein: 1, carbs: 1, fat: 1 },
+    { kcal: 400, protein: 900, carbs: 1, fat: 1 },
+    { kcal: 400, protein: "x", carbs: 1, fat: 1 },
+    { kcal: 400, protein: 10 },
+  ];
+  const out = validateRecipes({ recipes: bad.map((m) => ({ ...rec("a"), macros: m })) }, new Set(["a"]), 3, 10);
+  assertEquals(out.length, bad.length);
+  for (const r of out) assertEquals(r.macros, null);
+});
+
+Deno.test("buildSystemPrompt ber om macros", () => {
+  assertEquals(buildSystemPrompt({ category: "any", portions: 2, maxMissing: 2, count: 3, healthLevel: "any" }).includes('"macros"'), true);
+});

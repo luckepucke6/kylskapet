@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { track } from '../../lib/track';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -7,11 +7,15 @@ import { ErrorMessage } from '../inventory/components/InventoryFrame';
 import { keys } from '../../lib/queryKeys';
 import { addSavedRecipe } from './saved';
 import { fetchLibraryRecipeSteps } from './useLibraryRecipes';
+import { RecipeView, fromLibrary } from './RecipeView';
+import type { RecipeMacros } from './macros';
 import type { CandidateRecipe, RankedRecipe } from './libraryMatch';
 
 type Hit = RankedRecipe & { recipe: CandidateRecipe & { steps?: string[] } };
 
+// macrosById: makron per biblioteksrecept (id -> makron), valfritt
 interface LibraryHitsProps {
+  macrosById?: ReadonlyMap<string, RecipeMacros | null>;
   hits: Hit[];
   householdId: string | null;
   showIngredientBreakdown?: boolean;
@@ -43,7 +47,52 @@ function IngredientBreakdown({ recipe, score }: RankedRecipe) {
   );
 }
 
-export function LibraryHits({ hits, householdId, showIngredientBreakdown = false }: LibraryHitsProps) {
+// Visar ett biblioteksrecept med gemensam receptvy. Stegen hämtas först när du öppnar det,
+// och receptet kan lagas direkt utan att sparas.
+function LibraryRecipeOpener({ hit, macros, actionClassName, children }: {
+  hit: Hit;
+  macros?: RecipeMacros | null;
+  actionClassName: string;
+  children: ReactNode;
+}) {
+  const [steps, setSteps] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function open() {
+    setLoading(true);
+    setError(null);
+    try {
+      setSteps(await fetchLibraryRecipeSteps(hit.recipe.id));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Kunde inte hämta receptet.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (steps === null) {
+    return (
+      <>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <div className="flex flex-wrap gap-3">
+          <Button variant="soft" className={actionClassName} disabled={loading} onClick={() => void open()}>
+            {loading ? 'Hämtar…' : 'Visa recept'}
+          </Button>
+          {children}
+        </div>
+      </>
+    );
+  }
+  return (
+    <RecipeView model={fromLibrary(hit, steps, macros)} compact>
+      <Button variant="secondary" className={actionClassName} onClick={() => setSteps(null)}>Dölj recept</Button>
+      {children}
+    </RecipeView>
+  );
+}
+
+export function LibraryHits({ hits, householdId, macrosById, showIngredientBreakdown = false }: LibraryHitsProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -70,6 +119,7 @@ export function LibraryHits({ hits, householdId, showIngredientBreakdown = false
         ingredients: hit.recipe.ingredients_parsed.map((ingredient) => ingredient.raw),
         ingredients_parsed: hit.recipe.ingredients_parsed,
         steps,
+        macros: macrosById?.get(hit.recipe.id) ?? null,
         source: 'manual',
         source_url: null,
         favorite: false,
@@ -125,14 +175,16 @@ export function LibraryHits({ hits, householdId, showIngredientBreakdown = false
                   Öppna recept
                 </Button>
               ) : (
-                <Button
-                  variant="soft"
-                  className={actionClassName}
-                  disabled={!householdId || savingId === hit.recipe.id}
-                  onClick={() => void saveToMyRecipes(hit)}
-                >
-                  {savingId === hit.recipe.id ? 'Sparar…' : 'Spara i mina recept'}
-                </Button>
+                <LibraryRecipeOpener hit={hit} macros={macrosById?.get(hit.recipe.id) ?? null} actionClassName={actionClassName}>
+                  <Button
+                    variant="soft"
+                    className={actionClassName}
+                    disabled={!householdId || savingId === hit.recipe.id}
+                    onClick={() => void saveToMyRecipes(hit)}
+                  >
+                    {savingId === hit.recipe.id ? 'Sparar…' : 'Spara i mina recept'}
+                  </Button>
+                </LibraryRecipeOpener>
               )}
             </article>
           );

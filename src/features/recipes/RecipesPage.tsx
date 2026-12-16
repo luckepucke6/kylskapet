@@ -19,7 +19,7 @@ import { track } from '../../lib/track';
 import { useFocusTrap } from '../../lib/useFocusTrap';
 import { EmptyMessage, ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { isAvailable } from '../inventory/availability';
-import { CookingModeModal } from './CookingModeModal';
+import { RecipeView, fromAiRecipe } from './RecipeView';
 import { useItems, usePlaces, useStaples } from '../inventory/hooks';
 import type { Item, PlaceKind, Staple } from '../inventory/types';
 import { useSettings } from '../settings/hooks';
@@ -164,7 +164,6 @@ function RecipeCard({
   const [cookError, setCookError] = useState<string | null>(null);
   const [staleIds, setStaleIds] = useState<string[]>();
   const confirmDialogRef = useRef<HTMLElement>(null);
-  const [cookingMode, setCookingMode] = useState(false);
   const [cooking, setCooking] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [planDay, setPlanDay] = useState(() => toDateKey(new Date()));
@@ -267,90 +266,62 @@ function RecipeCard({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
-        <div className="flex flex-col gap-4">
-          <section aria-label="Varor som används" className="flex flex-col gap-2">
-            <h3 className="sk-title-3">Använder:</h3>
-            {recipe.uses.length ? (
-              <ul className="flex list-disc flex-col gap-2 pl-5">
-                {uses.map(({ key, ingredientName, amountNote, candidates }) => {
-                  const item = candidates.find(({ needsReview }) => !needsReview)?.item;
-                  return (
-                    <li key={key}>
-                      <span>{item?.name ?? ingredientName}</span>
-                      {amountNote && <span className="text-ink-muted"> · {amountNote}</span>}
-                      {item && (
-                        <span className="ml-2 inline-flex align-middle">
-                          <DateStatusPill
-                            date={item.expires_on}
-                            now={now}
-                            item={{
-                              name: item.name, category: item.category,
-                              placeKind: placeKinds.get(item.place_id), dateKind: item.date_kind,
-                            }}
-                          />
-                        </span>
-                      )}
-                      <PantryCandidateHint candidates={candidates} placeNames={placeNames} />
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="sk-small">Inga varor angivna.</p>
-            )}
-          </section>
+      {/* Saknade varor ligger före åtgärdsknapparna */}
+      <section
+        aria-label={pantryUnknown ? 'Lagerstatus' : 'Saknade varor'}
+        className={`flex flex-col gap-3 rounded-lg p-4 ${pantryUnknown ? 'bg-surface-muted' : 'bg-status-soon-bg'}`}
+      >
+        <h3 className="sk-title-3">{pantryUnknown ? 'LAGERSTATUS' : 'SAKNADE VAROR'}</h3>
+        {pantryUnknown ? (
+          <p className="m-0">Lagerstatus är okänd.</p>
+        ) : missing.length ? (
+          <>
+            <p className="m-0 font-medium">Saknas: {missing.join(', ')}</p>
+            {missing.map((name, index) => (
+              <PantryCandidateHint
+                key={`${index}-${name}`}
+                candidates={pantryCandidates(name, candidateItems, staples, now, placeKinds)}
+                placeNames={placeNames}
+              />
+            ))}
+            <Button variant="soft" className="min-h-14! min-w-12" onClick={() => void addMissing()} disabled={addingMissing}>
+              <Icon name="cart" />
+              {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
+            </Button>
+          </>
+        ) : (
+          <p className="m-0">Inget saknas.</p>
+        )}
+      </section>
 
-          <section
-            aria-label={pantryUnknown ? 'Lagerstatus' : 'Saknade varor'}
-            className={`flex flex-col gap-3 rounded-lg p-4 ${pantryUnknown ? 'bg-surface-muted' : 'bg-status-soon-bg'}`}
-          >
-            <h3 className="sk-title-3">{pantryUnknown ? 'LAGERSTATUS' : 'SAKNADE VAROR'}</h3>
-            {pantryUnknown ? (
-              <p className="m-0">Lagerstatus är okänd.</p>
-            ) : missing.length ? (
-              <>
-                <p className="m-0 font-medium">Saknas: {missing.join(', ')}</p>
-                {missing.map((name, index) => (
-                  <PantryCandidateHint
-                    key={`${index}-${name}`}
-                    candidates={pantryCandidates(name, candidateItems, staples, now, placeKinds)}
-                    placeNames={placeNames}
+      {/* Gemensam receptvy: märke, makron, varor, steg och Matlagningsläge */}
+      <RecipeView
+        model={fromAiRecipe(recipe, uses.map(({ candidates }) => candidates))}
+        compact
+        hideMissing
+        onCook={() => track('recipe_opened')}
+        ingredientExtra={(_, index) => {
+          const { candidates } = uses[index] ?? { candidates: [] };
+          const item = candidates.find(({ needsReview }) => !needsReview)?.item;
+          return (
+            <>
+              {item && (
+                <span className="ml-2 inline-flex align-middle">
+                  <DateStatusPill
+                    date={item.expires_on}
+                    now={now}
+                    item={{
+                      name: item.name, category: item.category,
+                      placeKind: placeKinds.get(item.place_id), dateKind: item.date_kind,
+                    }}
                   />
-                ))}
-                <Button variant="soft" className="min-h-14! min-w-12" onClick={() => void addMissing()} disabled={addingMissing}>
-                  <Icon name="cart" />
-                  {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
-                </Button>
-              </>
-            ) : (
-              <p className="m-0">Inget saknas.</p>
-            )}
-          </section>
-        </div>
-
-        <details className="rounded-lg bg-surface-muted p-4" onToggle={(event) => {
-          if (event.currentTarget.open) track('recipe_opened');
-        }}>
-          <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa steg</summary>
-          <ol className="flex list-decimal flex-col gap-2 pl-5">
-            {recipe.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
-          </ol>
-        </details>
-      </div>
-
-      {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
-      {cookError && !confirming && <ErrorMessage>{cookError}</ErrorMessage>}
-      {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
-
-      <div className="flex flex-wrap gap-3">
-        <Button variant="soft" onClick={() => {
-          setCookingMode(true);
-          track('recipe_opened');
-        }}>
-          <Icon name="pot" />
-          Matlagningsläge
-        </Button>
+                </span>
+              )}
+              <PantryCandidateHint candidates={candidates} placeNames={placeNames} />
+            </>
+          );
+        }}
+      >
         <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
           {saved && <Icon name="check" size={20} />}
           {saved ? 'Sparad' : saving ? 'Sparar…' : 'Spara som favorit'}
@@ -358,7 +329,12 @@ function RecipeCard({
         <Button variant="soft" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>
           Lägg i matsedeln
         </Button>
-      </div>
+      </RecipeView>
+
+      {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
+      {cookError && !confirming && <ErrorMessage>{cookError}</ErrorMessage>}
+      {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
+
       {plannedMessage && (
         <p role="status" className="sk-pill sk-pill--ok self-start">
           <Icon name="check" size={14} />
@@ -381,34 +357,6 @@ function RecipeCard({
             {planning ? 'Lägger till…' : 'Lägg till'}
           </Button>
         </div>
-      )}
-
-      {cookingMode && (
-        <CookingModeModal
-          title={recipe.title}
-          meta={`${recipeCategoryLabels[recipe.category]} · ${recipe.portions} portioner · ${recipe.minutes} min`}
-          steps={recipe.steps}
-          onClose={() => setCookingMode(false)}
-          ingredients={(
-            <div className="flex flex-col gap-4">
-              {recipe.uses.length > 0 && (
-                <ul className="flex list-disc flex-col gap-2 pl-5">
-                  {uses.map(({ key, ingredientName, amountNote, candidates }) => (
-                    <li key={key}>
-                      <span>{candidates.find(({ needsReview }) => !needsReview)?.item.name ?? ingredientName}</span>
-                      {amountNote && <span className="text-ink-muted"> · {amountNote}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {pantryUnknown ? <p className="m-0">Lagerstatus är okänd.</p> : missing.length > 0 && (
-                <p className="m-0 rounded-lg bg-status-soon-bg p-3 text-base font-medium">
-                  Saknas: {missing.join(', ')}
-                </p>
-              )}
-            </div>
-          )}
-        />
       )}
 
       {recipe.cooked ? (
@@ -457,7 +405,7 @@ export function RecipesPage() {
   const { items, loading: itemsLoading, error: itemsError } = useItems(householdId);
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   const { staples, loading: staplesLoading, error: staplesError } = useStaples(householdId);
-  const { candidates, healthById, libraryFailed, loading: candidatesLoading, error: savedRecipesError } = useLibraryRecipes(householdId);
+  const { candidates, healthById, macrosById, libraryFailed, loading: candidatesLoading, error: savedRecipesError } = useLibraryRecipes(householdId);
   const { addMissingFromRecipe } = useShoppingItems(householdId);
   const {
     settings: householdSettings,
@@ -870,7 +818,7 @@ export function RecipesPage() {
       </Button>
 
       {!pantryUnknown && rankedRecipes.length > 0 && (
-        <LibraryHits hits={rankedRecipes} householdId={householdId} />
+        <LibraryHits hits={rankedRecipes} householdId={householdId} macrosById={macrosById} />
       )}
       {showAskAIAnyway && !loading && !pantryUnknown && (
         <Button

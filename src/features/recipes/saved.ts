@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import type { RecipeCategory } from './api';
 import { ingredientFromLine, type Recipe } from './usage';
+import { parseMacros, type RecipeMacros } from './macros';
 
 export type { RecipeCategory } from './api';
 
@@ -23,6 +24,8 @@ export interface SavedRecipe {
   ingredients: string[];
   ingredients_parsed?: ParsedIngredient[] | null;
   steps: string[];
+  // Uppskattade makron per portion. Kräver migration 0039 (kolumnen macros).
+  macros?: RecipeMacros | null;
   source: SavedRecipeSource;
   source_url: string | null;
   favorite: boolean;
@@ -68,6 +71,7 @@ function readParsedIngredients(value: unknown): ParsedIngredient[] | null {
 export async function fetchSavedRecipes(householdId: string): Promise<SavedRecipe[]> {
   const { data, error } = await supabase
     .from('saved_recipes')
+    // OBS driftsordning: kolumnen macros kommer från migration 0039. Kör den innan denna kod driftsätts.
     .select('*')
     .eq('household_id', householdId)
     .order('favorite', { ascending: false })
@@ -76,6 +80,7 @@ export async function fetchSavedRecipes(householdId: string): Promise<SavedRecip
   return data.map((recipe) => ({
     ...recipe,
     ingredients_parsed: readParsedIngredients(recipe.ingredients_parsed),
+    macros: parseMacros((recipe as { macros?: unknown }).macros),
   })) as SavedRecipe[];
 }
 
@@ -89,6 +94,7 @@ export async function addSavedRecipe(input: SavedRecipeInput): Promise<SavedReci
   return {
     ...data,
     ingredients_parsed: readParsedIngredients(data.ingredients_parsed),
+    macros: parseMacros((data as { macros?: unknown }).macros),
   } as SavedRecipe;
 }
 
@@ -106,6 +112,7 @@ export async function updateSavedRecipe(
   return {
     ...data,
     ingredients_parsed: readParsedIngredients(data.ingredients_parsed),
+    macros: parseMacros((data as { macros?: unknown }).macros),
   } as SavedRecipe;
 }
 
@@ -132,6 +139,7 @@ export function recipeToSaved(recipe: Recipe, householdId: string): SavedRecipeI
     ingredients: ingredientsParsed.map(({ raw }) => raw),
     ingredients_parsed: ingredientsParsed,
     steps: recipe.steps,
+    macros: recipe.macros ?? null,
     source: 'ai',
     source_url: null,
     favorite: true,
@@ -147,6 +155,7 @@ export interface ImportedRecipe {
   ingredients: string[];
   ingredients_parsed?: ParsedIngredient[] | null;
   steps: string[];
+  macros?: RecipeMacros | null;
 }
 
 const MAX_IMAGE_SIDE = 1600;
@@ -219,5 +228,6 @@ export async function importRecipe(
   return {
     ...data.recipe,
     ingredients_parsed: readParsedIngredients(data.recipe.ingredients_parsed),
+    macros: parseMacros(data.recipe.macros),
   };
 }

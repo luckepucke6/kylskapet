@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import type { CandidateRecipe } from './libraryMatch';
 import { useSavedRecipes } from './useSavedRecipes';
 import type { ParsedIngredient } from './saved';
+import { parseMacros } from './macros';
 
 interface LibraryRecipeRow {
   id: string;
@@ -18,6 +19,7 @@ interface LibraryRecipeRow {
   ingredients_parsed: unknown;
   source: string;
   license: string | null;
+  macros?: unknown;
 }
 
 type RecipeCandidate = CandidateRecipe & { steps?: string[] };
@@ -47,7 +49,8 @@ function parsedIngredients(value: unknown): ParsedIngredient[] {
 async function fetchLibraryRecipes(): Promise<LibraryRecipeRow[]> {
   const { data, error } = await supabase
     .from('library_recipes')
-    .select('id, slug, title, category, portions, minutes, health, tags, diets, ingredients_parsed, source, license')
+    // OBS driftsordning: macros kommer från migration 0039. Kör den innan denna kod driftsätts.
+    .select('id, macros, slug, title, category, portions, minutes, health, tags, diets, ingredients_parsed, source, license')
     .range(0, 999);
   if (error) {
     // Saknad tabell (äldre databas) cachas som tomt; övriga fel kastas så react-query försöker igen
@@ -110,8 +113,14 @@ export function useLibraryRecipes(householdId: string | null) {
     (libraryQuery.data ?? []).map((recipe) => [recipe.id, recipe.health] as const),
   ), [libraryQuery.data]);
 
+  // Makron per biblioteksrecept (CandidateRecipe saknar macros)
+  const macrosById = useMemo(() => new Map(
+    (libraryQuery.data ?? []).map((recipe) => [recipe.id, parseMacros(recipe.macros)] as const),
+  ), [libraryQuery.data]);
+
   return {
     candidates,
+    macrosById,
     healthById,
     libraryFailed: libraryQuery.isError,
     loading: libraryQuery.isPending || savedLoading,

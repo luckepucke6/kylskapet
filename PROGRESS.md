@@ -15,9 +15,9 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [x] 11. Slå ihop Skafferi och Kryddor, migration 0037 (rör produktionsdata) 🟦
 - [x] 12. Inventeringsläge per plats 🟦🟨 (byggt av Codex, validerat efter 1 rättningsrunda, ocommittat)
 - [x] 13. Basvaror styr Snart slut, topp 5 + fäll ihop, migration 0038 🟦🟪 (byggt av Codex, Copilot-kvoten slut; 0038 körd)
-- [ ] 14. Gemensam receptvy (AI, bibliotek, sparat) med steg, ingredienser, makron 🟦🟨
-- [ ] 15. Makron i edge-funktionen recipes (Lucas deployar) 🟪
-- [ ] 16. Makron för biblioteks- och sparade recept, migration 0039 🟦🟩
+- [x] 14. Gemensam receptvy (AI, bibliotek, sparat) med steg, ingredienser, makron 🟦🟨
+- [x] 15. Makron i edge-funktionen recipes (Lucas deployar) 🟪
+- [x] 16. Makron för biblioteks- och sparade recept, migration 0039 🟦🟩
 - [x] 17. Förenkla enligt G3 (alla förslag godkända 2026-12-13, se docs/reviews/2026-12-innehall.md) (död kod, Fota kvittot, ScanSimulator, dubbla ingångar) 🟩
 - [ ] 18. G2 Designgenomgång + rubrikvikt + unslop 🟦
 - [x] 22. Kvittens-bock i övre hörnet med Ångra (före 7) 🟦🟨
@@ -299,3 +299,10 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 - Klienten tål att 0037 inte körts (döljer tomma spice-platser, mappar Kryddor→Skafferi). Export, backup och ångra använder hela platslistan. Kör 0037 före eller samtidigt med deploy.
 - Granskad: validator, agy-reviewer, codex-reviewer, omvalidering GODKÄND (390 tester, tsc grönt).
 - MINDRE kvar: SettingsPage saknar eget test, felmeddelande saknas när placesQuery/staplesError stänger av Nollställ, ItemFormPage/PutAwayFields mappar inte spice→pantry före 0037, `/inventera` saknas i KNOWN_PAGES.
+
+## ✅ Steg 14–16 byggda (2026-12-16, ocommittat)
+- 14: `src/features/recipes/RecipeView/` (types, adapters, RecipeView) inkopplad i RecipesPage, SavedRecipesPage, LibraryHits. Biblioteksrecept kan lagas utan att sparas (knapp "Matlagningsläge").
+- 15: makron per portion (`RecipeMacros`, `macros.ts`) i edge-funktionen `recipes` (ogiltiga makron släpper receptet igenom som null). **Lucas deployar `recipes` och `recipe-import`.**
+- 16: migration `0039_recipe_macros.sql` (SKRIVEN, EJ KÖRD; `macros jsonb` + CHECK på saved_recipes och library_recipes), `supabase/tests/recipe_macros.sql` (aldrig körd), `recipe-import` ber om makron. Koden läser kolumnen `macros`: **kör 0039 före deploy av klienten.**
+- Granskning: final-reviewer (Gemini var nere) hittade 2 VIKTIGA (makron ej kopplade) + 5 MINDRE, alla rättade. 246 vitest, 18 Deno (import), 23 Deno (recipes), tsc gröna. Rättningen är inte omgranskad.
+- Kvar: psql-test av 0039, webbläsarkontroll av RecipeView, biblioteksvärden för makron saknas (alla null tills de skapas), CravingSearchPanel får inga makron.

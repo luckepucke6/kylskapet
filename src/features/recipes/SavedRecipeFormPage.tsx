@@ -12,6 +12,7 @@ import { useHousehold } from '../auth/useHousehold';
 import { ErrorMessage, InventoryFrame } from '../inventory/components/InventoryFrame';
 import { addSavedRecipe, importRecipe, updateSavedRecipe } from './saved';
 import type { ImportedRecipe, ParsedIngredient, RecipeCategory, SavedRecipeSource } from './saved';
+import type { RecipeMacros } from './macros';
 import { useSavedRecipes } from './useSavedRecipes';
 
 const categories: { value: RecipeCategory; label: string }[] = [
@@ -43,6 +44,8 @@ export function SavedRecipeFormPage() {
   const [ingredients, setIngredients] = useState('');
   const [ingredientsParsed, setIngredientsParsed] = useState<ParsedIngredient[] | null>(null);
   const [steps, setSteps] = useState('');
+  // Makron följer med oförändrade vid redigering och import
+  const [macros, setMacros] = useState<RecipeMacros | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [favorite, setFavorite] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,6 +68,7 @@ export function SavedRecipeFormPage() {
     setIngredients(recipe.ingredients.join('\n'));
     setIngredientsParsed(recipe.ingredients_parsed ?? null);
     setSteps(recipe.steps.join('\n'));
+    setMacros(recipe.macros ?? null);
     setSourceUrl(recipe.source_url ?? '');
     setFavorite(recipe.favorite);
     setInitializedId(id);
@@ -79,6 +83,7 @@ export function SavedRecipeFormPage() {
     setIngredients(recipe.ingredients.join('\n'));
     setIngredientsParsed(recipe.ingredients_parsed ?? null);
     setSteps(recipe.steps.join('\n'));
+    setMacros(recipe.macros ?? null);
     setImported(true);
   }
 
@@ -178,6 +183,7 @@ export function SavedRecipeFormPage() {
       ingredients: parsedIngredients,
       ingredients_parsed: parsedIngredientsToSave,
       steps: parsedSteps,
+      macros,
       source_url: cleanedUrl || null,
       favorite,
     };

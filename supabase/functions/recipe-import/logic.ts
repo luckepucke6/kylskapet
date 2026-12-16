@@ -12,6 +12,16 @@ export const parsedIngredientSchema = z.object({
 });
 export type ParsedIngredient = z.infer<typeof parsedIngredientSchema>;
 
+// Makron per portion. approx tvingas till true eftersom värdena alltid är uppskattade.
+const macroGrams = z.number().min(0).max(500);
+export const macrosSchema = z.object({
+  kcal: z.number().min(0).max(3000),
+  protein: macroGrams,
+  carbs: macroGrams,
+  fat: macroGrams,
+}).transform((m) => ({ ...m, approx: true as const }));
+export type ImportedMacros = z.infer<typeof macrosSchema>;
+
 export const importedSchema = z.object({
   title: z.string().min(1).max(200),
   category: z.enum(CATEGORIES).default("dinner"),
@@ -21,6 +31,8 @@ export const importedSchema = z.object({
   steps: z.array(z.string().min(1).max(1500)).min(1).max(40),
   // Tolerant: saknas eller är ogiltigt (gamla svar) blir det undefined i stället för fel
   ingredients_parsed: z.array(parsedIngredientSchema).max(100).optional().catch(undefined),
+  // Ogiltiga makron blir null och receptet behålls
+  macros: macrosSchema.nullable().optional().catch(null),
 });
 export type Imported = z.infer<typeof importedSchema>;
 
@@ -159,8 +171,9 @@ Regler:
 - ingredients: en rad per ingrediens med mängd, t.ex. "2 dl mjölk". steps: ett steg per rad utan numrering.
 - category: breakfast | lunch | dinner | snack | lunchbox | dessert. portions och minutes som tal (0 om okänt).
 - Finns inget recept i källan, svara {"error":"inget_recept"}.
-- Svara ENBART med JSON: {"title":string,"category":string,"portions":number,"minutes":number,"ingredients":[string],"steps":[string],"ingredients_parsed":[{"name":string,"amount":number|null,"unit":string|null,"raw":string}]}
-- ingredients_parsed: samma ingredienser i samma ordning. amount som tal (bråk som decimaltal) eller null, unit t.ex. "dl", "tsk", "g" eller null, name utan mängd och enhet, raw = originalraden.`;
+- Svara ENBART med JSON: {"title":string,"category":string,"portions":number,"minutes":number,"ingredients":[string],"steps":[string],"ingredients_parsed":[{"name":string,"amount":number|null,"unit":string|null,"raw":string}],"macros":{"kcal":number,"protein":number,"carbs":number,"fat":number}|null}
+- ingredients_parsed: samma ingredienser i samma ordning. amount som tal (bråk som decimaltal) eller null, unit t.ex. "dl", "tsk", "g" eller null, name utan mängd och enhet, raw = originalraden.
+- macros: uppskattning per portion (kcal, samt gram protein, kolhydrater och fett). Använd null om du är osäker.`;
 
 export function extractJson(text: string): unknown {
   let s = text.trim();

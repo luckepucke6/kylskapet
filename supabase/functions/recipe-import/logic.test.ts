@@ -199,3 +199,17 @@ Deno.test("validateRecipeText trimmar, rensar styrtecken och kontrollerar längd
   // Bara styrtecken räknas som tomt
   assertEquals(validateRecipeText("\u0001".repeat(30)).ok, false);
 });
+
+Deno.test("importedSchema: makron valfria, tvingar approx och ogiltiga ger null", () => {
+  const base = { title: "T", ingredients: ["a"], steps: ["b"] };
+  // Giltiga makron får approx true även om källan sa false
+  const ok = validateImported({ ...base, macros: { kcal: 500, protein: 30, carbs: 50, fat: 20, approx: false } });
+  assertEquals(ok?.macros, { kcal: 500, protein: 30, carbs: 50, fat: 20, approx: true });
+  // Saknas: undefined
+  assertEquals(validateImported(base)?.macros, undefined);
+  // Ogiltiga (för högt, negativt, fel typ): null, receptet behålls
+  assertEquals(validateImported({ ...base, macros: { kcal: 5000, protein: 1, carbs: 1, fat: 1 } })?.macros, null);
+  assertEquals(validateImported({ ...base, macros: { kcal: 1, protein: -1, carbs: 1, fat: 1 } })?.macros, null);
+  assertEquals(validateImported({ ...base, macros: "mycket" })?.title, "T");
+  assertEquals(validateImported({ ...base, macros: { kcal: "x" } })?.macros, null);
+});

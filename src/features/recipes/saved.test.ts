@@ -274,6 +274,22 @@ describe('validering av ingredients_parsed', () => {
     expect(imported.ingredients_parsed).toBeNull();
   });
 
+  it('makron läses från kolumnen och ogiltiga blir null', async () => {
+    const good = { kcal: 500, protein: 30, carbs: 50, fat: 20, approx: true };
+    secondOrder.mockResolvedValue({
+      data: [{ ...makeSavedRow(null), macros: good }, { ...makeSavedRow(null), macros: { kcal: -1 } }, makeSavedRow(null)],
+      error: null,
+    });
+    const rows = await fetchSavedRecipes('household-1');
+    expect(rows.map((r) => r.macros)).toEqual([good, null, null]);
+  });
+
+  it('recipeToSaved tar med receptets makron', () => {
+    const m = { kcal: 400, protein: 20, carbs: 40, fat: 10, approx: true };
+    expect(recipeToSaved({ ...baseRecipe, macros: m }, 'household-1').macros).toEqual(m);
+    expect(recipeToSaved(baseRecipe, 'household-1').macros).toBeNull();
+  });
+
   it('importRecipe skickar bara text när fritext anges', async () => {
     invoke.mockResolvedValue({
       data: {

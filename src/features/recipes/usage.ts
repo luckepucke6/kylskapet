@@ -3,6 +3,7 @@ import { namesMatch } from '../shopping/match';
 import type { HealthLevel, RecipeCategory } from './api';
 import { pantryCandidates, type PantryCandidate } from './pantryCandidates';
 import type { ParsedIngredient } from './saved';
+import type { RecipeMacros } from './macros';
 
 export interface RecipeUse {
   item_id: string;
@@ -19,6 +20,8 @@ export interface Recipe {
   missing: string[];
   steps: string[];
   health?: HealthLevel;
+  // Uppskattade makron per portion (kan saknas)
+  macros?: RecipeMacros | null;
   cooked?: boolean;
 }
 
