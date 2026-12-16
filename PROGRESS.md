@@ -303,6 +303,6 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 ## ✅ Steg 14–16 byggda (2026-12-16, ocommittat)
 - 14: `src/features/recipes/RecipeView/` (types, adapters, RecipeView) inkopplad i RecipesPage, SavedRecipesPage, LibraryHits. Biblioteksrecept kan lagas utan att sparas (knapp "Matlagningsläge").
 - 15: makron per portion (`RecipeMacros`, `macros.ts`) i edge-funktionen `recipes` (ogiltiga makron släpper receptet igenom som null). **Lucas deployar `recipes` och `recipe-import`.**
-- 16: migration `0039_recipe_macros.sql` (SKRIVEN, EJ KÖRD; `macros jsonb` + CHECK på saved_recipes och library_recipes), `supabase/tests/recipe_macros.sql` (aldrig körd), `recipe-import` ber om makron. Koden läser kolumnen `macros`: **kör 0039 före deploy av klienten.**
+- 16: migration `0039_recipe_macros.sql` (SKRIVEN, KÖRD 2026-12-16 och verifierad av Lucas; `macros jsonb` + CHECK på saved_recipes och library_recipes), `supabase/tests/recipe_macros.sql` (aldrig körd), `recipe-import` ber om makron. Koden läser kolumnen `macros`: 0039 är körd, klienten och edge-funktionerna `recipes` och `recipe-import` kan deployas.
 - Granskning: final-reviewer (Gemini var nere) hittade 2 VIKTIGA (makron ej kopplade) + 5 MINDRE, alla rättade. 246 vitest, 18 Deno (import), 23 Deno (recipes), tsc gröna. Rättningen är inte omgranskad.
 - Kvar: psql-test av 0039, webbläsarkontroll av RecipeView, biblioteksvärden för makron saknas (alla null tills de skapas), CravingSearchPanel får inga makron.
