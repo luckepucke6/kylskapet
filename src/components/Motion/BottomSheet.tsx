@@ -9,12 +9,15 @@ export function BottomSheet({
   onClose,
   label,
   scanThrough = false,
+  locked = false,
 }: {
   children: ReactNode | ((requestClose: () => void) => ReactNode);
   onClose: () => void;
   label: string;
   // Släpper igenom streckkodsskanning medan arket är översta modalen.
   scanThrough?: boolean;
+  // Låst ark ignorerar Escape, scrim-klick och svep (t.ex. medan ett anrop pågår).
+  locked?: boolean;
 }) {
   const sheetRef = useRef<HTMLElement>(null);
   const dragControls = useDragControls();
@@ -22,6 +25,7 @@ export function BottomSheet({
   const [closing, setClosing] = useState(false);
 
   function closeSheet() {
+    if (locked) return;
     if (!closing) setClosing(true);
   }
 
@@ -37,7 +41,7 @@ export function BottomSheet({
   }, []);
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!reduced) dragControls.start(event);
+    if (!reduced && !locked) dragControls.start(event);
   }
 
   return (
@@ -60,7 +64,7 @@ export function BottomSheet({
         data-scan-through={scanThrough || undefined}
         tabIndex={-1}
         className="absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-xl bg-bg px-5 pb-8 pt-0 shadow-card outline-none"
-        drag={reduced ? false : 'y'}
+        drag={reduced || locked ? false : 'y'}
         dragControls={dragControls}
         dragListener={false}
         dragConstraints={{ top: 0, bottom: 0 }}

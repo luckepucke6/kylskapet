@@ -286,7 +286,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           ) : product ? (
             <>
               <div>
-                <h3 className="m-0 text-lg font-medium">{product.name}</h3>
+                <h3 className="sk-title-3 m-0">{product.name}</h3>
                 {product.brand && <p className="m-0 sk-small">{product.brand}</p>}
                 <p className="m-0 sk-small">{product.barcode}</p>
               </div>

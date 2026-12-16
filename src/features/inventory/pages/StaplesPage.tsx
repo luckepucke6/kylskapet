@@ -108,7 +108,7 @@ export function StaplesPage() {
         </button>
       </form>
       <section className="flex flex-col gap-2">
-        <h2 className="font-bold">Välj från lagret</h2>
+        <h2 className="sk-title-3">Välj från lagret</h2>
         {itemsPending ? (
           <div className="flex flex-wrap gap-2" aria-busy="true">
             {[0, 1, 2, 3, 4].map((index) => (

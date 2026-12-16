@@ -79,7 +79,7 @@ function SettingsList({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="m-0 font-bold text-ink">{label}</h3>
+      <h3 className="sk-title-3 m-0 text-ink">{label}</h3>
       {values.length > 0 && (
         <div className="sk-chips" role="group" aria-label={`${label}, valda`}>
           {values.map((value) => (

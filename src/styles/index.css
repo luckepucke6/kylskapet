@@ -14,21 +14,34 @@
   --color-ink-muted: var(--color-ink-muted);
   --color-on-ink: var(--color-on-ink);
   --color-on-ink-muted: var(--color-on-ink-muted);
+  --color-on-ink-faint: var(--color-on-ink-faint);
+  --color-scrim: var(--color-scrim);
+  --color-scrim-soft: var(--color-scrim-soft);
+  --color-tint-blush: var(--color-tint-blush);
+  --color-tint-sage: var(--color-tint-sage);
+  --color-tint-sand: var(--color-tint-sand);
 
   --color-place-fridge: var(--color-place-fridge);
   --color-place-fridge-soft: var(--color-place-fridge-soft);
+  --color-place-fridge-on: var(--color-place-fridge-on);
   --color-place-freezer: var(--color-place-freezer);
   --color-place-freezer-soft: var(--color-place-freezer-soft);
+  --color-place-freezer-on: var(--color-place-freezer-on);
   --color-place-pantry: var(--color-place-pantry);
   --color-place-pantry-soft: var(--color-place-pantry-soft);
+  --color-place-pantry-on: var(--color-place-pantry-on);
   --color-place-spice: var(--color-place-spice);
   --color-place-spice-soft: var(--color-place-spice-soft);
+  --color-place-spice-on: var(--color-place-spice-on);
   --color-place-fruit: var(--color-place-fruit);
   --color-place-fruit-soft: var(--color-place-fruit-soft);
+  --color-place-fruit-on: var(--color-place-fruit-on);
   --color-place-custom-1: var(--color-place-custom-1);
   --color-place-custom-1-soft: var(--color-place-custom-1-soft);
+  --color-place-custom-1-on: var(--color-place-custom-1-on);
   --color-place-custom-2: var(--color-place-custom-2);
   --color-place-custom-2-soft: var(--color-place-custom-2-soft);
+  --color-place-custom-2-on: var(--color-place-custom-2-on);
 
   --color-cat-dairy: var(--color-cat-dairy);
   --color-cat-meat: var(--color-cat-meat);
@@ -66,6 +79,9 @@
   /* Skuggor */
   --shadow-card: var(--shadow-card);
   --shadow-nav: var(--shadow-nav);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-knob: var(--shadow-knob);
 
   /* Typsnitt */
   --font-sans: var(--font-sans);

@@ -97,8 +97,8 @@ export function ResetInventoryDialog({
         </label>
         <Button
           type="button"
+          variant="danger"
           className="min-h-12"
-          style={{ backgroundColor: 'var(--color-status-expired)', color: 'var(--color-surface)' }}
           disabled={busy || confirmation.trim() !== 'NOLLSTÄLL'}
           onClick={() => void submitReset()}
         >

@@ -56,7 +56,7 @@ export function QuickEntryPanel({
         <div className="flex min-w-0 items-center gap-2">
           {product?.imageUrl && <img src={product.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />}
           <div className="min-w-0">
-            <h2 ref={headingRef} tabIndex={-1} className="m-0 truncate font-medium">
+            <h2 ref={headingRef} tabIndex={-1} className="sk-title-3 m-0 truncate">
               <span className="sk-small">Redigeras · </span>{product?.name ?? row.barcode}
             </h2>
           </div>

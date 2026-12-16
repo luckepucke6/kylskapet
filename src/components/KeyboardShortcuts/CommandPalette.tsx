@@ -173,7 +173,7 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
           ) : (
             grouped.map((section) => (
               <div key={section.group} className="mb-2 last:mb-0">
-                <div className="px-3 py-1 text-xs font-bold uppercase tracking-wide text-ink-muted">
+                <div className="px-3 py-1 sk-field-label">
                   {COMMAND_GROUP_LABELS[section.group]}
                 </div>
                 {section.items.map(({ entry }) => {

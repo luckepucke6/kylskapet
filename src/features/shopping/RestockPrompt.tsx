@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
+import { BottomSheet } from '../../components/Motion/BottomSheet';
 import { fetchStaples } from '../inventory/api';
 import { isAvailable } from '../inventory/availability';
 import type { Item } from '../inventory/types';
 import { addShoppingItem, fetchShoppingItems } from './api';
 import { shouldAskRestock } from './match';
 import { keys } from '../../lib/queryKeys';
-import { useFocusTrap } from '../../lib/useFocusTrap';
 
-// Liten dialog: "X är slut – lägg på inköpslistan?" (Ja/Nej).
+// Bottenark: "X är slut – lägg på inköpslistan?" (Ja/Nej).
 export function RestockPrompt({
   name,
   busy,
@@ -19,43 +19,16 @@ export function RestockPrompt({
   busy: boolean;
   onAnswer: (yes: boolean) => void;
 }) {
-  const uid = useId();
-  const titleId = `${uid}-title`;
-  const descId = `${uid}-desc`;
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  useFocusTrap(sectionRef, {
-    focusFirst: true,
-    onEscape: () => {
-      if (!busy) onAnswer(false);
-    },
-  });
-
   return (
-    // Klick utanför rutan = Nej
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-5"
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onAnswer(false);
-      }}
-    >
-      <section
-        ref={sectionRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="w-full max-w-md rounded-lg bg-bg p-5 shadow-card"
-      >
-        <h2 id={titleId} className="sk-title-2">{name} är slut</h2>
-        <p id={descId}>Vill du lägga {name} på inköpslistan?</p>
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="secondary" onClick={() => onAnswer(false)} disabled={busy}>Nej</Button>
-          <Button onClick={() => onAnswer(true)} disabled={busy}>{busy ? 'Lägger till…' : 'Ja'}</Button>
-        </div>
-      </section>
-    </div>
+    // Bottenark; Escape, scrim och svep = Nej, men låst medan busy
+    <BottomSheet label={`${name} är slut`} onClose={() => onAnswer(false)} locked={busy}>
+      <h2 className="sk-title-2">{name} är slut</h2>
+      <p>Vill du lägga {name} på inköpslistan?</p>
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="secondary" onClick={() => onAnswer(false)} disabled={busy}>Nej</Button>
+        <Button onClick={() => onAnswer(true)} disabled={busy}>{busy ? 'Lägger till…' : 'Ja'}</Button>
+      </div>
+    </BottomSheet>
   );
 }
 

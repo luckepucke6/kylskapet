@@ -232,7 +232,7 @@ export function SavedRecipeFormPage() {
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!id && (
         <section className="mb-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-          <h2 className="font-bold">Importera recept</h2>
+          <h2 className="sk-title-3">Importera recept</h2>
           <input
             type="url"
             value={importUrl}

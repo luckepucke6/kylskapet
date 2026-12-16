@@ -63,7 +63,7 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-lg bg-surface p-5 shadow-card">
-        <h1 className="text-[length:var(--text-title-1-size)] leading-[var(--text-title-1-line)] font-extrabold tracking-[var(--text-title-1-tracking)] text-ink">
+        <h1 className="sk-title-1 text-ink">
           {isLogin ? 'Logga in' : 'Skapa konto'}
         </h1>
         <input

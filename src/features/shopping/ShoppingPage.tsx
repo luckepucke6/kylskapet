@@ -792,7 +792,7 @@ export function ShoppingPage() {
 
       {!loading && !itemsLoading && restockSuggestions.length > 0 && (
         <section>
-          <h2 className="text-base font-semibold">Slut hemma – lägg till?</h2>
+          <h2 className="sk-title-3">Slut hemma – lägg till?</h2>
           <div className="flex flex-wrap gap-2">
             {restockSuggestions.map((item) => (
               <button
@@ -810,7 +810,7 @@ export function ShoppingPage() {
 
       {!loading && !itemsLoading && lowStockSuggestionItems.length > 0 && (
         <section>
-          <h2 className="text-base font-semibold">Snart slut – lägg till?</h2>
+          <h2 className="sk-title-3">Snart slut – lägg till?</h2>
           <div className="flex flex-wrap gap-2">
             {(showMoreLowStock ? lowStockSuggestionItems : lowStockSuggestionItems.slice(0, 5)).map((item) => (
               <Button
@@ -849,7 +849,7 @@ export function ShoppingPage() {
               if (!rows.length) return null;
               return (
                 <section key={category}>
-                  <h2 className="text-base font-semibold">{storeCategoryLabels[category]}</h2>
+                  <h2 className="sk-title-3">{storeCategoryLabels[category]}</h2>
                   <ul className="flex list-none flex-col gap-3 p-0">
                     {rows.map((row) => renderShoppingRow(row, shoppingRows.indexOf(row)))}
                   </ul>

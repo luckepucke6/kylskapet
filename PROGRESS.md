@@ -306,3 +306,13 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 - 16: migration `0039_recipe_macros.sql` (SKRIVEN, KÖRD 2026-12-16 och verifierad av Lucas; `macros jsonb` + CHECK på saved_recipes och library_recipes), `supabase/tests/recipe_macros.sql` (aldrig körd), `recipe-import` ber om makron. Koden läser kolumnen `macros`: 0039 är körd, klienten och edge-funktionerna `recipes` och `recipe-import` kan deployas.
 - Granskning: final-reviewer (Gemini var nere) hittade 2 VIKTIGA (makron ej kopplade) + 5 MINDRE, alla rättade. 246 vitest, 18 Deno (import), 23 Deno (recipes), tsc gröna. Rättningen är inte omgranskad.
 - Kvar: psql-test av 0039, webbläsarkontroll av RecipeView, biblioteksvärden för makron saknas (alla null tills de skapas), CravingSearchPanel får inga makron.
+
+- 2026-12-16 steg 18 delsteg 1: designgenomgång klar, `docs/reviews/2026-12-design.md`. Nästa: beslut om rubrikvikt, unslop-audit.
+
+- 2026-12-16 steg 18: rubrikvikt 700 beslutad och genomförd (8+4 rubriker), `Button variant=danger`, hårdkodade font-weight/font-size mot tokens, CommandPalette-etikett i meningsfall. Ocommittat. Uppskjutet: RestockPrompt/CookConfirmDialog via BottomSheet (kräver locked-prop + onEscape), QuickLevelPicker via Choice (kräver Choice-utökning). Orörda: font-size 11/13/15/18/19/22/25px, radier 4/6/7px, px-avstånd.
+
+- 2026-12-16 steg 18: RestockPrompt via BottomSheet med ny locked-prop (busy-spärr). z-index: BottomSheet z-30, tidigare dialog z-40, kontrollera i webbläsaren om frågan visas över annat ark. 1 109 tester gröna, ocommittat.
+
+- 2026-12-16 webbläsarkontroll (lokal dev): RestockPrompt visas som bottenark, Nej stänger, ingen z-index-krock (nästlad inuti QuickCheckSheet saknar transform i vila). Ej testat: Ja-flödet, locked under busy, animation vid öppning. Lokal Supabase kördes med `-x logflare,vector,studio,...` (analytics-containrar ohälsosamma).
+- 2026-12-16: Webbläsarkontroll RestockPrompt klar: Ja lägger varan på listan, Escape ignoreras medan busy (locked), sheet stänger efter klart. Ej testat: stapling i QuickCheckSheet (kräver online-streckkod), öppningsanimation.
+- 2026-12-16: index.css synkad mot tokens.css (on-ink-faint, scrim, tint, place-*-on, shadow-pop/sheet/knob). Validator: steg 1–4 OK.

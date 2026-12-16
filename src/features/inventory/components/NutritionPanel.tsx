@@ -41,7 +41,7 @@ export function NutritionPanel({
 
   return (
     <section className="rounded-lg border border-border bg-surface p-4 text-ink">
-      <h2 className="mb-3 font-bold">Näringsvärden per 100 g</h2>
+      <h2 className="sk-title-3 mb-3">Näringsvärden per 100 g</h2>
       {uncertain ? (
         <p className="sk-small">{NUTRITION_UNCERTAIN_TEXT}</p>
       ) : (
