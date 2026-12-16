@@ -49,6 +49,8 @@ export interface ItemTimes {
 }
 
 export interface Item extends ItemTimes {
+  // Tillagad mat, även när inga tider är satta.
+  is_cooked?: boolean;
   id: string;
   household_id: string;
   place_id: string;
@@ -83,6 +85,7 @@ export interface Staple {
 }
 
 export interface ItemInput extends ItemTimes {
+  is_cooked?: boolean;
   household_id: string;
   place_id: string;
   name: string;

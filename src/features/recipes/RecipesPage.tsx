@@ -32,6 +32,7 @@ import { ProfileOverrideEditor } from './ProfileOverrideEditor';
 import { buildProfileOverride, draftFromProfile, effectiveProfile, type ProfileDraft } from './profileOverride';
 import { addSavedRecipe, recipeToSaved } from './saved';
 import { buildUsageOptions, groupUsageOptions, initialUsageForOptions, type ItemUsage, type Recipe } from './usage';
+import { withClientId } from './clientId';
 import { pantryCandidates } from './pantryCandidates';
 import { PantryCandidateHint } from './SavedRecipesPage';
 import { rankRecipes, shouldFallbackToAI, type RankedRecipe } from './libraryMatch';
@@ -118,7 +119,7 @@ function readSavedRecipes(storageKey: string): Recipe[] {
     const saved = sessionStorage.getItem(storageKey);
     if (!saved) return [];
     const parsed: unknown = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed.filter(isRecipe) : [];
+    return Array.isArray(parsed) ? parsed.filter(isRecipe).map(withClientId) : [];
   } catch {
     return [];
   }
@@ -378,8 +379,8 @@ function RecipeCard({
 
       {confirming && (
         <CookConfirmDialog
-          key={JSON.stringify(recipe)}
-          titleId={`cook-title-${recipe.title}`}
+          key={recipe.clientId}
+          titleId={`cook-title-${recipe.clientId}`}
           initial={initialUsageForOptions(uses)}
           items={items}
           options={groupUsageOptions(uses)}
@@ -562,7 +563,7 @@ export function RecipesPage() {
           : selectedNames.length ? { mustUse: selectedNames } : {}),
         ...(override ? { profileOverride: override } : {}),
       }, householdId);
-      setRecipes((current) => fetched.map((recipe) => (
+      setRecipes((current) => fetched.map(withClientId).map((recipe) => (
         current.some((saved) => saved.title === recipe.title && saved.cooked)
           ? { ...recipe, cooked: true }
           : recipe

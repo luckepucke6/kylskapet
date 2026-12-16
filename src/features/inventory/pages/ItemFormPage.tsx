@@ -124,7 +124,7 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
   const defaults = !id && lookupResult ? scanDefaults({ ...lookupResult, name }, places, memory) : null;
   const [foodType, setFoodType] = useState<'regular' | 'cooked'>();
   const [timeDraft, setTimeDraft] = useState<ItemTimes>({});
-  const isCooked = foodType ? foodType === 'cooked' : Boolean(item && hasItemTimes(item));
+  const isCooked = foodType ? foodType === 'cooked' : Boolean(item && (item.is_cooked || hasItemTimes(item)));
   const savedPlaceKind = places.find((place) => place.id === item?.place_id)?.kind;
   const fridgeId = places.find((place) => place.kind === 'fridge')?.id;
   const placeId = chosenPlace || (!id && isCooked && fridgeId) || defaults?.placeId
@@ -350,6 +350,8 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
       image_url: imageUrl,
       nutrition,
       ...(searchTerms !== null ? { search_terms: searchTerms } : {}),
+      // Tillagad mat sparas som flagga, oberoende av tiderna.
+      is_cooked: isCooked,
       ...timeChanges,
     };
     const dateInput = {

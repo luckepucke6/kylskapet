@@ -37,6 +37,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+describe('is_cooked', () => {
+  it('skickar is_cooked vidare vid insert och update utan tider', async () => {
+    await addItem({ ...base, is_cooked: true });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ is_cooked: true }));
+    await updateItem('1', { is_cooked: true });
+    expect(update).toHaveBeenCalledWith({ is_cooked: true });
+  });
+});
+
 describe('addItem tidsvalidering', () => {
   it('sparar när alla tider är null', async () => {
     await expect(addItem({ ...base, cooked_at: null, chilled_at: null, reminder_on: null })).resolves.toBeTruthy();

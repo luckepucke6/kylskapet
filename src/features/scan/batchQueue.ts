@@ -180,7 +180,11 @@ export function reduceBatchQueue(state: BatchQueueState, action: BatchQueueActio
     } else if (action.type === 'rescue') {
       lookup = { status: 'found', product: action.product };
     } else if (action.type === 'fail') {
-      lookup = { status: 'error', error: action.error };
+      // Ett omförsök efter produktbyte ska överleva ett misslyckat uppslag.
+      lookup = {
+        status: 'error', error: action.error,
+        ...(current.recheckHousehold ? { recheckHousehold: true } : {}),
+      };
     } else if (action.result.status === 'hit') {
       lookup = { status: 'found', product: action.result.product };
     } else if (action.result.status === 'unknown') {
@@ -458,10 +462,26 @@ function restoreLookup(value: unknown, barcode: string, householdId: string): Ba
   return {
     status: status === 'loading' ? 'pending' : status as BatchLookupStatus,
     ...(typeof value.error === 'string' ? { error: value.error } : {}),
-    ...((status === 'pending' || status === 'loading') && value.recheckHousehold === true
+    ...((status === 'pending' || status === 'loading' || status === 'error') && value.recheckHousehold === true
       ? { recheckHousehold: true } : {}),
   };
 }
+
+// Senast lästa eller skrivna köversion per hushåll i den här fliken.
+const seenQueueRev = new Map<string, number>();
+const queueKeyFor = (householdId: string) => `skafferi-scan-batch:${householdId}`;
+
+function storedRev(raw: string | null): number {
+  if (raw === null) return 0;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isRecord(parsed) && typeof parsed.rev === 'number' ? parsed.rev : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export const QUEUE_CONFLICT_ERROR = 'Skanningskön ändrades i en annan flik. Ladda om sidan för att se den senaste kön.';
 
 export function loadBatchQueue(
   householdId: string,
@@ -471,6 +491,7 @@ export function loadBatchQueue(
   let stored: string | null = null;
   try {
     stored = (storage ?? window.localStorage).getItem(`skafferi-scan-batch:${householdId}`);
+    seenQueueRev.set(householdId, storedRev(stored));
     if (stored === null) return { state: EMPTY_BATCH_QUEUE, error: null };
     const parsed: unknown = JSON.parse(stored);
     if (Array.isArray(parsed)) {
@@ -711,8 +732,16 @@ export function saveBatchQueue(
         return 'Skanningskön är inte sparad. Den tidigare kön kunde inte säkerhetskopieras.';
       }
     }
+    // Versionslås: skriv inte om en annan flik hunnit spara en nyare version.
+    let rev = 0;
+    if (target.getItem) {
+      const current = storedRev(target.getItem(queueKeyFor(householdId)));
+      if (current !== (seenQueueRev.get(householdId) ?? 0)) return QUEUE_CONFLICT_ERROR;
+      rev = current + 1;
+    }
     const saved = {
       version: 2,
+      ...(rev ? { rev } : {}),
       rows: state.rows,
       lookups: state.lookups,
       ...(state.requestId ? { requestId: state.requestId } : {}),
@@ -721,8 +750,8 @@ export function saveBatchQueue(
       ...(state.requestId && state.attempt ? { attempt: state.attempt } : {}),
       ...(state.waitingScans?.length ? { waitingScans: state.waitingScans } : {}),
     };
-    // Samtidiga flikar kan skriva över varandras kö.
-    target.setItem(`skafferi-scan-batch:${householdId}`, JSON.stringify(saved));
+    target.setItem(queueKeyFor(householdId), JSON.stringify(saved));
+    if (rev) seenQueueRev.set(householdId, rev);
     return null;
   } catch {
     return 'Skanningskön kunde inte sparas i den här webbläsaren.';

@@ -12,6 +12,8 @@ export interface RecipeUse {
 }
 
 export interface Recipe {
+  // Klientgenererat id för React-nycklar; sparas/valideras inte mot servern.
+  clientId?: string;
   title: string;
   minutes: number;
   category: RecipeCategory;

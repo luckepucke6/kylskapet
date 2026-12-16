@@ -868,3 +868,40 @@ describe('namnändring av en känd köträff', () => {
     expect(same.lookups[barcode].product).toEqual({ ...product, barcode });
   });
 });
+
+describe('versionslås och omförsök', () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } };
+  };
+
+  it('vägrar skriva över en kö som en annan flik sparat', () => {
+    const storage = mem();
+    loadBatchQueue('hh-v', storage);
+    expect(saveBatchQueue('hh-v', scan([barcode]), storage)).toBeNull();
+    // Flik B läser, sparar; flik A (som inte läst om) blockeras.
+    const tabA = storage.getItem('skafferi-scan-batch:hh-v');
+    loadBatchQueue('hh-v', storage); // flik B
+    expect(saveBatchQueue('hh-v', scan([barcode, otherBarcode]), storage)).toBeNull();
+    const after = storage.getItem('skafferi-scan-batch:hh-v');
+    // Simulera flik A: dess sedda version är äldre än den lagrade.
+    storage.setItem('skafferi-scan-batch:hh-v', JSON.stringify({ ...JSON.parse(after!), rev: 99 }));
+    expect(saveBatchQueue('hh-v', scan([barcode]), storage)).toMatch(/annan flik/);
+    expect(storage.getItem('skafferi-scan-batch:hh-v')).toContain('"rev":99');
+    expect(tabA).not.toBeNull();
+    // Efter omläsning går det att spara igen.
+    loadBatchQueue('hh-v', storage);
+    expect(saveBatchQueue('hh-v', scan([barcode]), storage)).toBeNull();
+  });
+
+  it('behåller omförsöksflaggan efter fel och omladdning', () => {
+    const storage = mem();
+    let state = scan([barcode]);
+    state = { ...state, lookups: { [barcode]: { status: 'loading', recheckHousehold: true } } };
+    state = reduceBatchQueue(state, { type: 'fail', barcode, error: 'Nät' });
+    expect(state.lookups[barcode]).toEqual({ status: 'error', error: 'Nät', recheckHousehold: true });
+    loadBatchQueue('hh-r', storage);
+    expect(saveBatchQueue('hh-r', state, storage)).toBeNull();
+    expect(loadBatchQueue('hh-r', storage).state.lookups[barcode]).toEqual(state.lookups[barcode]);
+  });
+});
