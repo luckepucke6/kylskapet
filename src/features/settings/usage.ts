@@ -23,7 +23,7 @@ export interface UsageSummary {
 export const KNOWN_PAGES = [
   '/', '/lager', '/lager/utskrift', '/plats/:id', '/vara/ny', '/vara/:id', '/grundvaror', '/hushall',
   '/installningar', '/lista', '/skanna', '/matsedel', '/recept', '/recept/sparade', '/recept/nytt',
-  '/recept/:id/redigera', '/installningar/anvandning',
+  '/recept/:id/redigera', '/installningar/anvandning', '/inventera',
 ] as const;
 
 const DAY = 86_400_000;

@@ -8,7 +8,7 @@ import { keys } from '../../lib/queryKeys';
 import { addSavedRecipe } from './saved';
 import { fetchLibraryRecipeSteps } from './useLibraryRecipes';
 import { RecipeView, fromLibrary } from './RecipeView';
-import type { RecipeMacros } from './macros';
+import { formatMacros, type RecipeMacros } from './macros';
 import type { CandidateRecipe, RankedRecipe } from './libraryMatch';
 
 type Hit = RankedRecipe & { recipe: CandidateRecipe & { steps?: string[] } };
@@ -150,6 +150,10 @@ export function LibraryHits({ hits, householdId, macrosById, showIngredientBreak
               <p className="m-0 sk-small">
                 {hit.recipe.minutes} min · {hit.recipe.portions} portioner · Har {hit.score.haveCount} av {ingredientCount}
               </p>
+              {/* Makron per portion, bara när data finns */}
+              {macrosById?.get(hit.recipe.id) && (
+                <p className="m-0 sk-small">Per portion: {formatMacros(macrosById.get(hit.recipe.id)!)}</p>
+              )}
               {showIngredientBreakdown && <IngredientBreakdown recipe={hit.recipe} score={hit.score} />}
               {!showIngredientBreakdown && hit.score.missing.length > 0 && (
                 <p className="m-0">

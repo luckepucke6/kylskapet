@@ -114,9 +114,11 @@ export function useLibraryRecipes(householdId: string | null) {
   ), [libraryQuery.data]);
 
   // Makron per biblioteksrecept (CandidateRecipe saknar macros)
-  const macrosById = useMemo(() => new Map(
-    (libraryQuery.data ?? []).map((recipe) => [recipe.id, parseMacros(recipe.macros)] as const),
-  ), [libraryQuery.data]);
+  // Sparade recept ingår också, så träffraderna kan visa deras makron
+  const macrosById = useMemo(() => new Map([
+    ...(libraryQuery.data ?? []).map((recipe) => [recipe.id, parseMacros(recipe.macros)] as const),
+    ...savedRecipes.map((recipe) => [recipe.id, recipe.macros ?? null] as const),
+  ]), [libraryQuery.data, savedRecipes]);
 
   return {
     candidates,

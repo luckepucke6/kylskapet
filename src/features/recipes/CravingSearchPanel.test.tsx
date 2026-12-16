@@ -155,3 +155,17 @@ describe('CravingSearch', () => {
     expect(text()).toContain('Öppna recept');
   });
 });
+
+describe('CravingSearch makron', () => {
+  it('visar makron i träffraden när data finns och inget annars', () => {
+    const macros = { kcal: 500, protein: 30, carbs: 50, fat: 15, approx: true };
+    render({
+      candidates: [makeRecipe('a', 'Pasta pesto', ['Pasta']), makeRecipe('b', 'Pasta sås', ['Pasta'])],
+      macrosById: new Map([['a', macros]]),
+    });
+    type('pasta');
+    const articles = [...container.querySelectorAll('article')];
+    expect(articles).toHaveLength(2);
+    expect(articles.filter((a) => a.textContent?.includes('ca 500 kcal'))).toHaveLength(1);
+  });
+});

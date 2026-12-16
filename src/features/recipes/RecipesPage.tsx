@@ -806,6 +806,7 @@ export function RecipesPage() {
           profile={effective}
           maxMissing={maxMissing}
           householdId={householdId}
+          macrosById={macrosById}
         />
       )}
       <Button

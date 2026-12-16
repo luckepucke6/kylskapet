@@ -3,6 +3,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../icons';
 import { normText } from './allergens';
 import { CRAVING_SUGGESTIONS, expandCravingTerms, rankCravingHits } from './cravingSearch';
+import type { RecipeMacros } from './macros';
 import { LibraryHits } from './LibraryHits';
 import { DEFAULT_LIMIT, type CandidateRecipe, type Pantry, type Profile } from './libraryMatch';
 
@@ -12,9 +13,11 @@ interface CravingSearchProps {
   profile: Profile;
   maxMissing: number;
   householdId: string | null;
+  // Makron per recept-id (valfritt)
+  macrosById?: ReadonlyMap<string, RecipeMacros | null>;
 }
 
-export function CravingSearch({ candidates, pantry, profile, maxMissing, householdId }: CravingSearchProps) {
+export function CravingSearch({ candidates, pantry, profile, maxMissing, householdId, macrosById }: CravingSearchProps) {
   const headingId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -89,7 +92,7 @@ export function CravingSearch({ candidates, pantry, profile, maxMissing, househo
         )}
       </div>
       {result && result.hits.length > 0 && (
-        <LibraryHits hits={result.hits} householdId={householdId} showIngredientBreakdown />
+        <LibraryHits hits={result.hits} householdId={householdId} macrosById={macrosById} showIngredientBreakdown />
       )}
       {result && result.hiddenByMissing > 0 && result.hits.length < DEFAULT_LIMIT && (
         <Button

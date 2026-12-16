@@ -7,8 +7,29 @@ import { renamedSearchTerms, validateProductName } from './productName';
 const brandChanges = new EventTarget();
 
 export function subscribeToBrandChanges(householdId: string, listener: () => void): () => void {
+  // Lokal händelse efter egna sparningar
   brandChanges.addEventListener(householdId, listener);
-  return () => brandChanges.removeEventListener(householdId, listener);
+
+  // Realtidskanal för ändringar från andra enheter/användare. Fel ignoreras
+  // (t.ex. om migration 0042 inte är körd gör kanalen då inget).
+  let channel: ReturnType<typeof supabase.channel> | null = null;
+  try {
+    channel = supabase
+      .channel(`product-brands:${householdId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'products', filter: `household_id=eq.${householdId}` },
+        () => listener(),
+      )
+      .subscribe();
+  } catch {
+    channel = null;
+  }
+
+  return () => {
+    brandChanges.removeEventListener(householdId, listener);
+    if (channel) void supabase.removeChannel(channel);
+  };
 }
 
 function notifyBrandsSaved(householdId: string) {
