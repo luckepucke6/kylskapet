@@ -64,6 +64,12 @@ vi.mock('../../components/Motion/BottomSheet', () => ({
   ),
 }));
 
+vi.mock('./promptExport', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./promptExport')>();
+  return { ...original, buildRecipePrompt: vi.fn(original.buildRecipePrompt) };
+});
+
+import { buildRecipePrompt } from './promptExport';
 import { RecipesPage } from './RecipesPage';
 
 const STATUS = 'Allergier och kostfilter är aktiva.';
@@ -210,6 +216,31 @@ describe('Receptläge', () => {
   it('shows the AI button in ai mode', () => {
     expect(() => button('Vad kan jag laga?')).not.toThrow();
     expect(() => button('Kopiera prompt')).toThrow();
+    expect(() => button('Kopiera och öppna Gemini')).toThrow();
+  });
+
+  it('does not open Gemini when copying fails', async () => {
+    window.localStorage.setItem('iskafferi:recipe-mode:v1', 'prompt');
+    rerender();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    // Tomt lager gör att promptbyggaren kastar fel
+    await act(async () => { button('Kopiera och öppna Gemini').click(); });
+    expect(open).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    open.mockRestore();
+  });
+
+  it('copies and opens Gemini on success', async () => {
+    window.localStorage.setItem('iskafferi:recipe-mode:v1', 'prompt');
+    rerender();
+    vi.mocked(buildRecipePrompt).mockReturnValueOnce('PROMPT');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await act(async () => { button('Kopiera och öppna Gemini').click(); });
+    expect(writeText).toHaveBeenCalledWith('PROMPT');
+    expect(open).toHaveBeenCalledWith('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+    open.mockRestore();
   });
 
   it('shows copy button in prompt mode and reports clipboard errors', async () => {

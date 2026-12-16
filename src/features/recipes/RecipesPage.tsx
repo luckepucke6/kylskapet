@@ -570,7 +570,7 @@ export function RecipesPage() {
   }
 
   // Bygger prompten från lager och val och kopierar den till urklipp
-  async function copyPrompt() {
+  async function copyPrompt(openGemini = false) {
     setPromptStatus(null);
     try {
       const text = buildRecipePrompt({
@@ -586,6 +586,8 @@ export function RecipesPage() {
       });
       await copyText(text);
       setPromptStatus({ text: 'Prompten är kopierad' });
+      // Öppnar Gemini i ny flik först när kopieringen lyckats
+      if (openGemini) window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
     } catch (reason) {
       setPromptStatus({
         text: reason instanceof Error && reason.message ? reason.message : 'Kunde inte kopiera prompten',
@@ -869,6 +871,15 @@ export function RecipesPage() {
             <Icon name="dinner" />
             Kopiera prompt
           </Button>
+          {/* Samma kopiering, därefter öppnas Gemini */}
+          <Button
+            variant="secondary"
+            className="min-h-14! min-w-12"
+            onClick={() => void copyPrompt(true)}
+            disabled={settingsLoading || pantryPending || staplesLoading || pantryUnknown}
+          >
+            Kopiera och öppna Gemini
+          </Button>
           {promptStatus && (
             promptStatus.error
               ? <ErrorMessage>{promptStatus.text}</ErrorMessage>
@@ -876,7 +887,7 @@ export function RecipesPage() {
           )}
         </>
       ) : (
-  <Button
+        <Button
           variant="large"
           className="min-h-14! min-w-12"
           onClick={findRecipesFromPantry}
