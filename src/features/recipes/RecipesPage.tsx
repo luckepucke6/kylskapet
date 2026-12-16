@@ -44,6 +44,8 @@ import { addRecipeToMealPlan } from '../mealplan/api';
 import { MEALS, type Meal } from '../mealplan/types';
 import { toDateKey } from '../mealplan/week';
 import { formatRecipeOptionsSummary } from './recipeOptionsSummary';
+import { buildRecipePrompt } from './promptExport';
+import { useRecipeMode } from '../../lib/recipeMode';
 import './recipeOptions.css';
 
 type RecipeSelections = {
@@ -398,6 +400,26 @@ function RecipeCard({
   );
 }
 
+// Kopierar text till urklipp, med äldre metod som reserv
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Faller tillbaka på en dold textruta
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.append(area);
+  area.select();
+  const ok = document.execCommand?.('copy');
+  area.remove();
+  if (!ok) throw new Error('Kunde inte kopiera prompten. Försök igen.');
+}
+
 export function RecipesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -415,6 +437,8 @@ export function RecipesPage() {
     error: settingsError,
   } = useSettings(householdId);
   const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
+  const [recipeMode] = useRecipeMode();
+  const [promptStatus, setPromptStatus] = useState<{ text: string; error?: boolean } | null>(null);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [confirmingIndex, setConfirmingIndex] = useState<number | null>(null);
   const [rankedRecipes, setRankedRecipes] = useState<RankedRecipe[]>([]);
@@ -543,6 +567,31 @@ export function RecipesPage() {
       if (ids.length >= 20) return current;
       return { ...current, selectedItemIds: [...ids, id] };
     });
+  }
+
+  // Bygger prompten från lager och val och kopierar den till urklipp
+  async function copyPrompt() {
+    setPromptStatus(null);
+    try {
+      const text = buildRecipePrompt({
+        items,
+        places,
+        staples,
+        profile: effective,
+        options: {
+          category, portions, count, maxMissing, healthLevel,
+          ...(pantryMode === 'all' ? { useAll: true } : { mustUse: selectedNames }),
+        },
+        now,
+      });
+      await copyText(text);
+      setPromptStatus({ text: 'Prompten är kopierad' });
+    } catch (reason) {
+      setPromptStatus({
+        text: reason instanceof Error && reason.message ? reason.message : 'Kunde inte kopiera prompten',
+        error: true,
+      });
+    }
   }
 
   async function loadRecipes() {
@@ -809,15 +858,34 @@ export function RecipesPage() {
           macrosById={macrosById}
         />
       )}
-      <Button
-        variant="large"
-        className="min-h-14! min-w-12"
-        onClick={findRecipesFromPantry}
-        disabled={loading || settingsLoading || candidatesLoading || pantryPending || staplesLoading || pantryUnknown}
-      >
-        <Icon name="dinner" />
-        Vad kan jag laga?
-      </Button>
+      {recipeMode === 'prompt' ? (
+        <>
+          <Button
+            variant="large"
+            className="min-h-14! min-w-12"
+            onClick={() => void copyPrompt()}
+            disabled={settingsLoading || pantryPending || staplesLoading || pantryUnknown}
+          >
+            <Icon name="dinner" />
+            Kopiera prompt
+          </Button>
+          {promptStatus && (
+            promptStatus.error
+              ? <ErrorMessage>{promptStatus.text}</ErrorMessage>
+              : <p role="status" className="sk-pill sk-pill--ok self-start">{promptStatus.text}</p>
+          )}
+        </>
+      ) : (
+  <Button
+          variant="large"
+          className="min-h-14! min-w-12"
+          onClick={findRecipesFromPantry}
+          disabled={loading || settingsLoading || candidatesLoading || pantryPending || staplesLoading || pantryUnknown}
+        >
+          <Icon name="dinner" />
+          Vad kan jag laga?
+        </Button>
+      )}
 
       {!pantryUnknown && rankedRecipes.length > 0 && (
         <LibraryHits hits={rankedRecipes} householdId={householdId} macrosById={macrosById} />

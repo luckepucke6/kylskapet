@@ -17,6 +17,8 @@ import { useSettings } from './hooks';
 import { ShortcutSettings } from './ShortcutSettings';
 import { EMPTY_SETTINGS, type HouseholdSettings } from './types';
 import { keys } from '../../lib/queryKeys';
+import { useRecipeMode, type RecipeMode } from '../../lib/recipeMode';
+import { SegmentedControl } from '../../components/Choice';
 
 const profileLists = [
   {
@@ -283,6 +285,7 @@ export function SettingsPage() {
           {savedMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{savedMessage}</p>}
         </>
       )}
+      <RecipeModeSettings />
       <ShortcutSettings />
       <div className="flex flex-col gap-3">
         <Link className="sk-card flex items-center justify-between font-bold text-ink" to="/hushall">
@@ -364,5 +367,27 @@ export function SettingsPage() {
         />
       )}
     </InventoryFrame>
+  );
+}
+
+// Val av receptläge, sparas på den här enheten
+export function RecipeModeSettings() {
+  const [mode, setMode] = useRecipeMode();
+  return (
+    <section className="sk-card flex flex-col gap-3" aria-labelledby="settings-recipe-mode">
+      <h2 className="sk-title-2" id="settings-recipe-mode">Receptläge</h2>
+      <p className="sk-small m-0">
+        Kopiera prompt ger en färdig text att klistra in i en annan chatt. Sparas på den här enheten.
+      </p>
+      <SegmentedControl<RecipeMode>
+        label="Receptläge"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'prompt', label: 'Kopiera prompt' },
+          { value: 'ai', label: 'Vad kan jag laga?' },
+        ]}
+      />
+    </section>
   );
 }

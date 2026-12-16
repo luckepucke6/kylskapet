@@ -97,6 +97,7 @@ function summary() {
 }
 
 beforeEach(() => {
+  window.localStorage.setItem('iskafferi:recipe-mode:v1', 'ai');
   fetchRecipes.mockReset();
   fetchRecipes.mockResolvedValue([]);
   pantryErrors.items = null;
@@ -197,6 +198,32 @@ it('visar recept utan hälsoklassning och filtrerar bort kända nivåer som inte
   expect(Array.from(hits!.querySelectorAll('h3'), (heading) => heading.textContent)).toEqual([
     'Sparad soppa', 'Oklassad soppa', 'Hälsosam soppa',
   ]);
+});
+
+describe('Receptläge', () => {
+  function rerender() {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => { root.render(<RecipesPage />); });
+  }
+
+  it('shows the AI button in ai mode', () => {
+    expect(() => button('Vad kan jag laga?')).not.toThrow();
+    expect(() => button('Kopiera prompt')).toThrow();
+  });
+
+  it('shows copy button in prompt mode and reports clipboard errors', async () => {
+    window.localStorage.setItem('iskafferi:recipe-mode:v1', 'prompt');
+    rerender();
+    expect(() => button('Vad kan jag laga?')).toThrow();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    // Lagret är tomt i testet, så felet från promptbyggaren visas
+    await act(async () => { button('Kopiera prompt').click(); });
+    expect(writeText).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe('Lägg till några varor först');
+    expect(fetchRecipes).not.toHaveBeenCalled();
+  });
 });
 
 describe('request to recipes function', () => {
