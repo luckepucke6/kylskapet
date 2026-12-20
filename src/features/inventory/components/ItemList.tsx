@@ -6,6 +6,7 @@ import { Enter } from '../../../components/Motion/Enter';
 import { nextStockholmMidnight } from '../../../lib/dateRules';
 import { describeChilledAge, describeCookedAge, describeReminder, hasItemTimes } from '../../../lib/itemTimes';
 import { getLevelLabel, type LevelChoice } from '../../../lib/levels';
+import { QuickActionsSheet } from './QuickActionsSheet';
 import { useHousehold } from '../../auth/useHousehold';
 import { useShoppingItems } from '../../shopping/hooks';
 import type { Item, Place } from '../types';
@@ -52,6 +53,7 @@ export function ItemList({
   const { householdId } = useHousehold();
   const { items: shoppingItems, loading: shoppingLoading, addShoppingItem } = useShoppingItems(householdId);
   const [feedback, setFeedback] = useState<{ message: string; error: boolean; loading?: boolean } | null>(null);
+  const [quickItemId, setQuickItemId] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const addingNames = useRef(new Set<string>());
   const entranceShown = useRef(false);
@@ -96,6 +98,14 @@ export function ItemList({
         <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'sk-small text-status-expired' : 'sk-pill sk-pill--ok self-start'}>
           {feedback.message}
         </p>
+      )}
+      {/* Snabbval för vald vara */}
+      {items.find((item) => item.id === quickItemId) && (
+        <QuickActionsSheet
+          item={items.find((item) => item.id === quickItemId)!}
+          places={places}
+          onClose={() => setQuickItemId(null)}
+        />
       )}
       {groups.map((group) => (
         <section key={group.title || 'items'} className="flex flex-col gap-3">
@@ -154,6 +164,7 @@ export function ItemList({
                         .finally(() => addingNames.current.delete(nameKey));
                     }}
                     onClick={() => navigate(`/vara/${item.id}`)}
+                    onQuickActions={() => setQuickItemId(item.id)}
                   />
                   {hasItemTimes(item) && (
                     <div className="sk-small px-4 pt-2">
