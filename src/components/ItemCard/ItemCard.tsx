@@ -26,6 +26,7 @@ export interface ItemCardProps {
   onDeplete?: () => void;
   onAddToList?: () => void;
   onClick?: () => void;
+  onQuickActions?: () => void;
 }
 
 function ItemStapleButton({ householdId, name }: { householdId: string; name: string }) {
@@ -67,6 +68,7 @@ export function ItemCard({
   onDeplete,
   onAddToList,
   onClick,
+  onQuickActions,
 }: ItemCardProps) {
   const queryClient = useContext(QueryClientContext);
   const displayLevel = nivå ?? 4;
@@ -76,12 +78,23 @@ export function ItemCard({
     : undefined;
   return (
     <article
-      className={`sk-item${nivå === 0 ? ' sk-item--out' : ''}`}
+      className={`sk-item${nivå === 0 ? ' sk-item--out' : ''}${onQuickActions ? ' relative pr-14!' : ''}`}
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest('button')) return;
         onClick?.();
       }}
     >
+      {/* Kugghjul uppe till höger: snabbval utan att öppna varan */}
+      {onQuickActions && (
+        <button
+          type="button"
+          aria-label={`Snabbval för ${namn}`}
+          className="absolute right-1 top-1 flex min-h-11 min-w-11 items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink-muted"
+          onClick={(event) => { event.stopPropagation(); onQuickActions(); }}
+        >
+          <Icon name="settings" />
+        </button>
+      )}
       <CategoryIcon category={kategori} name={namn} level={displayLevel} imageUrl={bildUrl} />
       <button
         type="button"
