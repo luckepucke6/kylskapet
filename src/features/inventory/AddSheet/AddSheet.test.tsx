@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AddSheet } from '.';
+import { setExpiry } from '../../../test/dateInput';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,9 +20,9 @@ it('visar mängd och plats före datum och aktiverar märkning först när datum
   expect(container.textContent).toMatch(/^MängdPlatsLägg till bäst före/);
   click('Lägg till bäst före');
   expect(container.querySelector('[aria-label="Förpackningens datummärkning"]')).toBeNull();
-  click('3 dagar');
-  expect(onExpiry).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
-  render(onExpiry.mock.calls[0][0]);
+  setExpiry(container, '2026-12-23');
+  expect(onExpiry).toHaveBeenCalledWith('2026-12-23');
+  render('2026-12-23');
   expect(container.querySelector('[aria-label="Förpackningens datummärkning"]')).not.toBeNull();
   act(() => root.unmount());
 });

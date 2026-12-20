@@ -459,7 +459,7 @@ export function RecipesPage() {
     count: 3,
     healthLevel: 'any',
     selectedItemIds: [],
-    pantryMode: 'pick',
+    pantryMode: 'all',
     profileDraft: draftFromProfile(householdSettings),
   }));
   const { category, portions, maxMissing, count, healthLevel, selectedItemIds, pantryMode, profileDraft } = options;

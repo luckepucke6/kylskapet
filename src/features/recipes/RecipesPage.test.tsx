@@ -266,7 +266,7 @@ describe('request to recipes function', () => {
     await search();
     expect(fetchRecipes).toHaveBeenCalledTimes(1);
     expect(fetchRecipes).toHaveBeenCalledWith(
-      { category: 'any', portions: 2, maxMissing: 2, count: 3, healthLevel: 'any' },
+      { category: 'any', portions: 2, maxMissing: 2, count: 3, healthLevel: 'any', useAll: true },
       'home',
     );
   });
@@ -297,7 +297,7 @@ describe('request to recipes function', () => {
     click(button('Avbryt'));
     await search();
     expect(fetchRecipes).toHaveBeenCalledWith(
-      { category: 'any', portions: 4, maxMissing: 2, count: 4, healthLevel: 'any' },
+      { category: 'any', portions: 4, maxMissing: 2, count: 4, healthLevel: 'any', useAll: true },
       'home',
     );
   });

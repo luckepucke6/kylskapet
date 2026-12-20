@@ -342,7 +342,7 @@ describe('ItemFormPage: använd även nästa gång', () => {
     it('rensar märkningen när datumet rensas', async () => {
       items = [datedItem];
       await render();
-      await act(async () => radio('Datum', 'Inget datum').click());
+      await act(async () => { [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Rensa')!.click(); });
       await submit();
 
       expect(rpc).toHaveBeenCalledWith('update_item_with_date_kind', {

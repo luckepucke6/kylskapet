@@ -1,5 +1,22 @@
 # Progress – Skafferiappen
 
+## ✅ Enklare skanning (byggd 2026-12-20, ocommittad)
+Plan: `docs/plans/2026-12-20-enklare-skanning.md`. Steg 1–7 klara: tsc och vitest gröna (108 filer, 1137 tester). Batchskanningen ("direkt in + Ångra") görs senare.
+- Steg 1 `ExpiryPicker`: datumfält `<input type="date">` (aria-label "Bäst före") med idag förvalt, Rensa, inga snabbval. Tomt värde + fokus anropar `onChange(idag)` så förvalet sparas.
+- Steg 2–3 `QuickCheckSheet`: enkelt kort (namn, plats-chips, Bäst före, lagerrader som tar bort exemplaret, Ta bort / Lägg in 1 st). Dubbelskanning tar bort bara vid exakt ett exemplar.
+- Steg 4: "Lägg på listan" är en knapp i kortet efter sista exemplaret (inte i kvittot, `confirm()` stöder bara text och Ångra).
+- Steg 5 `RecipesPage`: `pantryMode` standard `'all'` (Kopiera prompt använder samma värde).
+- Steg 6: tester uppdaterade/nya, hjälpare i `src/test/dateInput.ts`.
+- Kontrollerat i webbläsaren (390 px): kortet öppnas via skannersimulatorn, Lägg in sparar 1 st med idag som datum, lagerrad + Ta bort visas. Testdata raderat efteråt.
+- Otestat: riktig iPhone (datumhjulet), tryck på lagerrad i webbläsaren, flera exemplar, "Lägg på listan" i webbläsaren (täcks bara av enhetstester), receptsidans läge visuellt.
+- Validator (Gemini) kördes inte (headless misslyckas); tsc/vitest kördes manuellt.
+
+### Besvarat av Lucas 2026-12-20
+- Bäst före är tomt som standard i skanningskortet (inget datum sparas om man inte väljer). Hjulet startar på idag när man trycker.
+- "Lägg på listan" ligger nu i kvittot bredvid Ångra (`confirm()` har `action`, kvittot visas 8 s).
+- ScanMergeNotice borttagen från skanningskortet: OK.
+- Viktvarutesterna togs bort (mängd finns inte i kortet).
+
 ## ⏭️ Nästa omgång: Förbättringar B (steg 1–8, 10, 11 (0037 körd i produktion), 12, 13, 17, 22–26 byggda 2026-12-15; nästa: 14–16)
 Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 med föreslagen ordning. Börja med bara steg 1–2 (genomgångarna) i en ny session på Sonnet. Migrationer 0035–0039 körs av Lucas i SQL-editorn. Edge-funktionen `recipes` deployar Lucas.
 - [x] 1. G1 Funktionsgenomgång (rapport, inkl. Byt-dialog, kandidatrader, lång Snart slut-lista) 🟩
@@ -187,6 +204,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Nivåindikatorn har 36 px tryckyta på smala skärmar (avvägning, kan återställas till 44 px)
 
 ## 📓 Logg
+- 2026-12-20 – Grill-me på enklare skanning, datumhjul och receptstandard. Plan i `docs/plans/2026-12-20-enklare-skanning.md` godkänd av Lucas. Ingen kod ändrad, ej committat.
 - 2026-12-12 – Radifyllningen är mergad till main och pushad. Unslop-fixar (stegare 48x56, kortare etiketter, fieldset utan överflöde). Bäst före går nu tillbaka till 2020: migration 0028 (`current_date - 3650`) körd i produktion via `db query -f` med Lucas OK, plus klientkontroll av datum och vikt före sparning och fler år i ExpiryPicker. Versionsetikett "v.N" uppe till höger (antal commits vid bygget, `fetch-depth: 0` i Pages-workflowen), commit 573bde9, v.78. Gren `feat/inline-radifyllning` finns kvar.
 - 2026-12-12 – Byggde radifyllning i Skanna flera (gren `feat/inline-radifyllning`, plan i `docs/plans/2026-12-12-inline-radifyllning.md`): nivå/antal/vikt och bäst före direkt på varje rad i Hittade och Okända, "Fler val" öppnar arket. Copilot skrev koden, Codex testerna. tsc rent, 597 tester gröna, testat i webbläsaren på 800 och 390 px. Ej committat, ingen migration.
 - 2026-12-12 – Planerade snabb nivå och bäst före vid skanning samt nollställning av lagret (`docs/plans/2026-12-12-snabbskanning.md`). Ändrade sedan kön till en rad per fysisk vara. Inget byggt.
@@ -322,5 +340,5 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 - 2026-12-16: Realtid för märken (0042 + kanal i products/api.ts), /inventera i KNOWN_PAGES, makron för biblioteksrecept och i CravingSearchPanel, migration 0043_item_memory_undo.sql + supabase/tests/item_memory_undo.sql (Ångra-triggerfallet). Validator OK (tsc rent, 1 117 tester). 0042 och 0043 EJ körda, Lucas kör i SQL-editorn i ordning. 0043 testet ej körs mot lokal db än. Inget committat.
 - 2026-12-16: Önskemål (Lucas, ej planerat): gör det enklare att flytta en vara mellan kyl, frys och skafferi, eftersom varor ibland läggs på fel plats. Att skissa och godkänna innan arbete.
 - 2026-12-16: Önskemål (Lucas, ej planerat): receptsidan behöver en genomgång. Missnöjd med både utseendet och receptens kvalitet. Behöver skiss och OK först; fråga vad som är dåligt med recepten (förslagen, biblioteket, importerade?).
-- 2026-12-16: Receptläge "Kopiera prompt" (standard) eller "Vad kan jag laga?" i Inställningar (localStorage, src/lib/recipeMode.ts). Ny promptExport.ts bygger vanlig-text-prompt med val, lager (utgång först), grundvaror, profil och svarsinstruktioner. Validator OK (tsc rent, 1 127 tester), webbläsarkontroll OK. Ej committat. Själva receptkvaliteten (modell/prompt i edge-funktionen) och receptsidans utseende kvarstår.
-- 2026-12-16: Knapp "Kopiera och öppna Gemini" (kopierar, öppnar gemini.google.com/app i ny flik bara om kopieringen lyckades). tsc rent, 259 recepttester gröna. Ej provad i webbläsaren (lokala Supabase låg nere). Ej committat.
+- 2026-12-16: Receptläge "Kopiera prompt" (standard) eller "Vad kan jag laga?" i Inställningar (localStorage, src/lib/recipeMode.ts). Ny promptExport.ts bygger vanlig-text-prompt med val, lager (utgång först), grundvaror, profil och svarsinstruktioner. Validator OK (tsc rent, 1 127 tester), webbläsarkontroll OK. Committat fa45bcc. Själva receptkvaliteten (modell/prompt i edge-funktionen) och receptsidans utseende kvarstår.
+- 2026-12-16: Knapp "Kopiera och öppna Gemini" (kopierar, öppnar gemini.google.com/app i ny flik bara om kopieringen lyckades). tsc rent, 259 recepttester gröna. Ej provad i webbläsaren (lokala Supabase låg nere). Committat och pushat be84f52.

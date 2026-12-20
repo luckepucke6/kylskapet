@@ -8,6 +8,7 @@ import type { Product } from '../products/types';
 import type { BatchEntryDetails } from './batchQueue';
 import { RowInlineEditor } from './RowInlineEditor';
 import { ScanEntrySheet } from './ScanEntrySheet';
+import { clickButton } from '../../test/dateInput';
 
 // Hoppa över arkets animation men behåll formulärets kontroller.
 vi.mock('../../components/Motion/BottomSheet', () => ({
@@ -64,10 +65,9 @@ describe('datumtyp i gränssnittet', () => {
       .find((b) => b.textContent?.trim() === label);
   const kindGroup = 'Förpackningens datummärkning';
 
-  it('ExpiryPicker har etiketten Datum', () => {
+  it('ExpiryPicker har ett datumfält med etiketten Bäst före', () => {
     act(() => root.render(<ExpiryPicker value="" onChange={vi.fn()} />));
-    expect(container.querySelector('[role="radiogroup"][aria-label="Datum"]')).not.toBeNull();
-    expect(container.textContent).not.toContain('Bäst före');
+    expect(container.querySelector('input[type="date"][aria-label="Bäst före"]')).not.toBeNull();
   });
 
   it('RowInlineEditor visar märkningsval först när datum finns och sparar valet', () => {
@@ -86,7 +86,7 @@ describe('datumtyp i gränssnittet', () => {
   it('RowInlineEditor behåller märkningen när datumet ändras och rensar den med datumet', () => {
     const onChange = vi.fn();
     act(() => root.render(<RowInlineEditor details={{ ...dated, dateKind: 'use_by' }} disabled={false} onChange={onChange} onMore={vi.fn()} />));
-    act(() => radio('Datum', 'Inget datum')!.click());
+    clickButton(container, 'Rensa');
     expect(onChange).toHaveBeenLastCalledWith({ ...dated, expiresOn: null, dateKind: null });
   });
 
