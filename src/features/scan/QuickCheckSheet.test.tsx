@@ -7,9 +7,14 @@ import { keys } from '../../lib/queryKeys';
 import type { Item, Place } from '../inventory/types';
 import type { Product } from '../products/types';
 import { BarcodeInputProvider } from '../../components/BarcodeInput/BarcodeInputProvider';
-import { NUTRITION_UNCERTAIN_TEXT } from '../products/nutritionStatus';
+import { ConfirmProvider } from '../../lib/confirm';
+import { setExpiry } from '../../test/dateInput';
 
-const { fetchProduct, addScannedItems, deleteItem, updateItem, lookupProduct, useItems, usePlaces } = vi.hoisted(() => ({
+const { fetchProduct, addScannedItems, deleteItem, updateItem, addItem, fetchStaples, fetchShoppingItems, addShoppingItem, lookupProduct, useItems, usePlaces } = vi.hoisted(() => ({
+  addItem: vi.fn(),
+  fetchStaples: vi.fn(),
+  fetchShoppingItems: vi.fn(),
+  addShoppingItem: vi.fn(),
   fetchProduct: vi.fn(),
   addScannedItems: vi.fn(),
   deleteItem: vi.fn(),
@@ -34,6 +39,8 @@ vi.mock('../auth/useHousehold', () => ({
 vi.mock('../inventory/api', () => ({
   deleteItem,
   updateItem,
+  addItem,
+  fetchStaples,
   normalizeItemName: (name: string) => name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase(),
 }));
 vi.mock('../inventory/hooks', () => ({ useItems, usePlaces, useItemMemory: () => ({ memory: [], loading: false, error: null }) }));
@@ -49,6 +56,7 @@ vi.mock('../products/lookup', async (importOriginal) => ({
   lookupProduct,
 }));
 vi.mock('./api', () => ({ addScannedItems }));
+vi.mock('../shopping/api', () => ({ fetchShoppingItems, addShoppingItem }));
 vi.mock('../products/api', () => ({ fetchProduct, saveProduct: vi.fn(), rememberPlacement: vi.fn() }));
 
 import { QuickCheckSheet } from './QuickCheckSheet';
@@ -95,6 +103,13 @@ const item: Item = {
   updated_at: '2026-12-11T00:00:00Z',
 };
 
+// Dagens datum i lokal tid, samma som förvalet i kortet
+function todayIso() {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 describe('QuickCheckSheet', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -105,6 +120,8 @@ describe('QuickCheckSheet', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
     lookupProduct.mockResolvedValue({ status: 'hit', product, from: 'cache' });
+    fetchStaples.mockResolvedValue([]);
+    fetchShoppingItems.mockResolvedValue([]);
     useItems.mockReturnValue({ items: [], loading: false, error: null });
     usePlaces.mockReturnValue({ places: [pantry], loading: false, error: null });
     queryClient = new QueryClient();
@@ -124,7 +141,9 @@ describe('QuickCheckSheet', () => {
   async function render() {
     await act(async () => root.render(
       <QueryClientProvider client={queryClient}>
-        <QuickCheckSheet barcode={barcode} onClose={onClose} />
+        <ConfirmProvider>
+          <QuickCheckSheet barcode={barcode} onClose={onClose} />
+        </ConfirmProvider>
       </QueryClientProvider>,
     ));
   }
@@ -132,9 +151,11 @@ describe('QuickCheckSheet', () => {
   async function renderWithScanner() {
     await act(async () => root.render(
       <QueryClientProvider client={queryClient}>
-        <BarcodeInputProvider>
-          <QuickCheckSheet barcode={barcode} onClose={onClose} />
-        </BarcodeInputProvider>
+        <ConfirmProvider>
+          <BarcodeInputProvider>
+            <QuickCheckSheet barcode={barcode} onClose={onClose} />
+          </BarcodeInputProvider>
+        </ConfirmProvider>
       </QueryClientProvider>,
     ));
   }
@@ -214,11 +235,16 @@ describe('QuickCheckSheet', () => {
     now.mockRestore();
   });
 
+  // Alla statusrader (datumtexten i väljaren är också en status)
+  function statusTexts() {
+    return [...container.querySelectorAll('[role="status"]')].map((node) => node.textContent);
+  }
+
   function button(label: string) {
     return [...container.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === label);
   }
 
-  it('visar produkt, näringsvärden, omdöme och allergivarning vid träff', async () => {
+  it('visar ett enkelt kort utan näringspanel, preferenser, mängd eller kategori', async () => {
     await render();
 
     expect(lookupProduct).toHaveBeenCalledExactlyOnceWith(barcode, {
@@ -229,22 +255,19 @@ describe('QuickCheckSheet', () => {
     expect(container.querySelector('h3')?.textContent).toBe(product.name);
     expect(container.textContent).toContain(product.brand);
     expect(container.textContent).toContain(barcode);
-    const nutrients = [...container.querySelectorAll('li')].map((row) => row.textContent);
-    expect(nutrients).toEqual(expect.arrayContaining(['Energi350 kcal', 'Protein10 g', 'Kolhydrater70 g', 'Fett3 g']));
-    expect(container.textContent).toContain('Bra val');
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('gluten/vete');
-    expect(button('Lägg in')?.disabled).toBe(false);
-    expect(button('-1 / Ta bort')).toBeUndefined();
-  });
-
-  it('visar osäker näringsstatus i panelen', async () => {
-    lookupProduct.mockResolvedValue({
-      status: 'hit', product: { ...product, nutritionStatus: 'suspect' }, from: 'off',
-    });
-    await render();
-
-    expect(container.textContent).toContain(NUTRITION_UNCERTAIN_TEXT);
+    // Ingen näringspanel, omdöme eller allergivarning
+    expect(container.querySelectorAll('li')).toHaveLength(0);
+    expect(container.textContent).not.toContain('Energi');
     expect(container.textContent).not.toContain('Bra val');
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    // Ingen mängd eller kategori
+    expect(container.querySelector('[aria-label="Öka"]')).toBeNull();
+    expect(button('Vikt')).toBeUndefined();
+    // Plats-chips, datumfält (visar idag men sparar inget datum utan val) och Lägg in
+    expect(button('Skafferi')).toBeDefined();
+    expect(container.querySelector<HTMLInputElement>('input[type="date"][aria-label="Bäst före"]')?.value).toBe(todayIso());
+    expect(button('Lägg in')?.disabled).toBe(false);
+    expect(button('Ta bort')).toBeUndefined();
   });
 
   it('visar den okända koden och låter användaren stänga arket', async () => {
@@ -308,44 +331,32 @@ describe('QuickCheckSheet', () => {
     });
   });
 
-  it('kräver plats för okänd placering och skickar valt antal och datum', async () => {
-    lookupProduct.mockResolvedValue({
-      status: 'hit', from: 'cache', product: { ...product, defaultLocation: null, category: null },
-    });
+  it('skickar vald plats och valt datum', async () => {
+    const fridge: Place = { ...pantry, id: 'fridge-1', name: 'Kylen', kind: 'fridge' };
+    usePlaces.mockReturnValue({ places: [pantry, fridge], loading: false, error: null });
     await render();
-    expect(button('Lägg in')?.disabled).toBe(true);
-    await act(async () => button('Skafferi')!.click());
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Öka"]')!.click());
-    await act(async () => button('Lägg till bäst före')!.click());
-    await act(async () => button('3 dagar')!.click());
+    await act(async () => button('Kylen')!.click());
+    setExpiry(container, '2026-12-23');
     await act(async () => button('Lägg in')!.click());
     expect(addScannedItems.mock.calls[0][0][0]).toMatchObject({
-      placeId: pantry.id, count: 2, expiresOn: expect.any(String), dateKind: 'best_before',
+      placeId: fridge.id, count: 1, qtyType: 'count', expiresOn: '2026-12-23', dateKind: 'best_before',
     });
-  });
-
-  it.each(['g', 'ml'])('sparar viktvaran med enheten %s', async (unit) => {
-    await render();
-    act(() => button('Vikt')!.click());
-    if (unit === 'ml') act(() => button('ml')!.click());
-    await act(async () => button('Lägg in')!.click());
-    expect(addScannedItems.mock.calls[0][0][0]).toMatchObject({ qtyType: 'weight', amount: 500, unit });
   });
 
   it('återanvänder id efter nätfel och redigering men byter efter lyckad registrering', async () => {
     addScannedItems.mockRejectedValueOnce(new Error('Nätfel'));
     await render();
     await act(async () => button('Lägg in')!.click());
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Öka"]')!.click());
+    setExpiry(container, '2026-12-30');
     await act(async () => button('Lägg in')!.click());
     const [first, retry] = addScannedItems.mock.calls;
-    expect(retry[0][0].count).toBe(2);
+    expect(retry[0][0].expiresOn).toBe('2026-12-30');
     expect(retry[1]).toBe(first[1]);
     await act(async () => button('Lägg in')!.click());
     expect(addScannedItems.mock.calls[2][1]).not.toBe(first[1]);
   });
 
-  it('lägger till en vara i skafferiet och uppdaterar lagerfrågan', async () => {
+  it('lägger till en vara i skafferiet med utan datum som standard och uppdaterar lagerfrågan', async () => {
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     await render();
     await act(async () => button('Lägg in')?.click());
@@ -366,7 +377,7 @@ describe('QuickCheckSheet', () => {
       expiresOn: null,
     }], expect.any(String));
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: keys.items('hh-1') });
-    expect(container.querySelector('[role="status"]')?.textContent).toContain('lagts till i skafferiet');
+    expect(statusTexts()).toContainEqual(expect.stringContaining('lagts till i skafferiet'));
   });
 
   it('skickar inte category other när produkten saknar kategori (namnregel används)', async () => {
@@ -406,6 +417,7 @@ describe('QuickCheckSheet', () => {
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     useItems.mockReturnValue({ items: [{ ...item, count }], loading: false, error: null });
     await render();
+    // Ett exemplar: Ta bort agerar direkt på det
     await act(async () => button('Ta bort')?.click());
 
     if (count === 2) {
@@ -416,6 +428,65 @@ describe('QuickCheckSheet', () => {
       expect(updateItem).not.toHaveBeenCalled();
     }
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: keys.items('hh-1') });
-    expect(container.querySelector('[role="status"]')?.textContent).toBe(message);
+    expect(statusTexts()).toContain(message);
+  });
+
+  describe('lagerrader och borttagning', () => {
+    const fridge: Place = { ...pantry, id: 'fridge-1', name: 'Kylen', kind: 'fridge' };
+    const older: Item = { ...item, id: 'item-a', count: 1, place_id: fridge.id, expires_on: '2026-12-24' };
+    const newer: Item = { ...item, id: 'item-b', count: 1, place_id: pantry.id, expires_on: '2027-01-10' };
+
+    beforeEach(() => {
+      usePlaces.mockReturnValue({ places: [pantry, fridge], loading: false, error: null });
+    });
+
+    it('visar lagerrader med antal, plats och bäst före', async () => {
+      useItems.mockReturnValue({ items: [older], loading: false, error: null });
+      await render();
+      const row = [...container.querySelectorAll('button')].find((b) => b.textContent?.startsWith('1 i Kylen'));
+      expect(row?.textContent).toContain('bäst före');
+    });
+
+    it('tar bort exakt det exemplar vars rad trycks', async () => {
+      useItems.mockReturnValue({ items: [older, newer], loading: false, error: null });
+      await render();
+      const row = [...container.querySelectorAll('button')].find((b) => b.textContent?.startsWith('1 i Skafferi'))!;
+      await act(async () => row.click());
+      expect(deleteItem).toHaveBeenCalledExactlyOnceWith(newer.id);
+    });
+
+    it('ber om val av rad när flera exemplar finns och Ta bort trycks', async () => {
+      useItems.mockReturnValue({ items: [older, newer], loading: false, error: null });
+      await render();
+      expect(container.textContent).not.toContain('Välj vilken som ska tas bort');
+      await act(async () => button('Ta bort')!.click());
+      expect(container.textContent).toContain('Välj vilken som ska tas bort');
+      expect(deleteItem).not.toHaveBeenCalled();
+      expect(updateItem).not.toHaveBeenCalled();
+    });
+
+    it('dubbelskanning tar inte bort när flera exemplar finns', async () => {
+      const now = vi.spyOn(performance, 'now');
+      let t = 10_000;
+      now.mockImplementation(() => t);
+      useItems.mockReturnValue({ items: [older, newer], loading: false, error: null });
+      await renderWithScanner();
+      await scanSeries([1500, 1500], (add) => { t += add; });
+      expect(deleteItem).not.toHaveBeenCalled();
+      expect(updateItem).not.toHaveBeenCalled();
+      now.mockRestore();
+    });
+
+    it('visar Lägg på listan efter sista borttagningen och lägger varan på inköpslistan', async () => {
+      useItems.mockReturnValue({ items: [{ ...item, count: 1 }], loading: false, error: null });
+      await render();
+      expect(button('Lägg på listan')).toBeUndefined();
+      await act(async () => button('Ta bort')!.click());
+      expect(deleteItem).toHaveBeenCalledExactlyOnceWith(item.id);
+      expect(button('Lägg på listan')).toBeDefined();
+      await act(async () => button('Lägg på listan')!.click());
+      expect(addShoppingItem).toHaveBeenCalledWith('hh-1', product.name, { itemId: item.id });
+      expect(button('Lägg på listan')).toBeUndefined();
+    });
   });
 });

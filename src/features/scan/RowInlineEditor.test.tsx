@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BatchEntryDetails } from './batchQueue';
+import { clickButton, setExpiry } from '../../test/dateInput';
 import { RowInlineEditor } from './RowInlineEditor';
 
 const details: BatchEntryDetails = {
@@ -100,14 +101,14 @@ describe('RowInlineEditor', () => {
     vi.setSystemTime(new Date(2026, 11, 12, 12));
     render();
 
-    act(() => buttonWithText('Lägg till bäst före').click());
-    act(() => buttonWithText('3 dagar').click());
+    clickButton(container, 'Lägg till bäst före');
+    setExpiry(container, '2026-12-15');
 
     const dated: BatchEntryDetails = { ...details, expiresOn: '2026-12-15', dateKind: 'best_before' };
     expect(onChange).toHaveBeenCalledExactlyOnceWith(dated);
 
     render(dated);
-    act(() => buttonWithText('Inget datum').click());
+    act(() => buttonWithText('Rensa').click());
 
     expect(onChange.mock.calls).toEqual([[dated], [{ ...details, dateKind: null }]]);
   });

@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../products/types';
+import { clickButton, setExpiry } from '../../test/dateInput';
 import { QuickEntryPanel } from './QuickEntryPanel';
 import type { BatchEntryDetails, BatchRow } from './batchQueue';
 import type { Place } from '../inventory/types';
@@ -118,8 +119,8 @@ describe('QuickEntryPanel', () => {
     expect(button('Finns')).toBeUndefined();
     expect(button('Finns inte')).toBeUndefined();
 
-    act(() => button('Lägg till bäst före').click());
-    act(() => button('1 vecka').click());
+    clickButton(container, 'Lägg till bäst före');
+    setExpiry(container, '2026-12-19');
     expect(onChange).toHaveBeenLastCalledWith(
       row.id, expect.objectContaining({ expiresOn: '2026-12-19' }), false, false,
     );

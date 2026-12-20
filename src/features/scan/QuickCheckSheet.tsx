@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BottomSheet } from '../../components/Motion/BottomSheet';
+import { Chips, ExpiryPicker } from '../../components/Choice';
 import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
-import { addItem, deleteItem, updateItem } from '../inventory/api';
-import { NutritionPanel } from '../inventory/components/NutritionPanel';
+import { addItem, deleteItem, fetchStaples, updateItem } from '../inventory/api';
 import { normalizeBarcode } from '../inventory/openfoodfacts';
 import type { Item } from '../inventory/types';
 import { useItemMemory, useItems, usePlaces } from '../inventory/hooks';
@@ -12,20 +12,26 @@ import { isAvailable } from '../inventory/availability';
 import { keys } from '../../lib/queryKeys';
 import { useConfirm, useConfirmOutlet } from '../../lib/confirm';
 import { track } from '../../lib/track';
-import { restockAfterDeletion } from '../shopping/match';
-import { checkProduct } from '../shopping/preferences';
-import { PreferenceFeedback } from '../shopping/PreferenceFeedback';
-import { useRestockPrompt } from '../shopping/RestockPrompt';
-import { useSettings } from '../settings/hooks';
+import { restockAfterDeletion, shouldAskRestock } from '../shopping/match';
+import { addShoppingItem, fetchShoppingItems } from '../shopping/api';
 import { useOptionalBarcodeReceiver } from '../../components/BarcodeInput/BarcodeInputProvider';
 import { fetchProduct } from '../products/api';
-import { lookupProduct, productToScanned } from '../products/lookup';
+import { lookupProduct } from '../products/lookup';
 import type { LookupResult, Product } from '../products/types';
 import { addScannedItems } from './api';
-import { AddFields, type AddOptions } from '../inventory/AddSheet';
+import type { AddOptions } from '../inventory/AddSheet';
 import { scanDefaults } from './scanDetails';
 import { ProductRescueForm } from './ProductRescueForm';
-import { ScanMergeNotice } from './ScanMergeNotice';
+
+// Dagens datum i lokal tid (YYYY-MM-DD) – förvalt Bäst före
+// Lagerradens text: "2 i Kylen · bäst före 3 jan"
+function stockLabel(item: Item, placeName: string): string {
+  const qty = item.qty_type === 'count' ? item.count ?? 1 : 1;
+  const date = item.expires_on
+    ? new Date(`${item.expires_on}T12:00:00`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })
+    : null;
+  return `${qty} i ${placeName}${date ? ` · bäst före ${date}` : ''}`;
+}
 
 export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -36,8 +42,6 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const { places, loading: placesLoading, error: placesError } = usePlaces(householdId);
   // Minnet blockerar inte: tom lista medan det laddar eller vid fel
   const { memory } = useItemMemory(householdId);
-  const { settings, ready: settingsReady, error: settingsError } = useSettings(householdId);
-  const { askRestock, dialog: restockDialog } = useRestockPrompt(householdId);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,15 +49,18 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const [edits, setEdits] = useState<Partial<AddOptions>>({});
   const [addRequestId, setAddRequestId] = useState<string | null>(null);
   const [rescuing, setRescuing] = useState(false);
+  // Flera exemplar: användaren ska välja rad att ta bort
+  const [choosing, setChoosing] = useState(false);
+  // Förslag efter sista exemplaret: vara att lägga på inköpslistan
   const [lookupAttempt, setLookupAttempt] = useState(0);
   const lookupController = useRef<AbortController>(null);
   const trackedBarcode = useRef<string | null>(null);
   // Flera exemplar: välj det som går ut först (utan datum sist).
-  const existingItem = items
+  const existingItems = items
     .filter((item) => item.barcode === barcode && isAvailable(item))
-    .sort((a, b) => (a.expires_on ?? '9999-12-31').localeCompare(b.expires_on ?? '9999-12-31'))[0] ?? null;
+    .sort((a, b) => (a.expires_on ?? '9999-12-31').localeCompare(b.expires_on ?? '9999-12-31'));
 
-  // Dubbelskanning = Ta bort: samma kod igen inom 5 s. Den första sekunden ignoreras så att
+  // Dubbelskanning = Ta bort (bara när exakt ett exemplar finns): samma kod igen inom 5 s. Den första sekunden ignoreras så att
   // etiketten hinner lämna kameran/skannern och inte läses två gånger av sig själv.
   const barcodeInput = useOptionalBarcodeReceiver();
   const openedAt = useRef(performance.now());
@@ -62,8 +69,9 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const busyRef = useRef(false);
   doubleScanRef.current = () => {
     // Agera bara när produktvyn med Ta bort faktiskt visas.
-    if (result?.status !== 'hit' || rescuing || !existingItem || itemsLoading || busy || busyRef.current) return false;
-    void runAction(() => removeOne(existingItem));
+    if (result?.status !== 'hit' || rescuing || existingItems.length !== 1 || itemsLoading || busy || busyRef.current) return false;
+    const only = existingItems[0];
+    void runAction(() => removeOne(only));
     return true;
   };
   useEffect(() => {
@@ -102,6 +110,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     setAddRequestId(null);
     setEdits({});
     setRescuing(false);
+    setChoosing(false);
     void lookupProduct(barcode, { householdId, signal: controller.signal })
       .then((next) => {
         if (!controller.signal.aborted) setResult(next);
@@ -128,18 +137,19 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       category: options.category,
       imageUrl: product.imageUrl,
       scans: 1,
-      qtyType: options.qtyType,
-      count: options.count ?? 1,
-      level: options.level ?? 4,
-      amount: options.qtyType === 'weight' ? options.amount ?? 500 : null,
-      unit: options.qtyType === 'weight' ? options.unit ?? 'g' : null,
+      qtyType: 'count',
+      count: 1,
+      level: 4,
+      amount: null,
+      unit: null,
       expiresOn: options.expiresOn || null,
-      ...(options.expiresOn ? { dateKind: options.dateKind } : {}),
+      ...(options.expiresOn ? { dateKind: 'best_before' as const } : {}),
     }], requestId);
-    track('item_added', 'scan', { qty_type: options.qtyType });
+    track('item_added', 'scan', { qty_type: 'count' });
     await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
     await queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
     setAddRequestId(null);
+    setChoosing(false);
     setActionMessage(place.kind === 'pantry'
       ? 'Varan har lagts till i skafferiet.'
       : `Varan har lagts till på ${place.name}.`);
@@ -170,9 +180,12 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     }
     track('item_removed', 'scan', { qty_type: item.qty_type, name: item.name.slice(0, 60) });
     await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
-    if (afterDeletion) await askRestock(items, afterDeletion).catch(() => undefined);
+    setChoosing(false);
+    // Sista exemplaret: kolla om varan bör föreslås till inköpslistan (knapp, ingen dialog)
+    const restock = afterDeletion ? await offerRestock(afterDeletion, item.id) : null;
     confirm({
       text,
+      ...(restock ? { action: { label: 'Lägg på listan', run: () => addToShoppingList(restock) } } : {}),
       undo: async () => {
         await undo();
         if (afterDeletion) await queryClient.invalidateQueries({ queryKey: keys.itemMemory(householdId) });
@@ -180,6 +193,35 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
         await queryClient.invalidateQueries({ queryKey: keys.items(householdId) });
       },
     });
+  }
+
+  // Avgör om den slutade varan ska erbjudas på inköpslistan; fel här stoppar inget.
+  async function offerRestock(after: Item[], removedId: string): Promise<Item | null> {
+    if (!householdId) return null;
+    try {
+      const removed = after.find((entry) => entry.id === removedId);
+      if (!removed) return null;
+      const [staples, shopping] = await Promise.all([fetchStaples(householdId), fetchShoppingItems(householdId)]);
+      const shoppingNames = shopping.filter(({ done }) => !done).map(({ name }) => name);
+      return shouldAskRestock(removed, after, staples, shoppingNames) ? removed : null;
+    } catch {
+      // Förslaget är ett extra stöd
+      return null;
+    }
+  }
+
+  // Knappen "Lägg på listan": lägger varan på inköpslistan
+  async function addToShoppingList(removed: Item) {
+    if (!householdId) return;
+    try {
+      await addShoppingItem(householdId, removed.name, { itemId: removed.id });
+    } catch (reason) {
+      // Hårt raderad vara: lägg till utan koppling
+      if ((reason as { code?: string } | null)?.code !== '23503') throw reason;
+      await addShoppingItem(householdId, removed.name);
+    }
+    void queryClient.invalidateQueries({ queryKey: keys.shopping(householdId) });
+    setActionMessage(`${removed.name} ligger nu på inköpslistan.`);
   }
 
   async function runAction(action: () => Promise<void>) {
@@ -204,22 +246,16 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const rescueBarcode = result?.status === 'unknown' ? result.barcode : normalizeBarcode(barcode) ?? barcode;
   const formLookup = lookupController.current;
   const defaults = product ? scanDefaults(product, places, memory) : null;
+  // Plats: vald, annars varuminnets/standardplats, annars första platsen
   const options: AddOptions = {
-    placeId: defaults?.placeId ?? '',
+    placeId: defaults?.placeId ?? places[0]?.id ?? '',
     category: defaults?.category ?? 'other',
-    qtyType: defaults?.qtyType ?? 'count',
+    qtyType: 'count',
     expiresOn: '',
-    dateKind: null,
+    dateKind: 'best_before',
     ...edits,
   };
   const addPlace = places.find((place) => place.id === options.placeId);
-  const nutrition = product ? productToScanned(product).nutrition : null;
-  const hasPreferences = Boolean(settings.allergies.length || settings.diets.length || settings.dislikes.length);
-  const preferenceCheck = product
-    ? settingsReady && !settingsError
-      ? checkProduct(productToScanned(product), settings)
-      : { status: 'unknown' as const, reasons: settingsError ? [settingsError] : [] }
-    : null;
 
   async function openManualEntry() {
     if (result?.status === 'unknown') {
@@ -290,47 +326,51 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
                 {product.brand && <p className="m-0 sk-small">{product.brand}</p>}
                 <p className="m-0 sk-small">{product.barcode}</p>
               </div>
-              {nutrition && <NutritionPanel nutrition={nutrition} status={product.nutritionStatus} />}
-              {preferenceCheck && (
-                <PreferenceFeedback
-                  check={preferenceCheck}
-                  hasPreferences={hasPreferences || !settingsReady || Boolean(settingsError)}
-                />
+              {(itemsError || placesError) && (
+                <p className="sk-small text-status-expired" role="alert">{itemsError || placesError}</p>
               )}
-              {(itemsError || placesError || settingsError) && (
-                <p className="sk-small text-status-expired" role="alert">{itemsError || placesError || settingsError}</p>
-              )}
-              <AddFields
-                key={barcode}
-                name={product.name}
-                options={options}
-                places={places}
-                existing={false}
-                disabled={busy}
-                onChange={(change) => {
-                  setEdits((current) => ({ ...current, ...change }));
-                  setActionMessage(null);
-                }}
+              {/* Plats */}
+              <Chips
+                label="Plats"
+                value={options.placeId}
+                options={places.map((place) => ({ value: place.id, label: place.name }))}
+                onChange={(placeId) => { setEdits((current) => ({ ...current, placeId })); setActionMessage(null); }}
               />
-              {addPlace && (
-                <ScanMergeNotice items={items} onOpen={onClose} scan={{
-                  householdId,
-                  barcode: product.barcode,
-                  name: Array.from(product.name.trim()).slice(0, 100).join(''),
-                  placeId: addPlace.id,
-                  qtyType: options.qtyType,
-                  expiresOn: options.expiresOn || null,
-                  dateKind: options.dateKind,
-                }} />
+              {/* Bäst före */}
+              <ExpiryPicker
+                value={options.expiresOn}
+                onChange={(expiresOn) => { setEdits((current) => ({ ...current, expiresOn })); setActionMessage(null); }}
+              />
+              {/* Lagerrader: tryck för att ta bort just det exemplaret */}
+              {existingItems.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  {choosing && <p className="m-0 sk-small" role="status">Välj vilken som ska tas bort</p>}
+                  {existingItems.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      disabled={busy || itemsLoading}
+                      className={`min-h-14 min-w-12 rounded-xl border bg-surface px-4 text-left ${choosing ? 'border-ink' : 'border-border'}`}
+                      onClick={() => void runAction(() => removeOne(entry))}
+                    >
+                      {stockLabel(entry, places.find((place) => place.id === entry.place_id)?.name ?? 'okänd plats')}
+                    </button>
+                  ))}
+                </div>
               )}
               <div className="flex flex-wrap gap-2">
-                {existingItem && (
-                  <Button className="min-h-14! min-w-12 w-full" disabled={busy || itemsLoading} onClick={() => void runAction(() => removeOne(existingItem))}>
+                {existingItems.length > 0 && (
+                  <Button
+                    variant="secondary"
+                    className="min-h-14! min-w-12"
+                    disabled={busy || itemsLoading}
+                    onClick={() => (existingItems.length === 1 ? void runAction(() => removeOne(existingItems[0])) : setChoosing(true))}
+                  >
                     Ta bort
                   </Button>
                 )}
-                <Button variant={existingItem ? 'secondary' : 'primary'} className="min-h-14! min-w-12" disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
-                  {existingItem ? 'Lägg in fler' : 'Lägg in'}
+                <Button className="min-h-14! min-w-12" disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
+                  Lägg in
                 </Button>
               </div>
             </>
@@ -344,10 +384,5 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     </BottomSheet>
   );
 
-  return (
-    <>
-      {sheet}
-      {restockDialog}
-    </>
-  );
+  return sheet;
 }

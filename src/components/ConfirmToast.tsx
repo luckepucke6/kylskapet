@@ -1,7 +1,8 @@
 import { Icon } from '../icons';
 import { Button } from './Button';
 
-export function ConfirmToast({ text, onUndo, failed = false }: {
+export function ConfirmToast({ text, onUndo, action, failed = false }: {
+  action?: { label: string; onRun: () => void };
   text?: string;
   onUndo?: () => void;
   failed?: boolean;
@@ -14,6 +15,9 @@ export function ConfirmToast({ text, onUndo, failed = false }: {
         <div role="status" aria-live="polite" className="min-w-0 [overflow-wrap:anywhere]">
           {text}
         </div>
+        {text && action && (
+          <Button variant="soft" className="min-w-12 shrink-0" onClick={action.onRun}>{action.label}</Button>
+        )}
         {text && onUndo && (
           <Button variant="soft" className="min-w-12 shrink-0" onClick={onUndo}>Ångra</Button>
         )}

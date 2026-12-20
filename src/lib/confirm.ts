@@ -5,6 +5,7 @@ import { ConfirmToast } from '../components/ConfirmToast';
 interface Confirmation {
   text: string;
   undo?: () => Promise<void> | void;
+  action?: { label: string; run: () => Promise<void> | void };
 }
 
 type Confirm = (confirmation: Confirmation) => void;
@@ -39,7 +40,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice((current) => current === notice ? null : current), 2500);
+    const timer = window.setTimeout(() => setNotice((current) => current === notice ? null : current), notice.action ? 8000 : 2500);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -57,7 +58,19 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function runAction() {
+    const action = notice?.action;
+    if (!action) return;
+    setNotice(null);
+    try {
+      await action.run();
+    } catch {
+      setNotice({ version: ++version.current, text: 'Det gick inte.', failed: true });
+    }
+  }
+
   const toast = createElement(ConfirmToast, {
+    action: notice?.action ? { label: notice.action.label, onRun: () => void runAction() } : undefined,
     text: notice?.text,
     failed: notice?.failed,
     onUndo: notice?.undo ? () => void undo() : undefined,
