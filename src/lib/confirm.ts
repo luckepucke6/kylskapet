@@ -40,7 +40,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice((current) => current === notice ? null : current), notice.action ? 8000 : 2500);
+    const timer = window.setTimeout(() => setNotice((current) => current === notice ? null : current), notice.action ? 8000 : ((window as unknown as { __confirmMs?: number }).__confirmMs ?? 2500));
     return () => window.clearTimeout(timer);
   }, [notice]);
 

@@ -1,10 +1,20 @@
 # Progress – Skafferiappen
 
+## 🛠️ Utveckla och deploya (läs först)
+- **Deploy:** klienten deployas automatiskt till GitHub Pages vid push till `main` (`.github/workflows/pages.yml`, ca 1,5 min). Edge-funktioner (`supabase functions deploy …`) och migrationer (SQL-editorn) kör Lucas.
+- **Lokal dev:** starta Docker först (`open -a Docker`, vänta tills `docker info` svarar), sedan `supabase start -x logflare,vector,studio,imgproxy,edge-runtime,pgadmin-schema-diff,postgres-meta,mailpit`, `npm run dev` (port 5173), login dev@local.test / devtest123.
+- **Streckkoder i webbläsaren:** skriv inte koden med tangentbordet (kortkommandon hoppar sidan). Använd Skannersimulatorn nere till höger.
+- **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först.
+- **Efter refaktor:** kör `npx tsc --noEmit` direkt, före vitest. macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
+
+## ✅ Snabbval på varukort (byggd, committad och deployad 2026-12-20)
+Kugghjul uppe till höger på varje varukort (platssidor och sök) öppnar `QuickActionsSheet`: flytta till plats (direkt, man stannar kvar, kvitto med Ångra), Bäst före, antal/nivå, Ta bort (Ångra), Redigera allt. Löser önskemålet från 2026-12-16 om att flytta varor. Otestat: Ångra och Ta bort i webbläsaren, datumhjul på iPhone.
+
 ## ✅ Enklare skanning (byggd 2026-12-20, ocommittad)
 Plan: `docs/plans/2026-12-20-enklare-skanning.md`. Steg 1–7 klara: tsc och vitest gröna (108 filer, 1137 tester). Batchskanningen ("direkt in + Ångra") görs senare.
-- Steg 1 `ExpiryPicker`: datumfält `<input type="date">` (aria-label "Bäst före") med idag förvalt, Rensa, inga snabbval. Tomt värde + fokus anropar `onChange(idag)` så förvalet sparas.
+- Steg 1 `ExpiryPicker`: datumfält `<input type="date">` (aria-label "Bäst före") tomt som standard (hjulet startar på idag), Rensa, inga snabbval. Tomt värde + fokus anropar `onChange(idag)` så förvalet sparas.
 - Steg 2–3 `QuickCheckSheet`: enkelt kort (namn, plats-chips, Bäst före, lagerrader som tar bort exemplaret, Ta bort / Lägg in 1 st). Dubbelskanning tar bort bara vid exakt ett exemplar.
-- Steg 4: "Lägg på listan" är en knapp i kortet efter sista exemplaret (inte i kvittot, `confirm()` stöder bara text och Ångra).
+- Steg 4: "Lägg på listan" ligger i kvittot bredvid Ångra (`confirm()` har `action`, 8 s). Bäst före är tomt som standard.
 - Steg 5 `RecipesPage`: `pantryMode` standard `'all'` (Kopiera prompt använder samma värde).
 - Steg 6: tester uppdaterade/nya, hjälpare i `src/test/dateInput.ts`.
 - Kontrollerat i webbläsaren (390 px): kortet öppnas via skannersimulatorn, Lägg in sparar 1 st med idag som datum, lagerrad + Ta bort visas. Testdata raderat efteråt.
@@ -342,3 +352,4 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 - 2026-12-16: Önskemål (Lucas, ej planerat): receptsidan behöver en genomgång. Missnöjd med både utseendet och receptens kvalitet. Behöver skiss och OK först; fråga vad som är dåligt med recepten (förslagen, biblioteket, importerade?).
 - 2026-12-16: Receptläge "Kopiera prompt" (standard) eller "Vad kan jag laga?" i Inställningar (localStorage, src/lib/recipeMode.ts). Ny promptExport.ts bygger vanlig-text-prompt med val, lager (utgång först), grundvaror, profil och svarsinstruktioner. Validator OK (tsc rent, 1 127 tester), webbläsarkontroll OK. Committat fa45bcc. Själva receptkvaliteten (modell/prompt i edge-funktionen) och receptsidans utseende kvarstår.
 - 2026-12-16: Knapp "Kopiera och öppna Gemini" (kopierar, öppnar gemini.google.com/app i ny flik bara om kopieringen lyckades). tsc rent, 259 recepttester gröna. Ej provad i webbläsaren (lokala Supabase låg nere). Committat och pushat be84f52.
+- 2026-12-20: Retro efter Enklare skanning + snabbval. Åtgärder: tsc direkt efter refaktor, Docker-start, simulatorn för streckkoder, `window.__confirmMs` för att prova Ångra, deployrad överst. Önskemålet om att flytta varor är byggt (snabbval).
