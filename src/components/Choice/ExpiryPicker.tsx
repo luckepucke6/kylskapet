@@ -16,10 +16,10 @@ function describe(value: string): string {
   return `Om ${days} dagar, ${date}`;
 }
 
-/** Bäst före-datum med ett enda datumfält (iOS-datumhjul) och idag förvalt. */
-export function ExpiryPicker({ value, onChange, allowNone = true }: { value: string; onChange: (value: string) => void; allowNone?: boolean }) {
+/** Datum (förvalt Bäst före) med ett enda datumfält (iOS-datumhjul) och idag förvalt. */
+export function ExpiryPicker({ value, onChange, allowNone = true, label = 'Bäst före' }: { value: string; onChange: (value: string) => void; allowNone?: boolean; label?: string }) {
   // Knappens text: valt datum eller uppmaning
-  const label = value
+  const valueText = value
     ? new Date(`${value}T12:00:00`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })
     : 'Välj datum';
 
@@ -27,12 +27,12 @@ export function ExpiryPicker({ value, onChange, allowNone = true }: { value: str
     <div className="sk-expiry-picker flex flex-col gap-3">
       <div className="flex gap-2">
         {/* Etiketten är knappen; det osynliga datumfältet täcker den så att hjulet öppnas vid tryck */}
-        <label className="relative flex min-h-14 min-w-12 flex-1 items-center justify-between rounded-xl border border-border bg-surface px-4 font-semibold text-ink">
-          <span className="sk-small">Bäst före</span>
-          <span>{label}</span>
+        <label className="relative flex min-h-14 min-w-12 flex-1 items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 font-semibold text-ink">
+          <span className="sk-small">{label}</span>
+          <span>{valueText}</span>
           <input
             type="date"
-            aria-label="Bäst före"
+            aria-label={label}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             value={value || todayIso()}
             onFocus={() => { if (!value) onChange(todayIso()); }}

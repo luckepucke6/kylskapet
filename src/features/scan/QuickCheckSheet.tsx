@@ -6,7 +6,7 @@ import { Button } from '../../components/Button';
 import { useHousehold } from '../auth/useHousehold';
 import { addItem, deleteItem, fetchStaples, updateItem } from '../inventory/api';
 import { normalizeBarcode } from '../inventory/openfoodfacts';
-import type { Item } from '../inventory/types';
+import { dateKindLabel, type Item } from '../inventory/types';
 import { useItemMemory, useItems, usePlaces } from '../inventory/hooks';
 import { isAvailable } from '../inventory/availability';
 import { keys } from '../../lib/queryKeys';
@@ -21,6 +21,7 @@ import type { LookupResult, Product } from '../products/types';
 import { addScannedItems } from './api';
 import type { AddOptions } from '../inventory/AddSheet';
 import { scanDefaults } from './scanDetails';
+import { suggestPlaceAndCategory } from './placeSuggestion';
 import { ProductRescueForm } from './ProductRescueForm';
 
 // Dagens datum i lokal tid (YYYY-MM-DD) – förvalt Bäst före
@@ -30,10 +31,15 @@ function stockLabel(item: Item, placeName: string): string {
   const date = item.expires_on
     ? new Date(`${item.expires_on}T12:00:00`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })
     : null;
-  return `${qty} i ${placeName}${date ? ` · bäst före ${date}` : ''}`;
+  const kind = dateKindLabel(item.date_kind).toLocaleLowerCase('sv');
+  return `${qty} i ${placeName}${date ? ` · ${kind} ${date}` : ''}`;
 }
 
-export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose: () => void }) {
+export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
+  barcode: string;
+  onClose: () => void;
+  onScanOther?: (barcode: string) => void;
+}) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const confirmOutlet = useConfirmOutlet();
@@ -49,6 +55,14 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const [edits, setEdits] = useState<Partial<AddOptions>>({});
   const [addRequestId, setAddRequestId] = useState<string | null>(null);
   const [rescuing, setRescuing] = useState(false);
+  // Besked när en annan vara skannas men arket inte kan byta än
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
+  // Ny streckkod: töm förra varan redan i samma rendering så att den inte kan läggas in
+  const [shownBarcode, setShownBarcode] = useState(barcode);
+  if (shownBarcode !== barcode) {
+    setShownBarcode(barcode);
+    setResult(null);
+  }
   // Flera exemplar: användaren ska välja rad att ta bort
   const [choosing, setChoosing] = useState(false);
   // Förslag efter sista exemplaret: vara att lägga på inköpslistan
@@ -74,6 +88,20 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     void runAction(() => removeOne(only));
     return true;
   };
+  // En annan kod än den som visas: byt vara, eller förklara varför det inte går
+  const otherScanRef = useRef<(scanned: string) => void>(() => {});
+  otherScanRef.current = (scanned) => {
+    if (!onScanOther) return;
+    if (busyRef.current) {
+      setScanNotice('Vänta tills varan är sparad och skanna igen.');
+    } else if (rescuing) {
+      setScanNotice('Spara eller avbryt formuläret innan du skannar nästa vara.');
+    } else {
+      // Avbryt förra uppslaget så att ett sent svar inte visas
+      lookupController.current?.abort();
+      onScanOther(scanned);
+    }
+  };
   useEffect(() => {
     openedAt.current = performance.now();
     lastSeenAt.current = -Infinity;
@@ -86,7 +114,11 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
       // Kräver en paus i läsningen: kontinuerlig läsning (tätare än 700 ms) räknas aldrig.
       const paused = now - lastSeenAt.current >= 700;
       lastSeenAt.current = now;
-      if (scanned !== barcode || age < 1000 || age > 5000 || !paused) return;
+      if (scanned !== barcode) {
+        otherScanRef.current(scanned);
+        return;
+      }
+      if (age < 1000 || age > 5000 || !paused) return;
       // Förbruka dubbelskanningen först när borttagningen faktiskt startar.
       if (doubleScanRef.current()) openedAt.current = -Infinity;
     });
@@ -111,6 +143,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     setEdits({});
     setRescuing(false);
     setChoosing(false);
+    setScanNotice(null);
     void lookupProduct(barcode, { householdId, signal: controller.signal })
       .then((next) => {
         if (!controller.signal.aborted) setResult(next);
@@ -231,6 +264,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
     setBusy(true);
     setLookupError(null);
     setActionMessage(null);
+    setScanNotice(null);
     try {
       await action();
     } catch (reason) {
@@ -248,7 +282,9 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
   const defaults = product ? scanDefaults(product, places, memory) : null;
   // Plats: vald, annars varuminnets/standardplats, annars första platsen
   const options: AddOptions = {
-    placeId: defaults?.placeId ?? places[0]?.id ?? '',
+    placeId: defaults?.placeId
+      ?? (product ? suggestPlaceAndCategory(product, places, memory).place?.id : undefined)
+      ?? places[0]?.id ?? '',
     category: defaults?.category ?? 'other',
     qtyType: 'count',
     expiresOn: '',
@@ -297,8 +333,9 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
                   if (formLookup?.signal.aborted) return;
                   setResult({ status: 'hit', product: savedProduct, from: 'cache' });
                   setRescuing(false);
+                  setScanNotice(null);
                 }}
-                onCancel={() => setRescuing(false)}
+                onCancel={() => { setRescuing(false); setScanNotice(null); }}
               />
             ) : (
               <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
@@ -377,6 +414,7 @@ export function QuickCheckSheet({ barcode, onClose }: { barcode: string; onClose
           ) : null}
           {lookupError && <p className="sk-small text-status-expired" role="alert">{lookupError}</p>}
           {actionMessage && <p className="sk-small" role="status">{actionMessage}</p>}
+          {scanNotice && <p className="sk-small" role="status">{scanNotice}</p>}
           <Button variant="secondary" className="min-h-14! min-w-12" onClick={requestClose}>Stäng</Button>
           {confirmOutlet && <div ref={confirmOutlet} />}
         </div>

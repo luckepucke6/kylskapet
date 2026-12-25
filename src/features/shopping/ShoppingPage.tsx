@@ -110,6 +110,14 @@ function ShoppingRowMotion({ index, enabled, children }: { index: number; enable
   );
 }
 
+// Samma jämförelse som ItemList: utan hänsyn till skiftläge, accenter och mellanslag i ändarna
+function normalizeName(name: string): string {
+  return name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('sv');
+}
+
+// Databasens gräns för namn på inköpslistan (0004_hardening.sql)
+const MAX_NAME_LENGTH = 100;
+
 function quantityLeft(item: Item): string {
   if (item.qty_type === 'level') return getLevelLabel(item.level ?? 0).toLocaleLowerCase('sv');
   if (item.qty_type === 'count') return `${item.count ?? 0} st`;
@@ -147,6 +155,8 @@ export function ShoppingPage() {
   const [putAwayQueue, setPutAwayQueue] = useState<{ id: string; name: string; edits: Partial<PutAwayOptions> }[]>([]);
   const scanAbort = useRef<AbortController | null>(null);
   const [putAwayBusy, setPutAwayBusy] = useState(false);
+  // Synkron spärr så att dubbelklick på + inte lägger till varan två gånger
+  const submitting = useRef(false);
   // Rader med pågående avbockning/borttagning (förhindrar dubbelklick)
   const busyRows = useRef(new Set<string>());
   const [scanning, setScanning] = useState(false);
@@ -307,13 +317,28 @@ export function ShoppingPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanedName = name.trim();
-    if (!cleanedName) return;
+    if (!cleanedName || submitting.current) return;
     setActionError(null);
+    // Finns redan oavbockad: behåll texten i fältet
+    const key = normalizeName(cleanedName);
+    if (openShoppingNames.some((existing) => normalizeName(existing) === key)) {
+      setActionError(`${cleanedName} finns redan på listan.`);
+      return;
+    }
+    // Array.from räknar tecken på samma sätt som databasen
+    if (Array.from(cleanedName).length > MAX_NAME_LENGTH) {
+      setActionError(`Namnet är för långt. Högst ${MAX_NAME_LENGTH} tecken.`);
+      return;
+    }
+    submitting.current = true;
     try {
       await addShoppingItem(cleanedName);
-      setName('');
+      // Töm bara om användaren inte hunnit skriva något nytt
+      setName((current) => current.trim() === cleanedName ? '' : current);
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Kunde inte lägga till varan.');
+    } finally {
+      submitting.current = false;
     }
   }
 
@@ -545,7 +570,8 @@ export function ShoppingPage() {
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {stapleNamesError && <ErrorMessage>{stapleNamesError.message}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
-      {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
+      {/* Samma fel kommer även från hooken: visa det bara en gång */}
+      {actionError && actionError !== shoppingError && <ErrorMessage>{actionError}</ErrorMessage>}
 
       <form className="sk-input" onSubmit={(event) => void submit(event)}>
         <Icon name="plus" />

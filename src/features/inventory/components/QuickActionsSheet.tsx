@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { BottomSheet } from '../../../components/Motion/BottomSheet';
@@ -7,8 +7,8 @@ import { Button } from '../../../components/Button';
 import { keys } from '../../../lib/queryKeys';
 import { useConfirm } from '../../../lib/confirm';
 import { useHousehold } from '../../auth/useHousehold';
-import { addItem, deleteItem, updateItem } from '../api';
-import type { Item, Place } from '../types';
+import { addItem, deleteItem, updateItem, updateItemDate } from '../api';
+import { dateKindLabel, type DateKind, type Item, type Place } from '../types';
 
 // Snabbval för en vara: flytta, bäst före, mängd, ta bort. Allt sparas direkt.
 export function QuickActionsSheet({ item, places, onClose }: { item: Item; places: Place[]; onClose: () => void }) {
@@ -20,6 +20,17 @@ export function QuickActionsSheet({ item, places, onClose }: { item: Item; place
   const [expiresOn, setExpiresOn] = useState(item.expires_on ?? '');
   const [count, setCount] = useState(item.count ?? 0);
   const [level, setLevel] = useState(item.level ?? 0);
+  // Datumtypen låses när arket öppnas, så att den överlever Rensa följt av nytt datum
+  const [dateKind] = useState<DateKind | null>(() => (item.expires_on ? item.date_kind ?? null : 'best_before'));
+  // Kö för sparningar: de körs en i taget så att den sista vinner
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+
+  function enqueue(action: () => Promise<unknown>): Promise<unknown> {
+    const next = saveQueue.current.then(action);
+    // Ett misslyckat steg får inte stoppa kön
+    saveQueue.current = next.catch(() => undefined);
+    return next;
+  }
 
   // Hämta om varulistorna efter ändring
   async function refresh() {
@@ -32,7 +43,7 @@ export function QuickActionsSheet({ item, places, onClose }: { item: Item; place
   async function run(action: () => Promise<unknown>) {
     setError(null);
     try {
-      await action();
+      await enqueue(action);
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Åtgärden kunde inte genomföras.');
@@ -44,7 +55,7 @@ export function QuickActionsSheet({ item, places, onClose }: { item: Item; place
     const from = item.place_id;
     setError(null);
     try {
-      await updateItem(item.id, { place_id: place.id });
+      await enqueue(() => updateItem(item.id, { place_id: place.id }));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte flytta varan.');
       return;
@@ -64,7 +75,7 @@ export function QuickActionsSheet({ item, places, onClose }: { item: Item; place
   async function remove(requestClose: () => void) {
     setError(null);
     try {
-      await deleteItem(item.id);
+      await enqueue(() => deleteItem(item.id));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Kunde inte ta bort varan.');
       return;
@@ -96,14 +107,15 @@ export function QuickActionsSheet({ item, places, onClose }: { item: Item; place
               if (target && target.id !== item.place_id) void move(target, requestClose);
             }}
           />
-          {/* Bäst före sparas vid ändring */}
+          {/* Datumet sparas vid ändring och behåller sin typ */}
           <ExpiryPicker
+            label={dateKindLabel(dateKind)}
             value={expiresOn}
             onChange={(value) => {
               setExpiresOn(value);
-              void run(() => updateItem(item.id, value
-                ? { expires_on: value, date_kind: 'best_before' }
-                : { expires_on: null }));
+              void run(() => value
+                ? updateItemDate(item.id, value, dateKind)
+                : updateItem(item.id, { expires_on: null, date_kind: null }));
             }}
           />
           {/* Mängd: antal för count, nivå för level, vikt hoppas över */}

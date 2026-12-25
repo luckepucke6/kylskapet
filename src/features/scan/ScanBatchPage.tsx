@@ -98,6 +98,8 @@ export function ScanBatchPage() {
   const [hydratedQueue, setQueue] = useState(EMPTY_BATCH_QUEUE);
   const queueRef = useRef(hydratedQueue);
   const [started, setStarted] = useState(false);
+  // En skanning kom innan Starta skanning trycktes
+  const [scannedEarly, setScannedEarly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -226,8 +228,13 @@ export function ScanBatchPage() {
   }, []);
 
   const receiveScan = useCallback((barcode: string) => {
-    if (!started || !householdId || hydratedHousehold !== householdId || blockedAttempt
-      || isEditableTarget(document.activeElement)) return;
+    if (isEditableTarget(document.activeElement)) return;
+    // Säg till i stället för att tyst svälja skanningen
+    if (!started) {
+      setScannedEarly(true);
+      return;
+    }
+    if (!householdId || hydratedHousehold !== householdId || blockedAttempt) return;
     const current = queueRef.current;
     if (current.requestId || requestInFlightRef.current || current.waitingScans?.length) {
       // Nya koder ställer sig sist även om väntelistan precis ska föras över.
@@ -580,6 +587,12 @@ export function ScanBatchPage() {
           {started ? 'Skanning startad' : 'Starta skanning'}
         </Button>
       </header>
+
+      {!started && scannedEarly && (
+        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="status">
+          Tryck på Starta skanning först och skanna sedan varan igen.
+        </p>
+      )}
 
       {(householdError || placesError || settingsError || loadError) && (
         <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">

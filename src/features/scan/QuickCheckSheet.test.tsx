@@ -440,11 +440,14 @@ describe('QuickCheckSheet', () => {
       usePlaces.mockReturnValue({ places: [pantry, fridge], loading: false, error: null });
     });
 
-    it('visar lagerrader med antal, plats och bäst före', async () => {
-      useItems.mockReturnValue({ items: [older], loading: false, error: null });
+    it.each([
+      ['best_before', 'bäst före'],
+      ['use_by', 'sista förbrukningsdag'],
+    ] as const)('visar lagerrader med antal, plats och datumtypen %s', async (dateKind, label) => {
+      useItems.mockReturnValue({ items: [{ ...older, date_kind: dateKind }], loading: false, error: null });
       await render();
       const row = [...container.querySelectorAll('button')].find((b) => b.textContent?.startsWith('1 i Kylen'));
-      expect(row?.textContent).toContain('bäst före');
+      expect(row?.textContent).toContain(label);
     });
 
     it('tar bort exakt det exemplar vars rad trycks', async () => {
@@ -488,5 +491,69 @@ describe('QuickCheckSheet', () => {
       expect(addShoppingItem).toHaveBeenCalledWith('hh-1', product.name, { itemId: item.id });
       expect(button('Lägg på listan')).toBeUndefined();
     });
+  });
+
+  describe('skanning medan arket är öppet', () => {
+    const otherBarcode = '7310000000007';
+    const onScanOther = vi.fn();
+
+    async function renderSwitchable() {
+      await act(async () => root.render(
+        <QueryClientProvider client={queryClient}>
+          <ConfirmProvider>
+            <BarcodeInputProvider>
+              <QuickCheckSheet barcode={barcode} onClose={onClose} onScanOther={onScanOther} />
+            </BarcodeInputProvider>
+          </ConfirmProvider>
+        </QueryClientProvider>,
+      ));
+    }
+
+    it('anropar onScanOther med den nya koden', async () => {
+      await renderSwitchable();
+      await scanKeys(otherBarcode);
+      expect(onScanOther).toHaveBeenCalledExactlyOnceWith(otherBarcode);
+    });
+
+    it('byter inte vara under en pågående åtgärd utan visar besked', async () => {
+      addScannedItems.mockReturnValue(new Promise(() => {}));
+      await renderSwitchable();
+      await act(async () => button('Lägg in')!.click());
+      await scanKeys(otherBarcode);
+      expect(onScanOther).not.toHaveBeenCalled();
+      expect(statusTexts()).toContain('Vänta tills varan är sparad och skanna igen.');
+    });
+
+    it('byter inte vara när formuläret är öppet utan visar besked', async () => {
+      lookupProduct.mockResolvedValue({ status: 'unknown', barcode });
+      await renderSwitchable();
+      await act(async () => button('Fyll i själv')!.click());
+      await scanKeys(otherBarcode);
+      expect(onScanOther).not.toHaveBeenCalled();
+      expect(statusTexts()).toContain('Spara eller avbryt formuläret innan du skannar nästa vara.');
+    });
+
+    it('tar fortfarande bort en vid dubbelskanning av samma kod', async () => {
+      let t = 10_000;
+      vi.spyOn(performance, 'now').mockImplementation(() => t);
+      useItems.mockReturnValue({ items: [{ ...item, count: 2 }], loading: false, error: null });
+      await renderSwitchable();
+      t += 2000;
+      await scanKeys(barcode);
+      expect(updateItem).toHaveBeenCalledExactlyOnceWith(item.id, { count: 1 });
+      expect(onScanOther).not.toHaveBeenCalled();
+    });
+  });
+
+  it('föreslår Skafferi för en torrvara även när Skafferi inte är första platsen', async () => {
+    const fridge: Place = { ...pantry, id: 'fridge-1', name: 'Kylen', kind: 'fridge', sort_order: 0 };
+    usePlaces.mockReturnValue({ places: [fridge, { ...pantry, sort_order: 1 }], loading: false, error: null });
+    lookupProduct.mockResolvedValue({
+      status: 'hit', from: 'cache',
+      product: { ...product, name: 'Pasta', category: undefined, defaultLocation: 'custom' },
+    });
+    await render();
+    await act(async () => button('Lägg in')!.click());
+    expect(addScannedItems.mock.calls[0][0][0].placeId).toBe(pantry.id);
   });
 });

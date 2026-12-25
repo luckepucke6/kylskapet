@@ -33,16 +33,26 @@ describe('useConfirm', () => {
     vi.unstubAllGlobals();
   });
 
-  it('visar kvittensen och tar bort den efter 2,5 sekunder', () => {
+  it('visar kvittensen med Ångra och tar bort den efter 8 sekunder', () => {
     act(() => confirm({ text: 'Mjölk borttagen', undo: vi.fn() }));
 
     expect(status()?.textContent).toBe('Mjölk borttagen');
     expect(undoButton()?.textContent).toBe('Ångra');
-    act(() => vi.advanceTimersByTime(2499));
+    act(() => vi.advanceTimersByTime(7999));
     expect(status()?.textContent).toBe('Mjölk borttagen');
     act(() => vi.advanceTimersByTime(1));
     expect(status()?.textContent).toBe('');
     expect(undoButton()).toBeNull();
+  });
+
+  it('tar bort en kvittens utan knappar efter 2,5 sekunder', () => {
+    act(() => confirm({ text: 'Ägg tillagd' }));
+
+    expect(undoButton()).toBeNull();
+    act(() => vi.advanceTimersByTime(2499));
+    expect(status()?.textContent).toBe('Ägg tillagd');
+    act(() => vi.advanceTimersByTime(1));
+    expect(status()?.textContent).toBe('');
   });
 
   it('ersätter den gamla kvittensen och startar om tiden', () => {
