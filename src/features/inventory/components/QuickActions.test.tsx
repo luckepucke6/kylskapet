@@ -8,9 +8,10 @@ import { ConfirmProvider } from '../../../lib/confirm';
 import { setExpiry } from '../../../test/dateInput';
 import type { Item, Place } from '../types';
 
-const { updateItem, addItem, deleteItem, fetchItemMemory } = vi.hoisted(() => ({
+const { updateItem, updateItemDate, addItem, deleteItem, fetchItemMemory } = vi.hoisted(() => ({
   fetchItemMemory: vi.fn(),
   updateItem: vi.fn(),
+  updateItemDate: vi.fn(),
   addItem: vi.fn(),
   deleteItem: vi.fn(),
 }));
@@ -31,7 +32,7 @@ vi.mock('../../shopping/hooks', () => ({
   useShoppingItems: () => ({ items: [], loading: false, addShoppingItem: vi.fn() }),
 }));
 // Kortets egna frågor (minne) ska svara direkt så att uppdatering inte hänger
-vi.mock('../api', () => ({ updateItem, addItem, deleteItem, fetchItemMemory }));
+vi.mock('../api', () => ({ updateItem, updateItemDate, addItem, deleteItem, fetchItemMemory }));
 
 import { ItemList } from './ItemList';
 
@@ -70,6 +71,7 @@ describe('Snabbval på varukort', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
     updateItem.mockResolvedValue(item);
+    updateItemDate.mockResolvedValue(item);
     addItem.mockResolvedValue(item);
     deleteItem.mockResolvedValue(undefined);
     fetchItemMemory.mockResolvedValue([]);
@@ -152,13 +154,72 @@ describe('Snabbval på varukort', () => {
     expect(updateItem).toHaveBeenCalledExactlyOnceWith(item.id, { place_id: pantry.id });
   });
 
-  it('sparar bäst före med date_kind best_before och rensar till null', async () => {
+  it('sparar datum via updateItemDate och rensar datum och typ till null', async () => {
     await openSheet();
     setExpiry(container, '2026-12-30');
     await act(async () => {});
-    expect(updateItem).toHaveBeenCalledWith(item.id, { expires_on: '2026-12-30', date_kind: 'best_before' });
+    expect(updateItemDate).toHaveBeenCalledExactlyOnceWith(item.id, '2026-12-30', 'best_before');
     await act(async () => byText('Rensa')!.click());
-    expect(updateItem).toHaveBeenLastCalledWith(item.id, { expires_on: null });
+    expect(updateItem).toHaveBeenLastCalledWith(item.id, { expires_on: null, date_kind: null });
+  });
+
+  describe('datumtyp', () => {
+    const dateInput = () => sheet()!.querySelector<HTMLInputElement>('input[type="date"]')!;
+
+    // Sätter datum i arkets datumfält, oavsett vad fältet heter
+    async function pickDate(value: string) {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      await act(async () => {
+        setter.call(dateInput(), value);
+        dateInput().dispatchEvent(new Event('input', { bubbles: true }));
+        dateInput().dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await flush();
+    }
+
+    async function open(current: Item) {
+      await render(current);
+      await act(async () => gear()!.click());
+    }
+
+    it('behåller use_by vid datumbyte, även efter Rensa och nytt datum', async () => {
+      await open({ ...item, expires_on: '2026-12-28', date_kind: 'use_by' });
+      expect(dateInput().getAttribute('aria-label')).toBe('Sista förbrukningsdag');
+      await pickDate('2026-12-30');
+      expect(updateItemDate).toHaveBeenLastCalledWith(item.id, '2026-12-30', 'use_by');
+      await act(async () => byText('Rensa')!.click());
+      await flush();
+      expect(dateInput().getAttribute('aria-label')).toBe('Sista förbrukningsdag');
+      await pickDate('2027-01-02');
+      expect(updateItemDate).toHaveBeenLastCalledWith(item.id, '2027-01-02', 'use_by');
+    });
+
+    it('ger en vara utan datum typen best_before', async () => {
+      await open(item);
+      expect(dateInput().getAttribute('aria-label')).toBe('Bäst före');
+      await pickDate('2026-12-30');
+      expect(updateItemDate).toHaveBeenCalledExactlyOnceWith(item.id, '2026-12-30', 'best_before');
+    });
+
+    it('låter ett befintligt datum utan typ förbli utan typ', async () => {
+      await open({ ...item, expires_on: '2026-12-28', date_kind: null });
+      expect(dateInput().getAttribute('aria-label')).toBe('Datum');
+      await pickDate('2026-12-30');
+      expect(updateItemDate).toHaveBeenCalledExactlyOnceWith(item.id, '2026-12-30', null);
+    });
+
+    it('sparar mängd före datum även när mängdsparningen dröjer', async () => {
+      let finish!: () => void;
+      updateItem.mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve(item); }));
+      await open(item);
+      await act(async () => sheet()!.querySelector<HTMLButtonElement>('[aria-label="Öka"]')!.click());
+      await pickDate('2026-12-30');
+      expect(updateItem).toHaveBeenCalledExactlyOnceWith(item.id, { count: 3 });
+      expect(updateItemDate).not.toHaveBeenCalled();
+      await act(async () => finish());
+      await flush();
+      expect(updateItemDate).toHaveBeenCalledExactlyOnceWith(item.id, '2026-12-30', 'best_before');
+    });
   });
 
   it('antalsstegaren går inte under 0', async () => {

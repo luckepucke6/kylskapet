@@ -7,7 +7,9 @@ import { addItem } from '../inventory/api';
 import { fetchProduct } from '../products/api';
 import { ShoppingPage } from './ShoppingPage';
 
-const state = vi.hoisted(() => ({ memoryReady: false, stockReady: false, lowStockReady: false }));
+const state = vi.hoisted(() => ({
+  memoryReady: false, stockReady: false, lowStockReady: false, shoppingError: null as string | null,
+}));
 const lowStockNames = ['Te', 'Smör', 'Salt', 'Ris', 'Ost', 'Mjölk', 'Kaffe'];
 const addShoppingItem = vi.fn();
 vi.mock('../auth/useHousehold', () => ({ useHousehold: () => ({ householdId: 'hh' }) }));
@@ -16,10 +18,12 @@ vi.mock('../settings/hooks', () => ({
 }));
 vi.mock('../inventory/components/InventoryFrame', () => ({
   InventoryFrame: ({ children }: { children: ReactNode }) => children,
+  ErrorMessage: ({ children }: { children: ReactNode }) => <p role="alert">{children}</p>,
 }));
 vi.mock('./hooks', () => ({
   useShoppingItems: () => ({
     items: [{ id: '1', name: 'Mjöl', done: false }],
+    error: state.shoppingError,
     addShoppingItem,
     toggleDone: vi.fn(),
     removeItem: vi.fn(),
@@ -57,6 +61,8 @@ afterEach(() => {
   state.memoryReady = false;
   state.stockReady = false;
   state.lowStockReady = false;
+  state.shoppingError = null;
+  addShoppingItem.mockReset();
   localStorage.removeItem('sk-putaway-mode');
   vi.unstubAllGlobals();
 });
@@ -119,4 +125,75 @@ it('behåller redigerat antal vid sent minnessvar men följer lagrets mängdtyp 
   await act(async () => buttons.find((button) => button.textContent === 'Lägg in')!.click());
   expect(addItem).toHaveBeenCalledWith(expect.objectContaining({ qty_type: 'weight', amount: 500, count: null }));
   act(() => root.unmount());
+});
+
+// Ritar sidan och ger hjälpare för att skriva i fältet och skicka formuläret
+async function renderAddForm() {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const client = new QueryClient();
+  await act(async () => root.render(
+    <QueryClientProvider client={client}><ShoppingPage /></QueryClientProvider>,
+  ));
+  const input = () => container.querySelector<HTMLInputElement>('[aria-label="Lägg till vara på inköpslistan"]')!;
+  const type = (value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input(), value);
+    input().dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const send = () => input().form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  const submit = () => act(async () => { send(); });
+  const alerts = () => [...container.querySelectorAll('[role="alert"]')].map((node) => node.textContent);
+  const unmount = () => {
+    act(() => root.unmount());
+    client.clear();
+  };
+  return { input, type, send, submit, alerts, unmount };
+}
+
+it('skickar bara ett anrop vid två snabba submit', async () => {
+  let finish!: () => void;
+  addShoppingItem.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+  const page = await renderAddForm();
+  await page.type('Ägg');
+  await act(async () => { page.send(); page.send(); });
+  expect(addShoppingItem).toHaveBeenCalledExactlyOnceWith('Ägg');
+  await act(async () => finish());
+  expect(page.input().value).toBe('');
+  page.unmount();
+});
+
+it('stoppar en dubblett och behåller texten', async () => {
+  const page = await renderAddForm();
+  await page.type(' MJOL ');
+  await page.submit();
+  expect(addShoppingItem).not.toHaveBeenCalled();
+  expect(page.alerts()).toEqual(['MJOL finns redan på listan.']);
+  expect(page.input().value).toBe(' MJOL ');
+  page.unmount();
+});
+
+it('stoppar namn över 100 tecken men släpper igenom exakt 100', async () => {
+  const page = await renderAddForm();
+  await page.type('a'.repeat(101));
+  await page.submit();
+  expect(addShoppingItem).not.toHaveBeenCalled();
+  expect(page.alerts()).toEqual(['Namnet är för långt. Högst 100 tecken.']);
+  await page.type('a'.repeat(100));
+  await page.submit();
+  expect(addShoppingItem).toHaveBeenCalledExactlyOnceWith('a'.repeat(100));
+  page.unmount();
+});
+
+it('visar samma fel bara en gång när även hooken rapporterar det', async () => {
+  const message = 'Kunde inte lägga till varan.';
+  addShoppingItem.mockImplementation(async () => {
+    state.shoppingError = message;
+    throw new Error(message);
+  });
+  const page = await renderAddForm();
+  await page.type('Ägg');
+  await page.submit();
+  expect(page.alerts()).toEqual([message]);
+  page.unmount();
 });

@@ -1,6 +1,6 @@
 import { validateItemTimes } from '../../lib/dateRules';
 import { supabase } from '../../lib/supabase';
-import type { Item, ItemInput, ItemMemory, ItemTimes, ItemUpdate, Place, Staple } from './types';
+import type { DateKind, Item, ItemInput, ItemMemory, ItemTimes, ItemUpdate, Place, Staple } from './types';
 
 export type ItemWithSearchTerms = Item & { search_terms?: string[] | null };
 type ItemInputWithSearchTerms = ItemInput & { search_terms?: string[] | null };
@@ -121,6 +121,35 @@ export async function updateItem(id: string, input: ItemUpdateWithSearchTerms): 
   return cleanTerms(data as ItemWithSearchTerms);
 }
 
+// Sparar datum och datumtyp via RPC:n som bekräftar märkningen (vanlig uppdatering nollar typen).
+export async function updateItemDate(id: string, expiresOn: string, dateKind: DateKind | null): Promise<ItemWithSearchTerms> {
+  // RPC:n skriver över alla fält, så de hämtas färska från raden först.
+  const { data: row, error: readError } = await supabase.from('items').select('*').eq('id', id).single();
+  if (readError) throw new Error('Kunde inte spara ändringarna.');
+  const current = row as Item;
+  const { data, error } = await supabase.rpc('update_item_with_date_kind', {
+    item_id: id,
+    // Tider, tillagad-flagga och sökord utelämnas så att de lämnas orörda.
+    item_input: {
+      place_id: current.place_id,
+      name: current.name,
+      category: current.category,
+      qty_type: current.qty_type,
+      level: current.level,
+      count: current.count,
+      amount: current.amount,
+      unit: current.unit,
+      barcode: current.barcode,
+      image_url: current.image_url,
+      nutrition: current.nutrition,
+      expires_on: expiresOn,
+      date_kind: dateKind,
+    },
+  }).single();
+  if (error) throw new Error(error.code === '22023' ? error.message : 'Kunde inte spara ändringarna.');
+  return cleanTerms(data as ItemWithSearchTerms);
+}
+
 export async function deleteItem(id: string): Promise<void> {
   const { error } = await supabase.from('items').delete().eq('id', id);
   if (error) throw new Error('Kunde inte ta bort varan.');
@@ -132,6 +161,8 @@ export async function addStaple(householdId: string, name: string): Promise<Stap
     .insert({ household_id: householdId, name })
     .select('*')
     .single();
+  // 23505 = namnet finns redan i hushållet
+  if (error?.code === '23505') throw new Error(`${name} finns redan bland grundvarorna.`);
   if (error) throw new Error('Kunde inte lägga till grundvaran.');
   return data as Staple;
 }

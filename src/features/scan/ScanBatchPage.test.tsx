@@ -178,6 +178,21 @@ describe('ScanBatchPage', () => {
     expect(panel()?.textContent).toContain('Knäckebröd');
   });
 
+  it('visar besked och köar inget vid skanning före start, och beskedet försvinner efter start', async () => {
+    const notice = 'Tryck på Starta skanning först och skanna sedan varan igen.';
+    await act(async () => root.render(<ScanBatchPage />));
+    expect(container.textContent).not.toContain(notice);
+
+    await act(async () => register.mock.lastCall![0](barcode));
+    expect(container.textContent).toContain(notice);
+    expect(queueRows()).toHaveLength(0);
+    expect(lookupProduct).not.toHaveBeenCalled();
+
+    await act(async () => button('Starta skanning').click());
+    expect(container.textContent).not.toContain(notice);
+    expect(queueRows()).toHaveLength(0);
+  });
+
   it('skickar bara hittade rader när batchen sparas', async () => {
     await scanFoundAndUnknown();
     expect(container.textContent).toContain('Okänd streckkod');

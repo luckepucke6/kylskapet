@@ -4,13 +4,24 @@
 - **Deploy:** klienten deployas automatiskt till GitHub Pages vid push till `main` (`.github/workflows/pages.yml`, ca 1,5 min). Edge-funktioner (`supabase functions deploy …`) och migrationer (SQL-editorn) kör Lucas.
 - **Lokal dev:** starta Docker först (`open -a Docker`, vänta tills `docker info` svarar), sedan `supabase start -x logflare,vector,studio,imgproxy,edge-runtime,pgadmin-schema-diff,postgres-meta,mailpit`, `npm run dev` (port 5173), login dev@local.test / devtest123.
 - **Streckkoder i webbläsaren:** skriv inte koden med tangentbordet (kortkommandon hoppar sidan). Använd Skannersimulatorn nere till höger.
-- **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först.
+- **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först. (Ändrat 2026-12-26: kvitton med knapp visas nu 8 s, utan knapp 2,5 s.)
 - **Efter refaktor:** kör `npx tsc --noEmit` direkt, före vitest. macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
+
+## 🔄 Genomtestning med /testa-appen (2026-12-26, ocommittad)
+Fixat och provat i webbläsaren (tsc grönt, vitest 111 filer/1171 tester):
+- Snabbval: datumtypen "Sista förbrukningsdag" behålls när datumet ändras, rätt etikett. Snabbval: Ångra och Ta bort fungerar.
+- Snabbkoll: byter vara när en annan kod skannas, säger till om ett formulär är öppet, rätt datumtyp, föreslår plats.
+- Kvitton med knapp visas 8 s. Listan stoppar dubbletter, dubbelklick och namn över 100 tecken. Grundvaror säger till vid dubblett.
+- `/skanna` säger till om man skannar före start. Recept säger om allergier/kostfilter är aktiva.
+
+Ej testat: spara Ny vara/Redigera vara (400 lokalt, troligen för att lokala databasen saknar 0041), flytta måltid, helt offline, hela Inventera, bjuda in till hushåll, Nollställ lagret, AI-recept/import/fotoigenkänning, riktig iPhone.
+
+Öppet: ska datumfältet spara dagens datum direkt när det öppnas? Behöver kollas: är 0042/0043 körda och edge-funktionerna deployade i produktion? Biblioteksreceptens makrovärden är inte byggda (väntar på Lucas).
 
 ## ✅ Snabbval på varukort (byggd, committad och deployad 2026-12-20)
 Kugghjul uppe till höger på varje varukort (platssidor och sök) öppnar `QuickActionsSheet`: flytta till plats (direkt, man stannar kvar, kvitto med Ångra), Bäst före, antal/nivå, Ta bort (Ångra), Redigera allt. Löser önskemålet från 2026-12-16 om att flytta varor. Otestat: Ångra och Ta bort i webbläsaren, datumhjul på iPhone.
 
-## ✅ Enklare skanning (byggd 2026-12-20, ocommittad)
+## ✅ Enklare skanning (byggd 2026-12-20, committad i 3072c9c)
 Plan: `docs/plans/2026-12-20-enklare-skanning.md`. Steg 1–7 klara: tsc och vitest gröna (108 filer, 1137 tester). Batchskanningen ("direkt in + Ångra") görs senare.
 - Steg 1 `ExpiryPicker`: datumfält `<input type="date">` (aria-label "Bäst före") tomt som standard (hjulet startar på idag), Rensa, inga snabbval. Tomt värde + fokus anropar `onChange(idag)` så förvalet sparas.
 - Steg 2–3 `QuickCheckSheet`: enkelt kort (namn, plats-chips, Bäst före, lagerrader som tar bort exemplaret, Ta bort / Lägg in 1 st). Dubbelskanning tar bort bara vid exakt ett exemplar.
@@ -27,7 +38,7 @@ Plan: `docs/plans/2026-12-20-enklare-skanning.md`. Steg 1–7 klara: tsc och vit
 - ScanMergeNotice borttagen från skanningskortet: OK.
 - Viktvarutesterna togs bort (mängd finns inte i kortet).
 
-## ⏭️ Nästa omgång: Förbättringar B (steg 1–8, 10, 11 (0037 körd i produktion), 12, 13, 17, 22–26 byggda 2026-12-15; nästa: 14–16)
+## ⏭️ Nästa omgång: Förbättringar B (steg 1–8, 10, 11 (0037 körd i produktion), 12, 13, 17, 22–26 byggda 2026-12-15; 14–16 också byggda)
 Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 med föreslagen ordning. Börja med bara steg 1–2 (genomgångarna) i en ny session på Sonnet. Migrationer 0035–0039 körs av Lucas i SQL-editorn. Edge-funktionen `recipes` deployar Lucas.
 - [x] 1. G1 Funktionsgenomgång (rapport, inkl. Byt-dialog, kandidatrader, lång Snart slut-lista) 🟩
 - [x] 2. G3 Saknas/överflödigt (rapport + beslut) 🟩🟦

@@ -59,8 +59,6 @@ type RecipeSelections = {
   profileDraft: ProfileDraft;
 };
 
-const recipeFilterStatus = 'Allergier och kostfilter är aktiva.';
-
 const recipeCategoryLabels: Record<RecipeCategory, string> = {
   breakfast: 'Frukost',
   lunch: 'Lunch',
@@ -482,6 +480,10 @@ export function RecipesPage() {
   }, [settingsKey]);
   const effective = effectiveProfile(householdSettings, profileDraft);
   const hasDietProfile = effective.allergies.length + effective.diets.length > 0;
+  // Påstå ingenting om filter medan profilen laddar eller inte kunde läsas
+  const recipeFilterStatus = !settingsReady || settingsError ? null
+    : hasDietProfile ? 'Allergier och kostfilter är aktiva.'
+      : 'Inga allergier eller kostfilter är valda.';
   const placeKinds = useMemo(() => new Map(places.map((place) => [place.id, place.kind])), [places]);
   const placeNames = useMemo(() => new Map(places.map((place) => [place.id, place.name])), [places]);
   const eligibleItems = useMemo(() => (
@@ -713,7 +715,7 @@ export function RecipesPage() {
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
       <section aria-label="Receptinställningar" className="flex flex-col gap-2">
         <p className="sk-small m-0" aria-live="polite">{formatRecipeOptionsSummary(portions, maxMissing)}</p>
-        <p className="sk-small m-0">{recipeFilterStatus}</p>
+        {recipeFilterStatus && <p className="sk-small m-0">{recipeFilterStatus}</p>}
         {hasDietProfile && <p className="sk-small m-0">Kontrollera alltid ingredienserna själv.</p>}
         <Button
           variant="secondary"
@@ -732,7 +734,7 @@ export function RecipesPage() {
             <div className="sk-recipe-options mx-auto flex max-w-3xl flex-col gap-6">
               <header className="flex flex-col gap-2">
                 <h2 className="sk-title-2 m-0">Receptval</h2>
-                <p className="sk-small m-0">{recipeFilterStatus}</p>
+                {recipeFilterStatus && <p className="sk-small m-0">{recipeFilterStatus}</p>}
               </header>
 
               <section aria-labelledby="sk-recipe-meal-title" className="flex flex-col gap-4">

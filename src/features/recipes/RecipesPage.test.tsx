@@ -8,6 +8,8 @@ import type { CandidateRecipe } from './libraryMatch';
 
 const fetchRecipes = vi.hoisted(() => vi.fn());
 const pantryErrors = vi.hoisted(() => ({ items: null as string | null, places: null as string | null }));
+// Profilens filter kan ändras per test
+const profile = vi.hoisted(() => ({ allergies: [] as string[], diets: [] as string[] }));
 const library = vi.hoisted(() => ({
   candidates: [] as CandidateRecipe[],
   healthById: new Map<string, string | null>(),
@@ -29,7 +31,7 @@ vi.mock('../inventory/hooks', () => ({
 }));
 vi.mock('../settings/hooks', () => ({
   useSettings: () => ({
-    settings: { allergies: [], diets: [], dislikes: [], tools: [] },
+    settings: { allergies: profile.allergies, diets: profile.diets, dislikes: [], tools: [] },
     ready: true,
     loading: false,
     error: null,
@@ -73,6 +75,7 @@ import { buildRecipePrompt } from './promptExport';
 import { RecipesPage } from './RecipesPage';
 
 const STATUS = 'Allergier och kostfilter är aktiva.';
+const NO_FILTER = 'Inga allergier eller kostfilter är valda.';
 let container: HTMLDivElement;
 let root: Root;
 
@@ -108,6 +111,8 @@ beforeEach(() => {
   fetchRecipes.mockResolvedValue([]);
   pantryErrors.items = null;
   pantryErrors.places = null;
+  profile.allergies = [];
+  profile.diets = [];
   library.candidates = [];
   library.healthById.clear();
   library.libraryFailed = true;
@@ -123,13 +128,33 @@ afterEach(() => {
 });
 
 describe('Receptval', () => {
-  it('shows default summary and filter status, sheet closed', () => {
+  // Ritar om sidan med ett valt filter i profilen
+  function renderWithFilter() {
+    profile.allergies = ['gluten'];
+    act(() => { root.render(<RecipesPage />); });
+  }
+
+  it('shows default summary and no-filter status, sheet closed', () => {
     expect(summary()).toBe('2 portioner · högst 2 saknade');
-    expect(container.textContent).toContain(STATUS);
+    expect(container.textContent).toContain(NO_FILTER);
+    expect(container.textContent).not.toContain(STATUS);
     expect(dialog()).toBeNull();
   });
 
+  it('shows filter status as active when the profile has filters', () => {
+    renderWithFilter();
+    expect(container.textContent).toContain(STATUS);
+    expect(container.textContent).not.toContain(NO_FILTER);
+  });
+
+  it('shows no-filter status inside the sheet', () => {
+    click(button('Receptval'));
+    expect(dialog()!.textContent).toContain(NO_FILTER);
+    expect(dialog()!.textContent).not.toContain(STATUS);
+  });
+
   it('shows filter status as active inside the sheet', () => {
+    renderWithFilter();
     click(button('Receptval'));
     expect(dialog()!.textContent).toContain(STATUS);
   });

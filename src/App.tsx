@@ -61,9 +61,11 @@ const RouteShell = forwardRef<HTMLDivElement, { children: ReactNode; variants: V
 
 function RoutedApp({
   fallbackBarcode,
+  onScanOther,
   onCloseQuickCheck,
 }: {
   fallbackBarcode: string | null;
+  onScanOther: (barcode: string) => void;
   onCloseQuickCheck: () => void;
 }) {
   const location = useLocation();
@@ -207,7 +209,7 @@ function RoutedApp({
       )}
       <KeyboardShortcutsController />
       {fallbackBarcode && (
-        <QuickCheckSheet barcode={fallbackBarcode} onClose={onCloseQuickCheck} />
+        <QuickCheckSheet barcode={fallbackBarcode} onClose={onCloseQuickCheck} onScanOther={onScanOther} />
       )}
     </LayoutGroup>
   );
@@ -221,6 +223,7 @@ function BarcodeInputApp() {
     <BarcodeInputProvider enabled={Boolean(session)} onFallbackScan={setFallbackBarcode}>
       <RoutedApp
         fallbackBarcode={fallbackBarcode}
+        onScanOther={setFallbackBarcode}
         onCloseQuickCheck={() => setFallbackBarcode(null)}
       />
       {import.meta.env.DEV && session && <ScanSimulator />}
