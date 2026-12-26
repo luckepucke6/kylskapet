@@ -6,11 +6,10 @@ import { EatSoonCard } from '../../../components/EatSoonCard';
 import { FeatureCard } from '../../../components/FeatureCard';
 import { Guide, guideSteps } from '../../../components/Guide';
 import { markGuideSeen, shouldAutoStartGuide } from '../../../components/Guide/guideSeen';
-import { HeroScene } from '../../../components/HeroScene';
+import { Logo } from '../../../components/Logo/Logo';
 import { Enter } from '../../../components/Motion/Enter';
 import { PlaceCard } from '../../../components/PlaceCard';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
-import { SkeletonPlaceCard } from '../../../components/Skeleton/SkeletonPlaceCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { assessDate, nextStockholmMidnight } from '../../../lib/dateRules';
 import { prefetchPlace } from '../../../lib/queryKeys';
@@ -122,9 +121,9 @@ export function HomePage() {
     setGuideRequested(true);
   }
 
-  const placeKinds = new Map(places.map((place) => [place.id, place.kind]));
+  const placesById = new Map(places.map((place) => [place.id, place]));
   const assessedItems = items.filter(isAvailable).map((item) => {
-    const placeKind = placeKinds.get(item.place_id);
+    const placeKind = placesById.get(item.place_id)?.kind;
     const assessment = assessDate({
       name: item.name, category: item.category, expiresOn: item.expires_on,
       placeKind, dateKind: item.date_kind, now,
@@ -137,6 +136,7 @@ export function HomePage() {
     .flatMap(({ item, placeKind }) => item.expires_on === null ? [] : [{
       namn: item.name,
       kategori: categoryLabel(item.category),
+      placeName: placesById.get(item.place_id)?.name,
       utgångsdatum: item.expires_on,
       dateKind: item.date_kind,
       dateCategory: item.category,
@@ -147,43 +147,52 @@ export function HomePage() {
     <InventoryFrame
       title="iSkafferi"
       active="home"
-      hero={<HeroScene dateLabel={todayLabel(now)} title="iSkafferi" onHelp={requestGuide} />}
+      hero={<Logo dateLabel={todayLabel(now)} onHelp={requestGuide} />}
     >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {placesPending ? (
-        <section className="sk-card sk-eat-soon" aria-labelledby="sk-eat-soon-title" aria-busy="true">
+        <section className="sk-eat-soon" data-tour="soon" aria-labelledby="sk-eat-soon-title" aria-busy="true">
           <header className="sk-eat-soon__head">
             <div className="sk-eat-soon__title">
               <h2 className="sk-title-2" id="sk-eat-soon-title">Ät snart</h2>
-              <Skeleton variant="circle" width={28} height={28} visible={showPlaceSkeletons} />
+              <Skeleton width={24} height={18} visible={showPlaceSkeletons} />
             </div>
-            <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/lager">Visa alla</Link>
+            <Link className="sk-soon-link" to="/lager">Visa alla</Link>
           </header>
           <div className="sk-eat-soon__list">
             {[0, 1, 2].map((index) => (
               <div className="sk-eat-soon__row" key={index}>
-                <Skeleton variant="circle" width={36} height={36} visible={showPlaceSkeletons} />
-                <Skeleton variant="line" width={`${42 + index * 12}%`} height={18} visible={showPlaceSkeletons} />
-                <Skeleton width={68} height={24} visible={showPlaceSkeletons} />
+                <Skeleton width={24} height={24} visible={showPlaceSkeletons} />
+                <div className="flex flex-1 flex-col gap-1">
+                  <Skeleton variant="line" width={`${42 + index * 12}%`} height={18} visible={showPlaceSkeletons} />
+                  <Skeleton variant="line" width={68} height={14} visible={showPlaceSkeletons} />
+                </div>
               </div>
             ))}
           </div>
         </section>
       ) : <EatSoonCard items={soon} now={now} />}
-      <section className="flex flex-col gap-3" aria-labelledby="home-places" data-tour="places">
+      <section className="flex flex-col gap-2" aria-labelledby="home-places" data-tour="places">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="sk-title-2" id="home-places">Dina platser</h2>
-          <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/inventera">Inventera</Link>
+          <Link className="sk-btn" to="/inventera">Inventera</Link>
         </div>
         {placesPending ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-busy="true">
-            <SkeletonPlaceCard visible={showPlaceSkeletons} />
-            <SkeletonPlaceCard visible={showPlaceSkeletons} />
+          <div className="sk-home-places" aria-busy="true">
+            {[0, 1].map((index) => (
+              <div key={index} className="sk-place" aria-hidden="true">
+                <Skeleton width={52} height={52} visible={showPlaceSkeletons} />
+                <div className="flex flex-1 flex-col gap-1">
+                  <Skeleton variant="line" width="48%" height={20} visible={showPlaceSkeletons} />
+                  <Skeleton variant="line" width="74%" height={16} visible={showPlaceSkeletons} />
+                </div>
+              </div>
+            ))}
           </div>
         ) : places.length ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="sk-home-places">
             {places.map((place, index) => {
               const placeItems = assessedItems.filter(({ item }) => item.place_id === place.id);
               const antalSnart = placeItems.filter(({ assessment }) => assessment.includeInEatSoon).length;
@@ -199,7 +208,6 @@ export function HomePage() {
                   index={index}
                   enabled={animatePlaces}
                   key={place.id}
-                  className="[&_.sk-place_.sk-pill--ok]:hidden!"
                 >
                   <PlaceCard
                     transitionId={place.id}
@@ -218,20 +226,21 @@ export function HomePage() {
                     onMouseEnter={() => {
                       if (householdId) void prefetchPlace(queryClient, householdId, place.id);
                     }}
-                  />
-                  {antalKontrollera > 0 && (
-                    <p className="sk-small m-0">
-                      Kontrollera märkningen på {antalKontrollera} {antalKontrollera === 1 ? 'vara' : 'varor'}
-                    </p>
-                  )}
-                  {antalKvalitet > 0 && (
-                    <p className="sk-small m-0">
-                      Kvalitetspåminnelse för {antalKvalitet} {antalKvalitet === 1 ? 'vara' : 'varor'}
-                    </p>
-                  )}
-                  {antalSnart === 0 && antalPasserat === 0 && antalKontrollera === 0 && antalKvalitet === 0 && (
-                    <p className="sk-small m-0">Inga aktiva datumpåminnelser</p>
-                  )}
+                  >
+                    {antalKontrollera > 0 && (
+                      <span className="sk-small m-0">
+                        Kontrollera märkningen på {antalKontrollera} {antalKontrollera === 1 ? 'vara' : 'varor'}
+                      </span>
+                    )}
+                    {antalKvalitet > 0 && (
+                      <span className="sk-small m-0">
+                        Kvalitetspåminnelse för {antalKvalitet} {antalKvalitet === 1 ? 'vara' : 'varor'}
+                      </span>
+                    )}
+                    {antalSnart === 0 && antalPasserat === 0 && antalKontrollera === 0 && antalKvalitet === 0 && (
+                      <span className="sk-small m-0">Inga aktiva datumpåminnelser</span>
+                    )}
+                  </PlaceCard>
                 </Enter>
               );
             })}
@@ -240,32 +249,25 @@ export function HomePage() {
           <EmptyMessage>Inga platser hittades.</EmptyMessage>
         )}
       </section>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FeatureCard
-          to="/lager"
-          title="Allt"
-          text="Visa hela lagret"
-          illustration="pantry"
-        />
+      <Link to="/lager" className="sk-btn">
+        <span className="sr-only">Allt </span>Visa hela lagret
+      </Link>
+      <div>
         <div data-tour="recipe">
           <FeatureCard
             to="/recept"
             title="Vad kan jag laga?"
             text="Recept på det du har hemma"
-            illustration="recipe"
-            tint="var(--color-place-pantry-soft)"
           />
         </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="flex gap-4">
+        <div className="sk-home-links">
           <Link className="font-bold text-ink" to="/grundvaror">Alltid hemma</Link>
           <Link className="font-bold text-ink" to="/hushall">Hushåll</Link>
           <Link className="font-bold text-ink" to="/installningar">Inställningar</Link>
-        </span>
-        <button type="button" className="text-sm font-bold text-ink-muted" onClick={() => void signOut()}>
-          Logga ut
-        </button>
+          <button type="button" className="text-ink-muted" onClick={() => void signOut()}>
+            Logga ut
+          </button>
+        </div>
       </div>
       {guideOpen && <Guide steps={guideSteps} onEnd={() => setGuideOpen(false)} />}
     </InventoryFrame>

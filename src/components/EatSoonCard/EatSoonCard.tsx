@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useRef } from 'react';
-import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
+import type { FoodCategory } from '../CategoryIcon';
+import { Icon, iconFor } from '../../icons';
+import { daysUntil } from '../../lib/dates';
+import { getPlaceLook } from '../../lib/placeLook';
 import { DateStatusPill } from '../DateStatusPill';
 import { Enter } from '../Motion/Enter';
 import { useCountUp } from '../Motion/useCountUp';
@@ -12,6 +15,7 @@ export interface EatSoonItem {
   utgångsdatum: string | Date;
   dateKind?: DateKind | null;
   placeKind?: PlaceKind;
+  placeName?: string;
   dateCategory?: string;
 }
 
@@ -29,35 +33,44 @@ export function EatSoonCard({ items, now, onShowAll }: EatSoonCardProps) {
   if (visibleItems.length) entranceShown.current = true;
 
   return (
-    <section className="sk-card sk-eat-soon" aria-labelledby="sk-eat-soon-title" data-tour="soon">
+    <section className="sk-eat-soon" aria-labelledby="sk-eat-soon-title" data-tour="soon">
       <header className="sk-eat-soon__head">
         <div className="sk-eat-soon__title">
-          <h2 className="sk-title-2" id="sk-eat-soon-title">Ät snart</h2>
-          <span className="sk-eat-soon__count">{count}</span>
+          <h2 className="sk-title-2" id="sk-eat-soon-title">Ät snart · {count}</h2>
         </div>
         {onShowAll ? (
-          <button type="button" className="sk-text-link min-h-14 min-w-12" onClick={onShowAll}>Visa alla</button>
+          <button type="button" className="sk-soon-link" onClick={onShowAll}>Visa alla</button>
         ) : (
-          <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/lager">Visa alla</Link>
+          <Link className="sk-soon-link" to="/lager">Visa alla</Link>
         )}
       </header>
       {visibleItems.length ? (
         <div className="sk-eat-soon__list">
           {visibleItems.map((item, index) => (
             <Enter index={index} enabled={animateRows} key={`${item.namn}-${index}`}>
-              <div className="sk-eat-soon__row">
-                <CategoryIcon category={item.kategori} name={item.namn} small />
-                <p>{item.namn}</p>
-                <DateStatusPill
-                  date={item.utgångsdatum}
-                  now={now}
-                  item={item.dateCategory !== undefined || item.placeKind !== undefined || item.dateKind !== undefined
-                    ? {
-                        name: item.namn, category: item.dateCategory ?? item.kategori,
-                        placeKind: item.placeKind, dateKind: item.dateKind,
-                      }
-                    : undefined}
+              <div
+                className="sk-eat-soon__row"
+                data-expired={(daysUntil(item.utgångsdatum, now) ?? 0) < 0 || undefined}
+              >
+                <span
+                  className="h-9 w-1 shrink-0"
+                  aria-hidden="true"
+                  style={{ background: getPlaceLook(item.placeName ?? '').color }}
                 />
+                <Icon name={iconFor(item.namn, item.kategori)} size={24} />
+                <div className="min-w-0">
+                  <p className="sk-title-3">{item.namn}</p>
+                  <DateStatusPill
+                    date={item.utgångsdatum}
+                    now={now}
+                    item={item.dateCategory !== undefined || item.placeKind !== undefined || item.dateKind !== undefined
+                      ? {
+                          name: item.namn, category: item.dateCategory ?? item.kategori,
+                          placeKind: item.placeKind, dateKind: item.dateKind,
+                        }
+                      : undefined}
+                  />
+                </div>
               </div>
             </Enter>
           ))}

@@ -1,12 +1,11 @@
 import type {
-  CSSProperties,
+  ReactNode,
   MouseEventHandler,
   PointerEventHandler,
   TouchEventHandler,
 } from 'react';
 import { motion } from 'motion/react';
-import { Icon } from '../../icons';
-import { Illustration } from '../../illustrations';
+import { PlaceSymbol } from '../PlaceSymbol/PlaceSymbol';
 import { getPlaceLook } from '../../lib/placeLook';
 import { duration, ease, useReducedMotion } from '../../motion';
 import { useCountUp } from '../Motion/useCountUp';
@@ -18,6 +17,7 @@ export interface PlaceCardProps {
   antalVaror: number;
   antalSnart?: number;
   antalPasserat?: number;
+  children?: ReactNode;
   transitionId?: string;
   transitionBack?: boolean;
   onClick?: () => void;
@@ -31,6 +31,7 @@ export function PlaceCard({
   antalVaror,
   antalSnart = 0,
   antalPasserat = 0,
+  children,
   transitionId,
   transitionBack = false,
   onClick,
@@ -53,7 +54,6 @@ export function PlaceCard({
     <motion.button
       type="button"
       className="sk-place"
-      style={{ '--place': place.color, '--place-on': place.onColor, background: 'transparent' } as CSSProperties}
       onClick={onClick}
       onPointerDown={onPointerDown}
       onTouchStart={onTouchStart}
@@ -62,18 +62,13 @@ export function PlaceCard({
       <motion.span
         className="sk-place__background"
         aria-hidden="true"
-        style={{ background: place.color }}
+        style={{ background: place.color, color: place.color }}
         layoutId={transitionId && !reduced ? `place-${transitionId}` : undefined}
         transition={transition}
-      />
-      <span className="sk-place__top">
-        <span className="sk-icon sk-icon--sm sk-icon--white" aria-hidden="true">
-          <Icon name={place.icon} size={20} />
-        </span>
-      </span>
-      <Illustration name={place.illustration} />
+      >
+        <PlaceSymbol icon={place.icon} />
+      </motion.span>
       <span className="sk-place__text">
-        <span className="sk-display">{count}</span>
         <motion.span
           className="sk-place__name"
           layoutId={transitionId && !reduced ? `place-${transitionId}-title` : undefined}
@@ -81,25 +76,18 @@ export function PlaceCard({
         >
           {plats}
         </motion.span>
-        <span className="flex flex-wrap">
-          {antalPasserat > 0 && (
-            <span className="sk-pill sk-pill--expired">
-              <Icon name="warning" />
-              {antalPasserat} datum passerat
-            </span>
-          )}
+        <span className="sk-small">
+          {count} {antalVaror === 1 ? 'vara' : 'varor'}
           {antalSnart > 0 ? (
-            <span className="sk-pill sk-pill--soon">
-              <Icon name="clock" />
-              {antalSnart} går ut snart
-            </span>
-          ) : !hasExpiryStatus ? (
-            <span className="sk-pill sk-pill--ok">
-              <Icon name="check" />
-              Allt ok
-            </span>
+            <> · <span className="sk-pill sk-pill--soon">{antalSnart} går ut snart</span></>
+          ) : !hasExpiryStatus && !children ? (
+            <> · <span className="sk-pill sk-pill--ok">Allt ok</span></>
           ) : null}
         </span>
+        {antalPasserat > 0 && (
+          <span className="sk-pill sk-pill--expired">{antalPasserat} datum passerat</span>
+        )}
+        {children}
       </span>
     </motion.button>
   );

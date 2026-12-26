@@ -8,7 +8,7 @@ import { Button } from '../../components/Button';
 import { SegmentedControl } from '../../components/Choice';
 import { useEnter } from '../../components/Motion/Enter';
 import { useCountUp } from '../../components/Motion/useCountUp';
-import { Icon } from '../../icons';
+import { AddButton } from '../../components/QuickAdd/QuickAdd';
 import { ShoppingListRow } from '../../components/ShoppingListRow';
 import { FadeImg } from '../../components/Skeleton/FadeImg';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
@@ -98,7 +98,7 @@ function ShoppingRowMotion({ index, enabled, children }: { index: number; enable
   return (
     <motion.li
       {...entrance}
-      className="flex items-center gap-2"
+      className="sk-shopping-line"
       layout={!reduced}
       transition={{
         ...entrance.transition,
@@ -304,11 +304,16 @@ export function ShoppingPage() {
         </div>
         <Button
           variant="icon"
-          className="sk-btn--soft"
+          className="sk-shopping-delete"
           aria-label={`Ta bort ${shoppingItem.name}`}
           onClick={() => void runAction(() => removeShoppingItem(shoppingItem.id))}
         >
-          <Icon name="trash" />
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 2h6v2h6v2.5H3V4h6zM5 8h14l-1 14H6z"
+              fill="var(--color-ink)"
+            />
+          </svg>
         </Button>
       </ShoppingRowMotion>
     );
@@ -563,7 +568,11 @@ export function ShoppingPage() {
   }
 
   return (
-    <InventoryFrame title="Inköpslista" active="list">
+    <InventoryFrame
+      title="Inköpslista"
+      active="list"
+      hero={<header className="py-3"><h1 className="sk-title-1">Inköpslista</h1></header>}
+    >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {shoppingError && <ErrorMessage>{shoppingError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
@@ -573,325 +582,326 @@ export function ShoppingPage() {
       {/* Samma fel kommer även från hooken: visa det bara en gång */}
       {actionError && actionError !== shoppingError && <ErrorMessage>{actionError}</ErrorMessage>}
 
-      <form className="sk-input" onSubmit={(event) => void submit(event)}>
-        <Icon name="plus" />
+      <form className="sk-add-form -mb-1" onSubmit={(event) => void submit(event)}>
         <input
+          className="sk-add-form__input"
           data-shortcut-search
           aria-label="Lägg till vara på inköpslistan"
           placeholder="Lägg till vara…"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" variant="icon" className="sk-btn--soft" aria-label="Lägg till på listan">
-          <Icon name="plus" />
-        </Button>
+        <AddButton />
       </form>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <div className="flex flex-col gap-5 lg:col-span-5 lg:order-2">
+      <div className="sk-shopping grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
+          {shoppingContentPending ? (
+            <ul className="sk-shopping-list" aria-busy="true">
+              {[0, 1, 2, 3].map((index) => <li key={index}><SkeletonRow visible={showShoppingSkeletons} storeMode={storeMode} /></li>)}
+            </ul>
+          ) : shoppingItems.length ? (
+            storeMode ? (
+              <div className="flex flex-col gap-4">
+                {storeCategoryOrder.map((category) => {
+                  const rows = shoppingRows.filter((row) => row.category === category);
+                  if (!rows.length) return null;
+                  return (
+                    <section key={category}>
+                      <h2 className="sk-title-3">{storeCategoryLabels[category]}</h2>
+                      <ul className="sk-shopping-list">
+                        {rows.map((row) => renderShoppingRow(row, shoppingRows.indexOf(row)))}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <ul className="sk-shopping-list">
+                {shoppingRows.map((row, index) => renderShoppingRow(row, index))}
+              </ul>
+            )
+          ) : (
+            <EmptyMessage>Inköpslistan är tom. Lägg till varor du behöver handla.</EmptyMessage>
+          )}
+          {doneCount > 0 && putAwayMode === 'later' && !showPutAway && (
+            <Button onClick={() => setShowPutAway(true)}>Klar – lägg in {animatedDoneCount} i skafferiet</Button>
+          )}
 
-      {shoppingContentPending ? (
-        <div className="sk-storecard" aria-busy="true">
-          <div className="flex flex-col gap-2">
-            <h2 className="sk-title-3">Butiksläge</h2>
-            <Skeleton variant="line" width="70%" height={16} visible={showShoppingSkeletons} />
-          </div>
-          <Skeleton variant="circle" width={52} height={32} visible={showShoppingSkeletons} />
+          {doneCount > 0 && showPutAway && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
+            <PutAwayPanel
+              householdId={householdId}
+              done={shoppingItems.filter((item) => item.done)}
+              items={items}
+              places={places}
+              staples={staples}
+              onFinished={async (keepIds) => {
+                // Ta bara bort avbockade varor som lades in (eller valdes bort); behåll resten.
+                if (keepIds.length) {
+                  for (const shopping of shoppingItems.filter((item) => item.done && !keepIds.includes(item.id))) {
+                    await removeItem(shopping.id);
+                  }
+                } else {
+                  await clearDone();
+                }
+                await refreshItems();
+                setShowPutAway(false);
+              }}
+            />
+          )}
+
+          {doneCount > 0 && (
+            <Button variant="soft" className="sk-clear-done" onClick={() => void runAction(clearDoneItems)}>
+              Rensa avbockade ({animatedDoneCount})
+            </Button>
+          )}
         </div>
-      ) : (
-        <div className="sk-storecard">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+          {shoppingContentPending ? (
+            <div className="sk-storecard" aria-busy="true">
+              <div className="flex flex-col gap-2">
+                <h2 className="sk-title-3">Butiksläge</h2>
+                <Skeleton variant="line" width="70%" height={16} visible={showShoppingSkeletons} />
+              </div>
+              <Skeleton width={48} height={28} visible={showShoppingSkeletons} />
+            </div>
+          ) : (
+            <div className="sk-storecard">
+              <div>
+                <h2 className="sk-title-3">Butiksläge</h2>
+                <p className="sk-small">Större rader och sök i hemmalagret.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={storeMode}
+                aria-label={`Butiksläge ${storeMode ? 'på' : 'av'}`}
+                className={`sk-switch${storeMode ? ' on' : ''}`}
+                onClick={() => setStoreMode((current) => !current)}
+              />
+            </div>
+          )}
           <div>
-            <h2 className="sk-title-3">Butiksläge</h2>
-            <p className="sk-small">Större rader och sök i hemmalagret.</p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={storeMode}
-            aria-label={`Butiksläge ${storeMode ? 'på' : 'av'}`}
-            className={`sk-switch${storeMode ? ' on' : ''}`}
-            onClick={() => setStoreMode((current) => !current)}
-          />
-        </div>
-      )}
-      {doneCount > 0 && (
-        <Button variant="soft" onClick={() => void runAction(clearDoneItems)}>
-          <Icon name="trash" />
-          Rensa avbockade ({animatedDoneCount})
-        </Button>
-      )}
-
-      <div>
-        <span className="sk-field-label">Avbockade varor läggs in</span>
-        {shoppingContentPending ? (
-          <div className="sk-segctl grid-cols-2" aria-busy="true">
-            <Skeleton height={42} className="rounded-pill" visible={showShoppingSkeletons} />
-            <Skeleton height={42} className="rounded-pill" visible={showShoppingSkeletons} />
-          </div>
-        ) : (
-          <SegmentedControl
-            label="När varor ska läggas in i skafferiet"
-            value={putAwayMode}
-            onChange={(mode) => {
-              setPutAwayMode(mode);
-              savePutAwayMode(mode);
-              if (mode === 'later') setPutAwayQueue([]);
-            }}
-            options={[{ value: 'now', label: 'Direkt' }, { value: 'later', label: 'När jag är klar' }]}
-          />
-        )}
-      </div>
-
-      <Button variant="soft" disabled={!settingsReady && !settingsError} onClick={() => {
-        setScanFeedback(null);
-        setScanning(true);
-      }}>
-        Skanna för att bocka av
-      </Button>
-      {settingsError && <p role="alert" className="sk-small text-status-expired">{settingsError}</p>}
-      {scanning && (
-        <BarcodeScanner
-          onDetected={(code) => void handleBarcodeDetected(code)}
-          onClose={closeScanner}
-        />
-      )}
-      <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2">
-        {scanBusy && <SkeletonCard visible={showScanSkeleton} lines={2} />}
-        {scanFeedback?.kind === 'matches' && (
-          <section className="flex flex-col gap-2" aria-label="Välj vara på inköpslistan">
-            <p className="sk-small">
-              {scanFeedback.matches.length === 1
-                ? 'Varan kan inte godkännas automatiskt. Bocka av den ändå?'
-                : 'Flera varor matchar. Välj vilken som ska bockas av:'}
-            </p>
-            <PreferenceFeedback check={scanFeedback.check} hasPreferences={hasPreferences || Boolean(settingsError)} />
-            {scanFeedback.matches.map((match) => (
-              <Button key={match.id} variant="soft" onClick={() => void chooseScannedMatch(match.id, scanFeedback.check)}>
-                {scanFeedback.matches.length === 1 && scanFeedback.check.status !== 'ok' ? `Lägg till ändå: ${match.name}` : match.name}
-              </Button>
-            ))}
-            <Button variant="secondary" onClick={() => setScanFeedback(null)}>Avbryt</Button>
-          </section>
-        )}
-        {scanFeedback?.kind === 'not-found' && (
-          <div className="flex flex-col gap-2">
-            <p className="sk-small">Finns inte på listan: {scanFeedback.product.name}</p>
-            <PreferenceFeedback check={scanFeedback.check} hasPreferences={hasPreferences || Boolean(settingsError)} />
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void addScannedAndCheckOff(scanFeedback.product, scanFeedback.check)}>
-                {scanFeedback.check.status !== 'ok' ? 'Lägg till ändå' : 'Lägg till och bocka av'}
-              </Button>
-              <Button variant="secondary" onClick={() => setScanFeedback(null)}>Avbryt</Button>
-            </div>
-          </div>
-        )}
-        {scanFeedback?.kind === 'unknown' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="sk-small">
-              <p>Okänd streckkod</p>
-              <p>Kontrollera alltid förpackningen.</p>
-            </div>
-            <Button variant="secondary" onClick={() => setScanFeedback(null)}>Stäng</Button>
-          </div>
-        )}
-        {scanFeedback?.kind === 'message' && (
-          <div className="flex flex-col gap-2">
-            <p className="sk-small">{scanFeedback.text}</p>
-            {scanFeedback.check && (
-              <PreferenceFeedback
-                check={scanFeedback.check}
-                hasPreferences={hasPreferences}
+            <span className="sk-field-label">Avbockade varor läggs in</span>
+            {shoppingContentPending ? (
+              <div className="sk-segctl grid-cols-2" aria-busy="true">
+                <Skeleton height={44} className="rounded-md" visible={showShoppingSkeletons} />
+                <Skeleton height={44} className="rounded-md" visible={showShoppingSkeletons} />
+              </div>
+            ) : (
+              <SegmentedControl
+                label="När varor ska läggas in i skafferiet"
+                value={putAwayMode}
+                onChange={(mode) => {
+                  setPutAwayMode(mode);
+                  savePutAwayMode(mode);
+                  if (mode === 'later') setPutAwayQueue([]);
+                }}
+                options={[{ value: 'now', label: 'Direkt' }, { value: 'later', label: 'När jag är klar' }]}
               />
             )}
           </div>
-        )}
-        {scanFeedback?.kind === 'error' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="sk-small" role="alert">{scanFeedback.text}</p>
-            <Button variant="secondary" onClick={() => setScanFeedback(null)}>Stäng</Button>
-          </div>
-        )}
-      </div>
 
-      {activePutAway && householdId && (
-        <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-card" aria-labelledby="direct-putaway-title">
-          <h2 id="direct-putaway-title" className="sk-title-2">Lägg in {activePutAway.name}</h2>
-          <PutAwayFields
-            key={activePutAway.id}
-            name={activePutAway.name}
-            options={activePutAway.options}
-            places={places}
-            disabled={putAwayBusy}
-            existing={Boolean(activePutAway.existing)}
-            onChange={(change) => setPutAwayQueue((queue) => queue.map((entry, index) => index === 0
-              ? { ...entry, edits: { ...entry.edits, ...change } }
-              : entry))}
-          />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" disabled={putAwayBusy} onClick={skipDirectPutAway}>Hoppa över</Button>
-            <Button disabled={!putAwayReady || putAwayBusy || !places.some((place) => place.id === activePutAway.options.placeId)} onClick={() => void runAction(finishDirectPutAway)}>Lägg in</Button>
-          </div>
-        </section>
-      )}
-
-      {storeMode && (
-        <div className="sk-store-search">
-          <div className="sk-input">
-            <input
-              role="combobox"
-              aria-label="Sök i hemmalagret"
-              aria-autocomplete="list"
-              aria-expanded={suggestions.length > 0}
-              aria-controls={listboxId}
-              aria-activedescendant={suggestions[activeSuggestionIndex]
-                ? `pantry-suggestion-${suggestions[activeSuggestionIndex].id}`
-                : undefined}
-              placeholder="Har jag…?"
-              value={pantryQuery}
-              onChange={(event) => {
-                setPantryQuery(event.target.value);
-                setSuggestionsDismissed(false);
-                setActiveSuggestionIndex(0);
-              }}
-              onKeyDown={handlePantryKeyDown}
-              onFocus={() => setSuggestionsDismissed(false)}
-              onBlur={() => setSuggestionsDismissed(true)}
+          <Button variant="secondary" disabled={!settingsReady && !settingsError} onClick={() => {
+            setScanFeedback(null);
+            setScanning(true);
+          }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M2 3h6v2H4v4H2zm14 0h6v6h-2V5h-4zM2 15h2v4h4v2H2zm18 0h2v6h-6v-2h4zM6.5 7H9v10H6.5zm4 0h1v10h-1zm3 0H15v10h-1.5zm3 0h1v10h-1z"
+                fill="var(--color-ink)"
+              />
+            </svg>
+            Skanna för att bocka av
+          </Button>
+          {settingsError && <p role="alert" className="sk-small text-status-expired">{settingsError}</p>}
+          {scanning && (
+            <BarcodeScanner
+              onDetected={(code) => void handleBarcodeDetected(code)}
+              onClose={closeScanner}
             />
+          )}
+          <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2">
+            {scanBusy && <SkeletonCard visible={showScanSkeleton} lines={2} />}
+            {scanFeedback?.kind === 'matches' && (
+              <section className="flex flex-col gap-2" aria-label="Välj vara på inköpslistan">
+                <p className="sk-small">
+                  {scanFeedback.matches.length === 1
+                    ? 'Varan kan inte godkännas automatiskt. Bocka av den ändå?'
+                    : 'Flera varor matchar. Välj vilken som ska bockas av:'}
+                </p>
+                <PreferenceFeedback check={scanFeedback.check} hasPreferences={hasPreferences || Boolean(settingsError)} />
+                {scanFeedback.matches.map((match) => (
+                  <Button key={match.id} variant="soft" onClick={() => void chooseScannedMatch(match.id, scanFeedback.check)}>
+                    {scanFeedback.matches.length === 1 && scanFeedback.check.status !== 'ok' ? `Lägg till ändå: ${match.name}` : match.name}
+                  </Button>
+                ))}
+                <Button variant="secondary" onClick={() => setScanFeedback(null)}>Avbryt</Button>
+              </section>
+            )}
+            {scanFeedback?.kind === 'not-found' && (
+              <div className="flex flex-col gap-2">
+                <p className="sk-small">Finns inte på listan: {scanFeedback.product.name}</p>
+                <PreferenceFeedback check={scanFeedback.check} hasPreferences={hasPreferences || Boolean(settingsError)} />
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => void addScannedAndCheckOff(scanFeedback.product, scanFeedback.check)}>
+                    {scanFeedback.check.status !== 'ok' ? 'Lägg till ändå' : 'Lägg till och bocka av'}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setScanFeedback(null)}>Avbryt</Button>
+                </div>
+              </div>
+            )}
+            {scanFeedback?.kind === 'unknown' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="sk-small">
+                  <p>Okänd streckkod</p>
+                  <p>Kontrollera alltid förpackningen.</p>
+                </div>
+                <Button variant="secondary" onClick={() => setScanFeedback(null)}>Stäng</Button>
+              </div>
+            )}
+            {scanFeedback?.kind === 'message' && (
+              <div className="flex flex-col gap-2">
+                <p className="sk-small">{scanFeedback.text}</p>
+                {scanFeedback.check && (
+                  <PreferenceFeedback
+                    check={scanFeedback.check}
+                    hasPreferences={hasPreferences}
+                  />
+                )}
+              </div>
+            )}
+            {scanFeedback?.kind === 'error' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="sk-small" role="alert">{scanFeedback.text}</p>
+                <Button variant="secondary" onClick={() => setScanFeedback(null)}>Stäng</Button>
+              </div>
+            )}
           </div>
-          {suggestions.length > 0 && (
-            <ul id={listboxId} className="sk-store-search__list" role="listbox" aria-label="Förslag från hemmalagret">
-              {suggestions.map((item, index) => (
-                <li key={item.id} role="presentation">
+
+          {activePutAway && householdId && (
+            <section className="flex flex-col gap-3 sk-card" aria-labelledby="direct-putaway-title">
+              <h2 id="direct-putaway-title" className="sk-title-2">Lägg in {activePutAway.name}</h2>
+              <PutAwayFields
+                key={activePutAway.id}
+                name={activePutAway.name}
+                options={activePutAway.options}
+                places={places}
+                disabled={putAwayBusy}
+                existing={Boolean(activePutAway.existing)}
+                onChange={(change) => setPutAwayQueue((queue) => queue.map((entry, index) => index === 0
+                  ? { ...entry, edits: { ...entry.edits, ...change } }
+                  : entry))}
+              />
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="secondary" disabled={putAwayBusy} onClick={skipDirectPutAway}>Hoppa över</Button>
+                <Button disabled={!putAwayReady || putAwayBusy || !places.some((place) => place.id === activePutAway.options.placeId)} onClick={() => void runAction(finishDirectPutAway)}>Lägg in</Button>
+              </div>
+            </section>
+          )}
+
+          {storeMode && (
+            <div className="sk-store-search">
+              <div className="sk-input">
+                <input
+                  role="combobox"
+                  aria-label="Sök i hemmalagret"
+                  aria-autocomplete="list"
+                  aria-expanded={suggestions.length > 0}
+                  aria-controls={listboxId}
+                  aria-activedescendant={suggestions[activeSuggestionIndex]
+                    ? `pantry-suggestion-${suggestions[activeSuggestionIndex].id}`
+                    : undefined}
+                  placeholder="Har jag…?"
+                  value={pantryQuery}
+                  onChange={(event) => {
+                    setPantryQuery(event.target.value);
+                    setSuggestionsDismissed(false);
+                    setActiveSuggestionIndex(0);
+                  }}
+                  onKeyDown={handlePantryKeyDown}
+                  onFocus={() => setSuggestionsDismissed(false)}
+                  onBlur={() => setSuggestionsDismissed(true)}
+                />
+              </div>
+              {suggestions.length > 0 && (
+                <ul id={listboxId} className="sk-store-search__list" role="listbox" aria-label="Förslag från hemmalagret">
+                  {suggestions.map((item, index) => (
+                    <li key={item.id} role="presentation">
+                      <button
+                        id={`pantry-suggestion-${item.id}`}
+                        type="button"
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={index === activeSuggestionIndex}
+                        className="sk-store-search__option"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => chooseSuggestion(item)}
+                      >
+                        {item.image_url?.startsWith('https://')
+                          ? <FadeImg className="sk-store-search__image" src={item.image_url} alt="" />
+                          : <span className="sk-store-search__placeholder" aria-hidden="true" />}
+                        <span className="sk-store-search__details">
+                          <span className="sk-store-search__name">{item.name}</span>
+                          <span className="sk-store-search__meta">
+                            {storeCategoryLabels[item.category]} · {isAvailable(item) ? 'Finns hemma' : 'Slut hemma'}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!itemsLoading && pantryQuery.trim() && <p className="sk-small">{searchResult}</p>}
+            </div>
+          )}
+
+          {!loading && !itemsLoading && restockSuggestions.length > 0 && (
+            <section>
+              <h2 className="sk-shopping-label">Slut hemma – lägg till?</h2>
+              <div className="flex flex-wrap gap-2">
+                {restockSuggestions.map((item) => (
                   <button
-                    id={`pantry-suggestion-${item.id}`}
+                    key={`${item.id}-${item.name}`}
                     type="button"
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={index === activeSuggestionIndex}
-                    className="sk-store-search__option"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => chooseSuggestion(item)}
+                    className="sk-quick-chip"
+                    onClick={() => void runAction(() => addShoppingItem(item.name))}
                   >
-                    {item.image_url?.startsWith('https://')
-                      ? <FadeImg className="sk-store-search__image" src={item.image_url} alt="" />
-                      : <span className="sk-store-search__placeholder" aria-hidden="true" />}
-                    <span className="sk-store-search__details">
-                      <span className="sk-store-search__name">{item.name}</span>
-                      <span className="sk-store-search__meta">
-                        {storeCategoryLabels[item.category]} · {isAvailable(item) ? 'Finns hemma' : 'Slut hemma'}
-                      </span>
-                    </span>
+                    <span aria-hidden="true" className="sk-suggestion-plus" />{item.name}
                   </button>
-                </li>
-              ))}
-            </ul>
+                ))}
+              </div>
+            </section>
           )}
-          {!itemsLoading && pantryQuery.trim() && <p className="sk-small">{searchResult}</p>}
+
+          {!loading && !itemsLoading && lowStockSuggestionItems.length > 0 && (
+            <section>
+              <h2 className="sk-shopping-label">Snart slut – lägg till?</h2>
+              <div className="flex flex-wrap gap-2">
+                {(showMoreLowStock ? lowStockSuggestionItems : lowStockSuggestionItems.slice(0, 5)).map((item) => (
+                  <Button
+                    key={`${item.id}-${item.name}`}
+                    variant="secondary"
+                    className="sk-quick-chip"
+                    onClick={() => void runAction(() => addShoppingItem(item.name))}
+                  >
+                    <span aria-hidden="true" className="sk-suggestion-plus" />{item.name}
+                  </Button>
+                ))}
+              </div>
+              {moreLowStockCount > 0 && (
+                <Button
+                  variant="secondary"
+                  className="mt-2"
+                  aria-expanded={showMoreLowStock}
+                  onClick={() => setShowMoreLowStock((show) => !show)}
+                >
+                  {showMoreLowStock ? 'Visa färre' : `Visa fler (${moreLowStockCount})`}
+                </Button>
+              )}
+            </section>
+          )}
         </div>
-      )}
-
-      {doneCount > 0 && putAwayMode === 'later' && !showPutAway && (
-        <Button onClick={() => setShowPutAway(true)}>Klar – lägg in {animatedDoneCount} i skafferiet</Button>
-      )}
-
-      {doneCount > 0 && showPutAway && householdId && !loading && !itemsLoading && !placesLoading && !staplesLoading && putAwayMode === 'later' && (
-        <PutAwayPanel
-          householdId={householdId}
-          done={shoppingItems.filter((item) => item.done)}
-          items={items}
-          places={places}
-          staples={staples}
-          onFinished={async (keepIds) => {
-            // Ta bara bort avbockade varor som lades in (eller valdes bort); behåll resten.
-            if (keepIds.length) {
-              for (const shopping of shoppingItems.filter((item) => item.done && !keepIds.includes(item.id))) {
-                await removeItem(shopping.id);
-              }
-            } else {
-              await clearDone();
-            }
-            await refreshItems();
-            setShowPutAway(false);
-          }}
-        />
-      )}
-
-      {!loading && !itemsLoading && restockSuggestions.length > 0 && (
-        <section>
-          <h2 className="sk-title-3">Slut hemma – lägg till?</h2>
-          <div className="flex flex-wrap gap-2">
-            {restockSuggestions.map((item) => (
-              <button
-                key={`${item.id}-${item.name}`}
-                type="button"
-                className="sk-quick-chip"
-                onClick={() => void runAction(() => addShoppingItem(item.name))}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!loading && !itemsLoading && lowStockSuggestionItems.length > 0 && (
-        <section>
-          <h2 className="sk-title-3">Snart slut – lägg till?</h2>
-          <div className="flex flex-wrap gap-2">
-            {(showMoreLowStock ? lowStockSuggestionItems : lowStockSuggestionItems.slice(0, 5)).map((item) => (
-              <Button
-                key={`${item.id}-${item.name}`}
-                variant="soft"
-                onClick={() => void runAction(() => addShoppingItem(item.name))}
-              >
-                {item.name}
-              </Button>
-            ))}
-          </div>
-          {moreLowStockCount > 0 && (
-            <Button
-              variant="secondary"
-              className="mt-2"
-              aria-expanded={showMoreLowStock}
-              onClick={() => setShowMoreLowStock((show) => !show)}
-            >
-              {showMoreLowStock ? 'Visa färre' : `Visa fler (${moreLowStockCount})`}
-            </Button>
-          )}
-        </section>
-      )}
-
-      </div>
-      <div className="flex flex-col gap-5 lg:col-span-7 lg:order-1">
-      {shoppingContentPending ? (
-        <ul className="flex list-none flex-col gap-3 p-0" aria-busy="true">
-          {[0, 1, 2, 3].map((index) => <li key={index}><SkeletonRow visible={showShoppingSkeletons} storeMode={storeMode} /></li>)}
-        </ul>
-      ) : shoppingItems.length ? (
-        storeMode ? (
-          <div className="flex flex-col gap-4">
-            {storeCategoryOrder.map((category) => {
-              const rows = shoppingRows.filter((row) => row.category === category);
-              if (!rows.length) return null;
-              return (
-                <section key={category}>
-                  <h2 className="sk-title-3">{storeCategoryLabels[category]}</h2>
-                  <ul className="flex list-none flex-col gap-3 p-0">
-                    {rows.map((row) => renderShoppingRow(row, shoppingRows.indexOf(row)))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          <ul className="flex list-none flex-col gap-3 p-0">
-            {shoppingRows.map((row, index) => renderShoppingRow(row, index))}
-          </ul>
-        )
-      ) : (
-        <EmptyMessage>Inköpslistan är tom. Lägg till varor du behöver handla.</EmptyMessage>
-      )}
-      </div>
       </div>
     </InventoryFrame>
   );

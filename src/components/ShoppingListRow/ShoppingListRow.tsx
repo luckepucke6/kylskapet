@@ -1,4 +1,3 @@
-import { Icon } from '../../icons';
 import type { Level } from '../../lib/levels';
 import { getLevelLabel } from '../../lib/levels';
 import { CategoryIcon, type FoodCategory } from '../CategoryIcon';
@@ -35,14 +34,15 @@ export function ShoppingListRow({
         aria-pressed={checked}
         onClick={onToggle}
       >
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <path
             className="sk-check-path"
-            d="M6 12.5l4 4 8-9"
-            stroke="currentColor"
+            d="m3 12 6 6L21 6"
+            fill="none"
+            stroke="var(--color-on-ink)"
             strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            strokeLinecap="butt"
+            strokeLinejoin="miter"
           />
         </svg>
       </button>
@@ -50,11 +50,7 @@ export function ShoppingListRow({
         <p className="sk-title-3"><span className="sk-strike">{namn}</span></p>
         <p className="sk-small">{description}</p>
       </div>
-      {checked ? (
-        <span className="sk-pill sk-pill--ok"><Icon name="check" />Köpt</span>
-      ) : (
-        kategori && <CategoryIcon category={kategori} name={namn} small level={hemmaNivå ?? 4} />
-      )}
+      {!checked && kategori && <CategoryIcon category={kategori} name={namn} small level={hemmaNivå ?? 4} />}
     </div>
   );
 }

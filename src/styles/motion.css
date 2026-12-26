@@ -140,8 +140,8 @@
 
 /* Avbockning: bock ritas och text stryks över. */
 .sk-check-path {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 24;
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
   transition: stroke-dashoffset var(--duration-base) var(--ease-out);
 }
 
@@ -150,13 +150,7 @@
 }
 
 .sk-shopping-row__check::before {
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-spring);
-}
-
-.sk-shopping-row.is-done .sk-shopping-row__check::before {
-  transform: scale(1.08);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .sk-strike {
@@ -250,10 +244,6 @@
   .sk-tile.on .tick {
     transform: none;
     transition-property: opacity;
-  }
-
-  .sk-shopping-row.is-done .sk-shopping-row__check::before {
-    transform: none;
   }
 
   .sk-check-path {

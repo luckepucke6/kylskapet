@@ -111,6 +111,9 @@ Projekt `462c05dd7b9c`, sidorna är 390×844:
 - Lager: `ff80d650-c7e4-4794-b1c4-46e420740545`
 - Ny vara: `1b3f1393-a51b-43e0-a636-82ae397a301c`
 - Recept: `c4a2877b-4599-4283-8938-fb789e35fce6`
+- Hem (godkänd i steg 8): `b2666477-5971-49ff-8f8d-85a37bbad637`
+- Inköpslista (godkänd i steg 8): `53aadbad-c785-4698-a7c1-f841b1527c63`
+- Platssymboler (godkända, fyrkantiga): `338c4348-ce86-4f37-b6e8-3cec2702762a`
 
 Hämta designkoden med Subframes `get_page_info`. Använd appens egna komponenter och tokens, klistra inte in koden rakt av. Skicka aldrig riktiga varor eller personuppgifter till Subframe.
 

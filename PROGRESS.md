@@ -8,6 +8,23 @@
 - **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först. (Ändrat 2026-12-26: kvitton med knapp visas nu 8 s, utan knapp 2,5 s.)
 - **Efter refaktor:** kör `npx tsc -b` direkt, före vitest. (Rättat 2026-12-26: `npx tsc --noEmit` kontrollerar 0 filer här, eftersom `tsconfig.json` bara pekar vidare.) macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
 
+## 🔄 Ny design "Platsflikar", steg 9: Hem och Inköpslista byggda (2026-12-26, committat på grenen, inte pushat)
+tsc grönt, vitest 126 filer/1258 tester. Provat i webbläsaren i 375 px (Hem, Inköpslista, butiksläge, öppna Kyl). Databasen återställd efteråt.
+- Byggt av Codex, testerna av Sonnet (Gemini kunde inte: headless `agy` saknar behörigheten `read_file`, ingen behörighet har lagts till).
+- Nya `Logo` och `PlaceSymbol`, `HeroScene` borttagen (inga läsare kvar).
+- Validator: `.sk-eat-soon` och `.sk-place__top` hade tagits bort fast de användes, återställda. Bockens streck var för kort för avbockningen, rättat. Rättningarna är inte sedda i webbläsaren.
+- Inte provat: inläggningspanelen, skannerflödet, datorbredd, övergångsanimationen till platssidan.
+- Till steg 11 (mindre, inte rättat): `Logo` maskar med en fylld ram i `--color-on-ink`, `PlaceSymbol` hårdkodar färger i stället för platsens `onColor` (ej kollat), `src/illustrations/hero.ts` är död kod.
+- **Nästa:** steg 10 enligt planen.
+
+## 🔄 Ny design "Platsflikar", steg 8: Hem och Inköpslista ritade och godkända (2026-12-26)
+Lucas har godkänt skisserna. Ingen appkod ändrad.
+- Skisser i Subframe (projekt `462c05dd7b9c`): Hem = "Hem C med logga" `b2666477-5971-49ff-8f8d-85a37bbad637`, Lista = "Inköpslista C" `53aadbad-c785-4698-a7c1-f841b1527c63`. "Hem C lekfull" är bortvald.
+- Godkända platssymboler i fyrkantiga brickor: "Platssymboler C, förslag" `338c4348-ce86-4f37-b6e8-3cec2702762a` (Kyl, Frys, Skafferi, Kryddhylla, Fruktskål, Egen plats). Använd de förenklade varianterna (sektionen "Små runda") för 52 px, men med fyrkantig bricka. De ersätter färgparen vit/svart i planens tabell för själva symbolerna.
+- Logga (blå cirkel, "iSkafferi" i penselskrift, "est. 2026") överst på Hem. Sidan "Logga C" `066f646d-6e49-4d2e-8ace-d214c56c1e6a`.
+- Kvar att rita: nya matikoner och grytikonen, butiksläge, panelen för direkt inläggning, "Snart slut", app-ikonen.
+- **Nästa:** steg 9 (bygg Hem och Inköpslista).
+
 ## 🔄 Ny design "Platsflikar", steg 7: receptutseendet (2026-12-26, committat på grenen, inte pushat)
 tsc grönt, vitest 121 filer/1248 tester. Provat i webbläsaren i 375 och 320 px (Förslag, sökträffar, Mina recept, öppet recept, redigera, Receptval), ingen sidledsscroll. Databasen återställd efteråt.
 - Byggt av Codex. Rättat efter provningen: dubbel avdelarlinje före sökträffarna, sökfältets kryss täckte ramen (gäller även Lager), versionsmärket låg över "Receptval".
@@ -58,7 +75,7 @@ Testat 2026-12-26 efter att Lucas kört 0041–0043 lokalt: Ny vara och Redigera
 
 Ej testat: AI-recept/import/fotoigenkänning, riktig iPhone. (Rättat 2026-12-26: övriga flöden är provade, se nästa stycke.)
 
-### Provade flöden 2026-12-26 (lokalt; A, B och E fixade samma dag, ocommittat)
+### Provade flöden 2026-12-26 (lokalt; A, B och E fixade samma dag, committat 1d8bd31)
 Fungerar: flytta måltid (inom veckan och till annan vecka), hela Inventera, bjuda in till hushåll med två konton, Nollställ + Ångra (varorna identiska före/efter), redan hämtade vyer offline.
 - **A, allvarligt (✅ fixad, provad i webbläsaren):** Flytta måltid sparar ett halvskrivet årtal (år 0002) när fältet lämnas. Måltiden försvinner ur vyn utan fel. `src/features/mealplan/MoveEntry.tsx`
 - **B, allvarligt (✅ fixad i `0044_accept_invite_keep_recipes.sql`, provad i appen lokalt, körd i produktion av Lucas 2026-12-26 enligt Lucas; klienttexterna är committade 1d8bd31, mergade 30db921 och deployade 2026-12-26):** `accept_invite` raderar det gamla hushållet även när det har sparade recept och matsedel, utan varning. Kräver ny migration (Lucas kör). `supabase/migrations/0005_invites.sql`
@@ -165,6 +182,8 @@ Ny look efter inspirationsbilden: tokens v5 (`design-system/tokens.json`, `node 
 Kvar: tourens spotlight hoppar i stället för att glida, `min-h-screen` på LoginPage/RequireAuth/InventoryFrame, svaga ikoner (korv, färs, mejeri/ost), 768/1024 ej kollade. Inget committat.
 
 ## 📍 Var vi är nu
+**2026-12-26 (platsflikar):** Steg 1–7 är committade på `feat/redesign-platsflikar` (inte pushat). Steg 8 (skisser av Hem och Inköpslista) är godkänt. Nästa: steg 9, bygg dem. Äldre läge:
+
 **2026-12-26 (senast):** A, B och E är fixade och provade lokalt, och 0044 är körd i produktion av Lucas. Klientändringarna och retroåtgärderna är committade (1d8bd31), mergade till `main` (30db921) och deployade 2026-12-26. Nästa uppgift: designomgörning med `/app-redesign:app-redesign`.
 
 **2026-12-26:** Förbättringar B (steg 1–26) är byggt, mergat och deployat, och migrationerna 0042/0043 är körda i produktion. Retroåtgärderna (migrationskontroll, typspärr, `db:save`/`db:restore`) är testade, committade (1d8bd31) och mergade till `main` (30db921). Äldre läge:
@@ -240,7 +259,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
    - ✅ Steg 0: filerna committade (1d8bd31) på `fix/hushall-och-matsedel`. Designen byggs på `feat/redesign-platsflikar`, som utgår från `main` (30db921) och inte är pushad.
    - Steg 1–3: tokens och typsnitt, platsfärg på ett ställe, delade komponenter.
    - Steg 4–7: Lager, Ny vara, Recept (data för färgraden, sedan utseendet).
-   - ✅ Steg 1–4 byggda och committade (a6d7a43, inte pushat). Steg 5 (Ny vara och Redigera vara) byggt 2026-12-26, ocommittat. Nästa: steg 6.
+   - ✅ Steg 1–4 byggda och committade (a6d7a43, inte pushat). Steg 5–7 byggda och committade (3bc6215, inte pushat). Steg 8 godkänt 2026-12-26. Nästa: steg 9.
    - Steg 8–10: skiss av Hem och Inköpslista (Lucas OK), bygg dem, sedan övriga vyer.
    - Steg 11–13: genomgång av funktionslistan, granskning, merge och deploy (Lucas granskar).
    - Väntar på Lucas: färger för Kryddhylla, Fruktskål och egna platser (förslag i planen).
@@ -295,6 +314,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Nivåindikatorn har 36 px tryckyta på smala skärmar (avvägning, kan återställas till 44 px)
 
 ## 📓 Logg
+- 2026-12-26 – Platsflikar steg 8: Hem och Inköpslista ritade i Subframe och godkända av Lucas, med fyrkantiga platssymboler. PROGRESS och planen är ocommittade.
 - 2026-12-26 – Provade flytta måltid, Inventera, inbjudan, Nollställ + Ångra och offline lokalt. Två allvarliga fynd (A och B), inget fixat än. Lokala databasen återställd.
 - 2026-12-26 – A, B och E fixade (Codex), nya tester (Sonnet), ocommittat. 0044 är inte körd i produktion. Kvar: C, D och mindre fynd.
 - 2026-12-26 – Beslut av Lucas: bara måltider från och med idag (svensk tid) spärrar byte av hushåll, äldre raderas med hushållet. 0044 ändrad och testad isolerat.
