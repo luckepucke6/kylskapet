@@ -231,8 +231,8 @@ export function SavedRecipeFormPage() {
       {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!id && (
-        <section className="mb-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-          <h2 className="sk-title-3">Importera recept</h2>
+        <section className="flex flex-col gap-3 border-b border-border pb-4">
+          <h2 className="sk-title-2">Importera recept</h2>
           <input
             type="url"
             value={importUrl}
@@ -240,7 +240,7 @@ export function SavedRecipeFormPage() {
             placeholder="https://"
             aria-label="Receptlänk"
             disabled={importing}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+            className="sk-input min-w-0 font-normal"
           />
           <div className="flex flex-wrap gap-3">
             <Button variant="secondary" disabled={importing || busy || !importUrl.trim()} onClick={importFromUrl}>
@@ -263,7 +263,7 @@ export function SavedRecipeFormPage() {
                 placeholder="Klistra in eller skriv receptet här"
                 aria-label="Recepttext"
                 disabled={importing}
-                className="min-h-32 rounded-lg border border-border bg-surface px-4 py-3 text-ink"
+                className="sk-input min-h-32 py-3 font-normal"
               />
               <p className="sk-small">{importText.length} / 8000 tecken</p>
               <Button variant="secondary" disabled={importing || busy || importText.trim().length < 20} onClick={importFromText}>
@@ -293,21 +293,21 @@ export function SavedRecipeFormPage() {
         </section>
       )}
       <form className="flex flex-col gap-5" onSubmit={(event) => void submit(event)}>
-        <label className="flex flex-col gap-2 font-medium">
+        <label className="flex flex-col gap-2 font-semibold">
           Titel
           <input
             required
             autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+            className="sk-input min-w-0 font-normal"
           />
         </label>
         <div className="[&_button]:min-h-12 [&_button]:min-w-12">
           <span className="sk-field-label">Kategori</span>
           <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
         </div>
-        <label className="flex flex-col gap-2 font-medium">
+        <label className="flex flex-col gap-2 font-semibold">
           Portioner
           <input
             type="number"
@@ -317,10 +317,10 @@ export function SavedRecipeFormPage() {
             required
             value={portions}
             onChange={(event) => setPortions(event.target.value)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+            className="sk-input min-w-0 font-normal"
           />
         </label>
-        <label className="flex flex-col gap-2 font-medium">
+        <label className="flex flex-col gap-2 font-semibold">
           Minuter
           <input
             type="number"
@@ -330,35 +330,35 @@ export function SavedRecipeFormPage() {
             required
             value={minutes}
             onChange={(event) => setMinutes(event.target.value)}
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+            className="sk-input min-w-0 font-normal"
           />
         </label>
-        <label className="flex flex-col gap-2 font-medium">
+        <label className="flex flex-col gap-2 font-semibold">
           Ingredienser (en per rad, högst 60)
           <textarea
             rows={6}
             value={ingredients}
             onChange={(event) => setIngredients(event.target.value)}
-            className="min-h-32 rounded-lg border border-border bg-surface p-4 text-ink"
+            className="sk-input min-h-32 py-3 font-normal"
           />
         </label>
-        <label className="flex flex-col gap-2 font-medium">
+        <label className="flex flex-col gap-2 font-semibold">
           Steg (ett per rad, högst 40)
           <textarea
             rows={6}
             value={steps}
             onChange={(event) => setSteps(event.target.value)}
-            className="min-h-32 rounded-lg border border-border bg-surface p-4 text-ink"
+            className="sk-input min-h-32 py-3 font-normal"
           />
         </label>
-        <label className="flex flex-col gap-2 font-medium">
+        <label className="flex flex-col gap-2 font-semibold">
           Källänk (valfri)
           <input
             type="url"
             value={sourceUrl}
             onChange={(event) => setSourceUrl(event.target.value)}
             placeholder="https://"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+            className="sk-input min-w-0 font-normal"
           />
         </label>
         <label className="flex min-h-12 min-w-12 items-center gap-3 font-medium">
@@ -366,12 +366,12 @@ export function SavedRecipeFormPage() {
             type="checkbox"
             checked={favorite}
             onChange={(event) => setFavorite(event.target.checked)}
-            className="h-5 w-5"
+            className="h-5 w-5 accent-ink"
           />
           Favorit
         </label>
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" variant="large" disabled={busy || householdLoading}>
+          <Button type="submit" variant="primary" disabled={busy || householdLoading}>
             {busy ? 'Sparar…' : 'Spara'}
           </Button>
           <Button variant="secondary" disabled={busy} onClick={() => navigate('/recept/sparade')}>

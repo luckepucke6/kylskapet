@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Staple } from '../inventory/types';
-import type { PantryItem } from '../shopping/match';
+import { matchPantry, type PantryItem } from '../shopping/match';
 import type { ParsedIngredient } from './saved';
 import {
   ALWAYS_HOME,
@@ -79,6 +79,8 @@ const makeRanked = (coverage: number, missingCount: number, id = 'r'): RankedRec
   recipe: makeRecipe(id, ['Salt']),
   score: {
     haveCount: 1,
+    placeCounts: {},
+    unplacedCount: 1,
     substitutedCount: 0,
     missing: Array.from({ length: missingCount }, (_, idx) => `Saknad ${idx + 1}`),
     substitutions: [],
@@ -108,6 +110,8 @@ describe('scoreRecipe', () => {
 
     expect(scoreRecipe(recipe, pantry, emptyProfile)).toEqual({
       haveCount: 2,
+      placeCounts: { fridge: 2 },
+      unplacedCount: 0,
       substitutedCount: 0,
       missing: [],
       substitutions: [],
@@ -256,6 +260,66 @@ describe('scoreRecipe', () => {
     const score = scoreRecipe(makeRecipe('tom', []), pantry, emptyProfile);
     expect(score.coverage).toBe(0);
     expect(score.blocked).toBe(false);
+  });
+});
+
+describe('scoreRecipe: träffar per plats', () => {
+  const inPlace = (name: string, place_id: string) => makeItem(name, { place_id });
+  const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+
+  it('räknar varje träff på varans plats', () => {
+    const pantry: Pantry = {
+      items: [inPlace('Mjölk', 'fridge'), inPlace('Ägg', 'fridge'), inPlace('Ärtor', 'freezer'), inPlace('Pasta', 'pantry')],
+      staples: [],
+    };
+    const score = scoreRecipe(makeRecipe('p', ['Mjölk', 'Ägg', 'Ärtor', 'Pasta', 'Saffran']), pantry, emptyProfile);
+
+    expect(score.placeCounts).toEqual({ fridge: 2, freezer: 1, pantry: 1 });
+    expect(score.unplacedCount).toBe(0);
+  });
+
+  it('räknar basvaror och alltid hemma utan plats, även om de också finns i lagret', () => {
+    const pantry: Pantry = {
+      items: [inPlace('Salt', 'pantry'), inPlace('Olivolja', 'pantry')],
+      staples: [makeStaple('Olivolja')],
+    };
+    const score = scoreRecipe(makeRecipe('s', ['Salt', 'Vatten', 'Olivolja']), pantry, emptyProfile);
+
+    expect(score.placeCounts).toEqual({});
+    expect(score.unplacedCount).toBe(3);
+  });
+
+  it('räknar varken byten eller saknade som hemma', () => {
+    const pantry: Pantry = { items: [inPlace('Matlagningsgrädde', 'fridge')], staples: [] };
+    const score = scoreRecipe(makeRecipe('b', ['Grädde', 'Saffran']), pantry, emptyProfile);
+
+    expect(score.substitutedCount).toBe(1);
+    expect(score.placeCounts).toEqual({});
+    expect(score.unplacedCount).toBe(0);
+  });
+
+  it('räknar platsen för den vara matchPantry väljer när ingrediensen finns på flera platser', () => {
+    const items = [inPlace('Jasminris', 'freezer'), inPlace('Ris', 'pantry')];
+    const chosen = matchPantry('Ris', items, []);
+    const score = scoreRecipe(makeRecipe('r', ['Ris']), { items, staples: [] }, emptyProfile);
+
+    expect(chosen?.type).toBe('item');
+    if (chosen?.type === 'item') expect(score.placeCounts).toEqual({ [chosen.item.place_id]: 1 });
+  });
+
+  it('har alltid haveCount lika med summan av platserna plus unplacedCount', () => {
+    const pantry: Pantry = {
+      items: [inPlace('Mjölk', 'fridge'), inPlace('Pasta', 'pantry'), inPlace('Nötfärs', 'freezer')],
+      staples: [makeStaple('Vetemjöl')],
+    };
+    const score = scoreRecipe(
+      makeRecipe('i', ['Mjölk', 'Pasta', 'Färs', 'Vetemjöl', 'Peppar', 'Saffran']),
+      pantry,
+      emptyProfile,
+    );
+
+    expect(score.haveCount).toBe(4);
+    expect(sum(score.placeCounts) + score.unplacedCount).toBe(score.haveCount);
   });
 });
 

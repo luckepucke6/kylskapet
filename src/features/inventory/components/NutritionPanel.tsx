@@ -40,13 +40,13 @@ export function NutritionPanel({
   const assessment = uncertain ? null : assessNutrition(nutrition);
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 text-ink">
+    <section className="sk-item-nutrition">
       <h2 className="sk-title-3 mb-3">Näringsvärden per 100 g</h2>
       {uncertain ? (
         <p className="sk-small">{NUTRITION_UNCERTAIN_TEXT}</p>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
+          <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
             {nutrientLabels.map(({ key, label, unit }) => {
               const value = nutrition.per100[key];
               if (value === null) return null;
@@ -61,12 +61,12 @@ export function NutritionPanel({
 
           <div className="mt-3 flex flex-wrap gap-2">
             {nutrition.nutriscore !== null && (
-              <span className="sk-quick-chip border border-border bg-surface text-ink">
+              <span className="sk-field-label">
                 Nutri-Score {nutrition.nutriscore.toUpperCase()}
               </span>
             )}
             {nutrition.nova !== null && (
-              <span className="sk-quick-chip border border-border bg-surface text-ink">
+              <span className="sk-field-label">
                 NOVA {nutrition.nova}
               </span>
             )}

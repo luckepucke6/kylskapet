@@ -23,7 +23,6 @@ function DateTimeField({ label, value, now, shortcut, onChange }: {
         <span className="sk-input focus-within:outline">
           <input
             type="datetime-local"
-            className="min-h-14!"
             value={value ? localMinute(new Date(value)) : ''}
             max={localMinute(now)}
             onChange={(event) => {
@@ -36,7 +35,7 @@ function DateTimeField({ label, value, now, shortcut, onChange }: {
       </label>
       <Button
         variant="secondary"
-        className="min-h-14! min-w-12 self-start"
+        className="self-start"
         onClick={() => onChange(new Date().toISOString())}
       >
         {shortcut}
@@ -68,7 +67,7 @@ export function ItemTimeFields({ times, placeKind, itemName, returningToFridge, 
 
   return (
     <>
-      <section className="flex flex-col gap-3">
+      <section className="sk-item-times">
         <h2 className="sk-title-2">Matens ålder</h2>
         <DateTimeField label="När lagades maten?" value={cooked_at} now={now} shortcut="Tillagad nu"
           onChange={(value) => changeTime({ cooked_at: value })} />
@@ -80,19 +79,19 @@ export function ItemTimeFields({ times, placeKind, itemName, returningToFridge, 
             {returningToFridge && <p className="sk-small">Ange starten för den senaste perioden i kylen.</p>}
             <p className="sk-small">{describeChilledAge(chilled_at, now)}</p>
             {chilled_at && (
-              <Button variant="secondary" className="min-h-14! min-w-12 self-start" onClick={() => changeTime({ chilled_at: null })}>
+              <Button variant="secondary" className="self-start" onClick={() => changeTime({ chilled_at: null })}>
                 Ange att kyltiden är okänd
               </Button>
             )}
           </>
         )}
       </section>
-      <section className="flex flex-col gap-3">
+      <section className="sk-item-times">
         <h2 className="sk-title-2">Påminnelse</h2>
         {advice && (
           <p className="sk-small">
             {advice.conditions.cooling} och ställ den sedan i kyl vid cirka {advice.conditions.temperatureCelsius} °C.
-            {' '}<a className="sk-text-link inline-flex min-h-14 min-w-12 items-center" href={advice.url} target="_blank" rel="noreferrer">{advice.source}</a>
+            {' '}<a className="sk-text-link inline-flex min-h-11 min-w-12 items-center" href={advice.url} target="_blank" rel="noreferrer">{advice.source}</a>
           </p>
         )}
         <p className="sk-small">{explanation}</p>
@@ -101,7 +100,6 @@ export function ItemTimeFields({ times, placeKind, itemName, returningToFridge, 
           <span className="sk-input focus-within:outline">
             <input
               type="date"
-              className="min-h-14!"
               value={reminder_on ?? ''}
               onChange={(event) => changeTime({ reminder_on: event.target.value || null })}
             />
@@ -110,13 +108,12 @@ export function ItemTimeFields({ times, placeKind, itemName, returningToFridge, 
         <div className="flex flex-wrap gap-3">
           <Button
             variant="secondary"
-            className="min-h-14! min-w-12"
             onClick={() => changeTime({ reminder_on: tomorrowReminderDate(new Date()) })}
           >
             Påminn mig i morgon
           </Button>
           {reminder_on && (
-            <Button variant="secondary" className="min-h-14! min-w-12" onClick={() => changeTime({ reminder_on: null })}>
+            <Button variant="secondary" onClick={() => changeTime({ reminder_on: null })}>
               Ta bort påminnelse
             </Button>
           )}

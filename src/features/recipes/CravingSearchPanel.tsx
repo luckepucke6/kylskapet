@@ -4,11 +4,13 @@ import { Icon } from '../../icons';
 import { normText } from './allergens';
 import { CRAVING_SUGGESTIONS, expandCravingTerms, rankCravingHits } from './cravingSearch';
 import type { RecipeMacros } from './macros';
+import type { Place } from '../inventory/types';
 import { LibraryHits } from './LibraryHits';
 import { DEFAULT_LIMIT, type CandidateRecipe, type Pantry, type Profile } from './libraryMatch';
 
 interface CravingSearchProps {
   candidates: CandidateRecipe[];
+  places?: Place[];
   pantry: Pantry;
   profile: Profile;
   maxMissing: number;
@@ -17,7 +19,7 @@ interface CravingSearchProps {
   macrosById?: ReadonlyMap<string, RecipeMacros | null>;
 }
 
-export function CravingSearch({ candidates, pantry, profile, maxMissing, householdId, macrosById }: CravingSearchProps) {
+export function CravingSearch({ candidates, places = [], pantry, profile, maxMissing, householdId, macrosById }: CravingSearchProps) {
   const headingId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -32,45 +34,48 @@ export function CravingSearch({ candidates, pantry, profile, maxMissing, househo
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 id={headingId} className="sk-title-2">Vad är du sugen på?</h2>
-      <div className="sk-input focus-within:outline">
-        <Icon name="search" />
-        <input
-          ref={inputRef}
-          type="search"
-          enterKeyHint="search"
-          aria-label="Sök recept"
-          placeholder="Rätt, tagg eller ingrediens"
-          className="min-h-14! min-w-12! [&::-webkit-search-cancel-button]:hidden"
-          value={query}
-          onChange={(event) => updateQuery(event.target.value)}
-        />
-        {query && (
-          <Button
-            variant="icon"
-            className="sk-btn--soft min-h-14! shrink-0"
-            aria-label="Rensa sökning"
-            onClick={() => {
-              updateQuery('');
-              inputRef.current?.focus();
-            }}
-          >
-            <Icon name="close" />
-          </Button>
-        )}
+      <div className="sk-stock-search">
+        <div className="sk-input">
+          <Icon name="search" />
+          <input
+            ref={inputRef}
+            type="search"
+            enterKeyHint="search"
+            aria-label="Sök recept"
+            placeholder="Rätt, tagg eller ingrediens"
+            className="[&::-webkit-search-cancel-button]:hidden"
+            value={query}
+            onChange={(event) => updateQuery(event.target.value)}
+          />
+          {query && (
+            <Button
+              variant="icon"
+              className="sk-stock-clear shrink-0"
+              aria-label="Rensa sökning"
+              onClick={() => {
+                updateQuery('');
+                inputRef.current?.focus();
+              }}
+            >
+              <Icon name="close" />
+            </Button>
+          )}
+        </div>
       </div>
-      <div className="sk-chips" role="group" aria-label="Sökförslag">
+      <div className="sk-recipe-suggestions" role="group" aria-label="Sökförslag">
         {CRAVING_SUGGESTIONS.map((suggestion) => {
           const pressed = normText(query.trim()) === normText(suggestion);
           return (
             <button
               key={suggestion}
               type="button"
-              className={`sk-chip sk-chip--plain min-h-14 min-w-12${pressed ? ' on' : ''}`}
+              className="flex items-center justify-center gap-1"
               aria-pressed={pressed}
               onClick={() => updateQuery(pressed ? '' : suggestion)}
             >
+              {pressed && <Icon name="check" size={16} />}
               {suggestion}
             </button>
           );
@@ -92,12 +97,12 @@ export function CravingSearch({ candidates, pantry, profile, maxMissing, househo
         )}
       </div>
       {result && result.hits.length > 0 && (
-        <LibraryHits hits={result.hits} householdId={householdId} macrosById={macrosById} showIngredientBreakdown />
+        <LibraryHits places={places} hits={result.hits} householdId={householdId} macrosById={macrosById} showIngredientBreakdown />
       )}
       {result && result.hiddenByMissing > 0 && result.hits.length < DEFAULT_LIMIT && (
         <Button
           variant="secondary"
-          className="min-h-14! min-w-12 self-start"
+          className="self-start"
           onClick={() => setShowMore(true)}
         >
           Visa fler

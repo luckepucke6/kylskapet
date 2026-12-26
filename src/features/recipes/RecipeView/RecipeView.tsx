@@ -21,11 +21,11 @@ interface RecipeViewProps {
   children?: ReactNode;
 }
 
-// Har hemma / Saknas som liten pill
-function StatusPill({ ingredient }: { ingredient: RecipeViewIngredient }) {
+// Visa lagerstatus i text även när färgraden saknas.
+function IngredientStatus({ ingredient }: { ingredient: RecipeViewIngredient }) {
   if (ingredient.have === undefined) return null;
   return (
-    <span className={`sk-pill ml-2 ${ingredient.have ? 'sk-pill--ok' : ''}`}>
+    <span className="sk-small ml-2 font-semibold">
       {ingredient.have ? 'Har hemma' : 'Saknas'}
     </span>
   );
@@ -38,16 +38,16 @@ export function RecipeView({
   const meta = `${categoryLabels[model.category]} · ${model.portions} portioner · ${model.minutes} min`;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="sk-recipe-view flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="sk-pill">{model.badge}</span>
+        <span className="sk-small font-semibold">{model.badge}</span>
         {!compact && <span className="sk-small">{meta}</span>}
       </div>
       {!compact && <h3 className="sk-title-2 m-0">{model.title}</h3>}
       {/* Makron per portion, dolt när de saknas */}
       {model.macros && <p className="sk-small m-0">Per portion: {formatMacros(model.macros)}</p>}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
+      <div className="grid grid-cols-1 gap-6 border-y border-border py-4 md:grid-cols-2 md:items-start">
         <section aria-label="Ingredienser" className="flex flex-col gap-2">
           <h3 className="sk-title-3">Ingredienser</h3>
           {model.ingredients.length ? (
@@ -56,9 +56,9 @@ export function RecipeView({
                 <li key={`${index}-${ingredient.text}`} className="pl-1">
                   <span className="break-words [overflow-wrap:anywhere]">{ingredient.text}</span>
                   {statusUnavailable ? (
-                    <span className="sk-pill ml-2">Status ej tillgänglig</span>
+                    <span className="sk-small ml-2">Status ej tillgänglig</span>
                   ) : (
-                    <StatusPill ingredient={ingredient} />
+                    <IngredientStatus ingredient={ingredient} />
                   )}
                   {ingredient.substituted && <span className="sk-small"> · kan bytas</span>}
                   {ingredientExtra?.(ingredient, index)}
@@ -69,7 +69,7 @@ export function RecipeView({
             <p className="sk-small">Inga ingredienser angivna.</p>
           )}
           {!hideMissing && model.missing.length > 0 && (
-            <p className="m-0 font-medium">Saknas: {model.missing.join(', ')}</p>
+            <p className="sk-recipe-missing m-0">Saknas: {model.missing.join(', ')}</p>
           )}
         </section>
 
@@ -85,9 +85,9 @@ export function RecipeView({
         </section>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="sk-recipe-actions">
         {/* Matlagningsläge kräver inget sparat recept: modellen räcker */}
-        <Button variant="soft" onClick={() => { setCooking(true); onCook?.(); }}>
+        <Button variant="secondary" onClick={() => { setCooking(true); onCook?.(); }}>
           <Icon name="pot" />
           Matlagningsläge
         </Button>
@@ -108,7 +108,7 @@ export function RecipeView({
                 ))}
               </ul>
               {model.missing.length > 0 && (
-                <p className="m-0 rounded-lg bg-status-soon-bg p-3 text-base font-medium">
+                <p className="m-0 border-l-2 border-ink pl-3 font-semibold">
                   Saknas: {model.missing.join(', ')}
                 </p>
               )}

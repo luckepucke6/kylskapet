@@ -4,11 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../inventory/components/InventoryFrame';
+import type { Place } from '../inventory/types';
 import { keys } from '../../lib/queryKeys';
 import { addSavedRecipe } from './saved';
 import { fetchLibraryRecipeSteps } from './useLibraryRecipes';
 import { RecipeView, fromLibrary } from './RecipeView';
 import { formatMacros, type RecipeMacros } from './macros';
+import { PlaceBar } from './PlaceBar';
 import type { CandidateRecipe, RankedRecipe } from './libraryMatch';
 
 type Hit = RankedRecipe & { recipe: CandidateRecipe & { steps?: string[] } };
@@ -17,6 +19,7 @@ type Hit = RankedRecipe & { recipe: CandidateRecipe & { steps?: string[] } };
 interface LibraryHitsProps {
   macrosById?: ReadonlyMap<string, RecipeMacros | null>;
   hits: Hit[];
+  places: Place[];
   householdId: string | null;
   showIngredientBreakdown?: boolean;
 }
@@ -37,7 +40,7 @@ function IngredientBreakdown({ recipe, score }: RankedRecipe) {
   return (
     <>
       <p className="m-0"><strong>Har hemma:</strong> {have.join(', ') || 'Inga träffar i lagret'}</p>
-      <p className="m-0"><strong>Saknas:</strong> {need.join(', ') || 'Inga övriga ingredienser'}</p>
+      <p className="sk-recipe-missing m-0"><strong>Saknas:</strong> {need.join(', ') || 'Inga övriga ingredienser'}</p>
       {score.substitutions.length > 0 && (
         <p className="m-0">
           <strong>Kan bytas:</strong> {score.substitutions.map(({ from, to }) => `${from} mot ${to}`).join(', ')}
@@ -49,10 +52,9 @@ function IngredientBreakdown({ recipe, score }: RankedRecipe) {
 
 // Visar ett biblioteksrecept med gemensam receptvy. Stegen hämtas först när du öppnar det,
 // och receptet kan lagas direkt utan att sparas.
-function LibraryRecipeOpener({ hit, macros, actionClassName, children }: {
+function LibraryRecipeOpener({ hit, macros, children }: {
   hit: Hit;
   macros?: RecipeMacros | null;
-  actionClassName: string;
   children: ReactNode;
 }) {
   const [steps, setSteps] = useState<string[] | null>(null);
@@ -75,8 +77,8 @@ function LibraryRecipeOpener({ hit, macros, actionClassName, children }: {
     return (
       <>
         {error && <ErrorMessage>{error}</ErrorMessage>}
-        <div className="flex flex-wrap gap-3">
-          <Button variant="soft" className={actionClassName} disabled={loading} onClick={() => void open()}>
+        <div className="sk-recipe-actions">
+          <Button variant="secondary" disabled={loading} onClick={() => void open()}>
             {loading ? 'Hämtar…' : 'Visa recept'}
           </Button>
           {children}
@@ -84,15 +86,16 @@ function LibraryRecipeOpener({ hit, macros, actionClassName, children }: {
       </>
     );
   }
+
   return (
     <RecipeView model={fromLibrary(hit, steps, macros)} compact>
-      <Button variant="secondary" className={actionClassName} onClick={() => setSteps(null)}>Dölj recept</Button>
+      <Button variant="secondary" onClick={() => setSteps(null)}>Dölj recept</Button>
       {children}
     </RecipeView>
   );
 }
 
-export function LibraryHits({ hits, householdId, macrosById, showIngredientBreakdown = false }: LibraryHitsProps) {
+export function LibraryHits({ hits, places, householdId, macrosById, showIngredientBreakdown = false }: LibraryHitsProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -134,34 +137,34 @@ export function LibraryHits({ hits, householdId, macrosById, showIngredientBreak
   }
 
   return (
-    <section aria-label="Träffar från dina recept och biblioteket" className="flex flex-col gap-4">
+    <section aria-label="Träffar från dina recept och biblioteket" className="sk-recipe-hits">
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      {!showIngredientBreakdown && <h2 className="sk-title-2">Från dina recept och biblioteket</h2>}
-      <div className="flex flex-col gap-4">
+      {!showIngredientBreakdown && <h2 className="sk-small">Från dina recept och biblioteket</h2>}
+      <div className="sk-recipe-list">
         {hits.map((hit) => {
           const ingredientCount = hit.recipe.ingredients_parsed.length;
-          const actionClassName = showIngredientBreakdown ? 'min-h-14! min-w-12 self-start' : 'min-h-12 self-start';
           return (
-            <article key={`${hit.recipe.source}-${hit.recipe.id}`} className="sk-card flex flex-col gap-3">
-              <header className="flex flex-wrap items-start justify-between gap-3">
+            <article key={`${hit.recipe.source}-${hit.recipe.id}`} className="sk-recipe-row flex flex-col gap-2">
+              <header className="flex items-start justify-between gap-2">
                 <h3 className="sk-title-2">{hit.recipe.title}</h3>
-                <span className="sk-pill">{hit.recipe.source === 'saved' ? 'Mina recept' : 'Bibliotek'}</span>
+                <span className="sk-small shrink-0 pt-1">{hit.recipe.source === 'saved' ? 'Mina recept' : 'Bibliotek'}</span>
               </header>
               <p className="m-0 sk-small">
                 {hit.recipe.minutes} min · {hit.recipe.portions} portioner · Har {hit.score.haveCount} av {ingredientCount}
               </p>
+              <PlaceBar score={hit.score} places={places} />
               {/* Makron per portion, bara när data finns */}
               {macrosById?.get(hit.recipe.id) && (
                 <p className="m-0 sk-small">Per portion: {formatMacros(macrosById.get(hit.recipe.id)!)}</p>
               )}
               {showIngredientBreakdown && <IngredientBreakdown recipe={hit.recipe} score={hit.score} />}
               {!showIngredientBreakdown && hit.score.missing.length > 0 && (
-                <p className="m-0">
+                <p className="sk-recipe-missing m-0">
                   <strong>Saknas:</strong> {hit.score.missing.join(', ')}
                 </p>
               )}
               {!showIngredientBreakdown && hit.score.substitutions.length > 0 && (
-                <ul className="m-0 flex list-disc flex-col gap-2 pl-5">
+                <ul className="m-0 flex flex-col gap-1">
                   {hit.score.substitutions.map(({ from, to }) => (
                     <li key={`${from}-${to}`}>Byt {from} mot {to}</li>
                   ))}
@@ -169,8 +172,7 @@ export function LibraryHits({ hits, householdId, macrosById, showIngredientBreak
               )}
               {hit.recipe.source === 'saved' ? (
                 <Button
-                  variant="soft"
-                  className={actionClassName}
+                  variant="secondary"
                   onClick={() => {
                     track('recipe_opened');
                     navigate(`/recept/${hit.recipe.id}/redigera`);
@@ -179,10 +181,9 @@ export function LibraryHits({ hits, householdId, macrosById, showIngredientBreak
                   Öppna recept
                 </Button>
               ) : (
-                <LibraryRecipeOpener hit={hit} macros={macrosById?.get(hit.recipe.id) ?? null} actionClassName={actionClassName}>
+                <LibraryRecipeOpener hit={hit} macros={macrosById?.get(hit.recipe.id) ?? null}>
                   <Button
-                    variant="soft"
-                    className={actionClassName}
+                    variant="secondary"
                     disabled={!householdId || savingId === hit.recipe.id}
                     onClick={() => void saveToMyRecipes(hit)}
                   >

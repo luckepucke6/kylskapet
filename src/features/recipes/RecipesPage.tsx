@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
@@ -9,7 +9,6 @@ import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
 import { Chips, ChoiceTiles, SegmentedControl, Stepper } from '../../components/Choice';
 import { Icon, type IconName } from '../../icons';
-import { Illustration } from '../../illustrations';
 import { DateStatusPill } from '../../components/DateStatusPill';
 import { useAuth } from '../auth/AuthProvider';
 import { useHousehold } from '../auth/useHousehold';
@@ -257,20 +256,20 @@ function RecipeCard({
   }
 
   return (
-    <article className="sk-card flex flex-col gap-4">
-      <header className="flex items-start justify-between gap-3">
+    <article className="sk-recipe-row flex flex-col gap-4">
+      <header className="flex flex-col gap-1">
         <h2 className="sk-title-2">{recipe.title}</h2>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="sk-small">{recipeCategoryLabels[recipe.category]} · {recipe.portions} portioner</span>
-          {recipe.health && <span className="sk-pill">{healthLevelLabels[recipe.health]}</span>}
-          <span className="sk-pill shrink-0">{recipe.minutes} min</span>
+          {recipe.health && <span className="sk-small">{healthLevelLabels[recipe.health]}</span>}
+          <span className="sk-small shrink-0">{recipe.minutes} min</span>
         </div>
       </header>
 
       {/* Saknade varor ligger före åtgärdsknapparna */}
       <section
         aria-label={pantryUnknown ? 'Lagerstatus' : 'Saknade varor'}
-        className={`flex flex-col gap-3 rounded-lg p-4 ${pantryUnknown ? 'bg-surface-muted' : 'border border-status-soon bg-status-soon-bg'}`}
+        className="flex flex-col gap-3 border-l-2 border-ink pl-3"
       >
         <h3 className="sk-title-3">{pantryUnknown ? 'LAGERSTATUS' : 'SAKNADE VAROR'}</h3>
         {pantryUnknown ? (
@@ -285,7 +284,7 @@ function RecipeCard({
                 placeNames={placeNames}
               />
             ))}
-            <Button variant="soft" className="min-h-14! min-w-12" onClick={() => void addMissing()} disabled={addingMissing}>
+            <Button variant="secondary" onClick={() => void addMissing()} disabled={addingMissing}>
               <Icon name="cart" />
               {addingMissing ? 'Lägger till…' : 'Lägg saknade på inköpslistan'}
             </Button>
@@ -323,21 +322,21 @@ function RecipeCard({
           );
         }}
       >
-        <Button variant="soft" disabled={saved || saving} onClick={() => void saveFavorite()}>
+        <Button variant="secondary" disabled={saved || saving} onClick={() => void saveFavorite()}>
           {saved && <Icon name="check" size={20} />}
           {saved ? 'Sparad' : saving ? 'Sparar…' : 'Spara som favorit'}
         </Button>
-        <Button variant="soft" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>
+        <Button variant="secondary" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>
           Lägg i matsedeln
         </Button>
       </RecipeView>
 
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
       {cookError && !confirming && <ErrorMessage>{cookError}</ErrorMessage>}
-      {shoppingMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{shoppingMessage}</p>}
+      {shoppingMessage && <p role="status" className="sk-small self-start">{shoppingMessage}</p>}
 
       {plannedMessage && (
-        <p role="status" className="sk-pill sk-pill--ok self-start">
+        <p role="status" className="sk-small self-start">
           <Icon name="check" size={14} />
           {plannedMessage}
         </p>
@@ -361,7 +360,7 @@ function RecipeCard({
       )}
 
       {recipe.cooked ? (
-        <p role="status" className="sk-pill sk-pill--ok self-start">Lagret har uppdaterats.</p>
+        <p role="status" className="sk-small self-start">Lagret har uppdaterats.</p>
       ) : (
         <Button
           variant="large"
@@ -686,26 +685,36 @@ export function RecipesPage() {
   }
 
   return (
-    <InventoryFrame title="Recept" active="recipe">
-      <div className="sk-feature sk-feature--tint" style={{ '--feature-bg': 'var(--color-place-pantry-soft)' } as CSSProperties}>
-        <h2 className="sk-title-2">Vad ska vi laga?</h2>
-        <p className="sk-small">Få receptförslag utifrån varorna du har hemma.</p>
-        <Illustration name="recipe" />
-      </div>
-      <div className="[&_button]:min-h-12 [&_button]:min-w-12">
-        <SegmentedControl
-          label="Recept"
-          value="forslag"
-          onChange={(next) => {
-            if (next === 'mina') navigate('/recept/sparade');
-            else if (next === 'matsedel') navigate('/matsedel');
-          }}
-          options={[
-            { value: 'forslag', label: 'Förslag' },
-            { value: 'mina', label: 'Mina recept' },
-            { value: 'matsedel', label: 'Matsedel' },
-          ]}
-        />
+    // Eget sidhuvud så att Receptval och rubriken delar rad.
+    <InventoryFrame title="Recept" active="recipe" hero={<></>}>
+      <div className="sk-recipe-intro">
+        <header className="sk-recipes-header">
+          <h1 className="sk-title-1">Recept</h1>
+          <Button
+            variant="secondary"
+            aria-haspopup="dialog"
+            aria-expanded={draft !== null}
+            onClick={openRecipeOptions}
+          >
+            <Icon name="filter" />
+            Receptval
+          </Button>
+        </header>
+        <div className="sk-recipe-tabs">
+          <SegmentedControl
+            label="Recept"
+            value="forslag"
+            onChange={(next) => {
+              if (next === 'mina') navigate('/recept/sparade');
+              else if (next === 'matsedel') navigate('/matsedel');
+            }}
+            options={[
+              { value: 'forslag', label: 'Förslag' },
+              { value: 'mina', label: 'Mina recept' },
+              { value: 'matsedel', label: 'Matsedel' },
+            ]}
+          />
+        </div>
       </div>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
@@ -713,20 +722,10 @@ export function RecipesPage() {
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {savedRecipesError && <ErrorMessage>{savedRecipesError}</ErrorMessage>}
       {storageError && <p role="alert" className="sk-small">{storageError}</p>}
-      <section aria-label="Receptinställningar" className="flex flex-col gap-2">
+      <section aria-label="Receptinställningar" className="sk-recipe-summary flex flex-col gap-1">
         <p className="sk-small m-0" aria-live="polite">{formatRecipeOptionsSummary(portions, maxMissing)}</p>
         {recipeFilterStatus && <p className="sk-small m-0">{recipeFilterStatus}</p>}
         {hasDietProfile && <p className="sk-small m-0">Kontrollera alltid ingredienserna själv.</p>}
-        <Button
-          variant="secondary"
-          className="min-h-14! min-w-12 self-start"
-          aria-haspopup="dialog"
-          aria-expanded={draft !== null}
-          onClick={openRecipeOptions}
-        >
-          <Icon name="filter" />
-          Receptval
-        </Button>
       </section>
       {draft && (
         <BottomSheet label="Receptval" onClose={() => setDraft(null)}>
@@ -854,6 +853,7 @@ export function RecipesPage() {
       {pantryUnknown && <p role="status" className="m-0">Lagerstatus är okänd.</p>}
       {settingsReady && !settingsError && !candidatesLoading && !pantryPending && !staplesLoading && !pantryUnknown && (
         <CravingSearch
+          places={places}
           candidates={candidates}
           pantry={{ items: stockItems, staples }}
           profile={effective}
@@ -864,34 +864,32 @@ export function RecipesPage() {
       )}
       {recipeMode === 'prompt' ? (
         <>
-          <Button
-            variant="large"
-            className="min-h-14! min-w-12"
-            onClick={() => void copyPrompt()}
-            disabled={settingsLoading || pantryPending || staplesLoading || pantryUnknown}
-          >
-            <Icon name="dinner" />
-            Kopiera prompt
-          </Button>
-          {/* Samma kopiering, därefter öppnas Gemini */}
-          <Button
-            variant="secondary"
-            className="min-h-14! min-w-12"
-            onClick={() => void copyPrompt(true)}
-            disabled={settingsLoading || pantryPending || staplesLoading || pantryUnknown}
-          >
-            Kopiera och öppna Gemini
-          </Button>
+          <div className="sk-recipe-actions">
+            <Button
+              variant="primary"
+              onClick={() => void copyPrompt()}
+              disabled={settingsLoading || pantryPending || staplesLoading || pantryUnknown}
+            >
+              Kopiera prompt
+            </Button>
+            {/* Samma kopiering, därefter öppnas Gemini */}
+            <Button
+              variant="secondary"
+              onClick={() => void copyPrompt(true)}
+              disabled={settingsLoading || pantryPending || staplesLoading || pantryUnknown}
+            >
+              Kopiera och öppna Gemini
+            </Button>
+          </div>
           {promptStatus && (
             promptStatus.error
               ? <ErrorMessage>{promptStatus.text}</ErrorMessage>
-              : <p role="status" className="sk-pill sk-pill--ok self-start">{promptStatus.text}</p>
+              : <p role="status" className="sk-small self-start">{promptStatus.text}</p>
           )}
         </>
       ) : (
         <Button
-          variant="large"
-          className="min-h-14! min-w-12"
+          variant="primary"
           onClick={findRecipesFromPantry}
           disabled={loading || settingsLoading || candidatesLoading || pantryPending || staplesLoading || pantryUnknown}
         >
@@ -901,7 +899,7 @@ export function RecipesPage() {
       )}
 
       {!pantryUnknown && rankedRecipes.length > 0 && (
-        <LibraryHits hits={rankedRecipes} householdId={householdId} macrosById={macrosById} />
+        <LibraryHits places={places} hits={rankedRecipes} householdId={householdId} macrosById={macrosById} />
       )}
       {showAskAIAnyway && !loading && !pantryUnknown && (
         <Button

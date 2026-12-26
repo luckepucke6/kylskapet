@@ -41,6 +41,8 @@ export type Profile = Pick<HouseholdSettings, 'allergies' | 'diets' | 'dislikes'
 
 export interface RecipeScore {
   haveCount: number;
+  placeCounts: Record<string, number>; // Träffar per place_id
+  unplacedCount: number; // Basvaror och ingredienser i ALWAYS_HOME saknar plats
   substitutedCount: number;
   missing: string[];
   substitutions: { from: string; to: string }[];
@@ -96,7 +98,8 @@ export function scoreRecipe(recipe: CandidateRecipe, pantry: Pantry, profile: Pr
   ];
   const missing: string[] = [];
   const substitutions: { from: string; to: string }[] = [];
-  let have = 0;
+  const placeCounts: Record<string, number> = Object.create(null);
+  let unplacedCount = 0;
   // Recept-nivå: kostmärkning och titel
   let blockReason: string | undefined = dietBlock(recipe, profile) ?? violation(recipe.title, profile) ?? undefined;
 
@@ -104,8 +107,19 @@ export function scoreRecipe(recipe: CandidateRecipe, pantry: Pantry, profile: Pr
     // Allergen/kost i receptet blockerar oavsett lager
     // (namn + originaltext, inte steg)
     blockReason ??= violation(`${ing.name} ${ing.raw ?? ''}`, profile) ?? undefined;
-    if (isAlwaysHome(ing.name) || matchPantry(ing.name, pantry.items, pantry.staples)) {
-      have++;
+    // Det som alltid finns hemma räknas utan plats även om det finns i lagret.
+    if (isAlwaysHome(ing.name)) {
+      unplacedCount++;
+      continue;
+    }
+    const match = matchPantry(ing.name, pantry.items, pantry.staples);
+    if (match) {
+      if (match.type === 'staple') {
+        unplacedCount++;
+      } else {
+        const placeId = match.item.place_id;
+        placeCounts[placeId] = (placeCounts[placeId] ?? 0) + 1;
+      }
       continue;
     }
     // Försök med utbyte, aldrig med något som bryter mot profilen
@@ -118,9 +132,12 @@ export function scoreRecipe(recipe: CandidateRecipe, pantry: Pantry, profile: Pr
   }
 
   const total = ingredients.length;
+  const have = Object.values(placeCounts).reduce((sum, count) => sum + count, unplacedCount);
   const coverage = total ? (have + substitutions.length * SUBSTITUTE_WEIGHT) / total : 0;
   return {
     haveCount: have,
+    placeCounts,
+    unplacedCount,
     substitutedCount: substitutions.length,
     missing,
     substitutions,

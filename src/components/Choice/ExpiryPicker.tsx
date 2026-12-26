@@ -1,3 +1,4 @@
+import { Icon } from '../../icons';
 import { daysUntil } from '../../lib/dates';
 
 // Dagens datum i lokal tid som YYYY-MM-DD
@@ -17,7 +18,15 @@ function describe(value: string): string {
 }
 
 /** Datum (förvalt Bäst före) med ett enda datumfält (iOS-datumhjul) och idag förvalt. */
-export function ExpiryPicker({ value, onChange, allowNone = true, label = 'Bäst före' }: { value: string; onChange: (value: string) => void; allowNone?: boolean; label?: string }) {
+export function ExpiryPicker({
+  value, onChange, allowNone = true, label = 'Bäst före', calendar = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  allowNone?: boolean;
+  label?: string;
+  calendar?: boolean;
+}) {
   // Knappens text: valt datum eller uppmaning
   const valueText = value
     ? new Date(`${value}T12:00:00`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })
@@ -30,6 +39,7 @@ export function ExpiryPicker({ value, onChange, allowNone = true, label = 'Bäst
         <label className="relative flex min-h-14 min-w-12 flex-1 items-center justify-between gap-2 px-4">
           <span className="sk-small">{label}</span>
           <span>{valueText}</span>
+          {calendar && <Icon name="calendar" />}
           <input
             type="date"
             aria-label={label}

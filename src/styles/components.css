@@ -897,6 +897,7 @@ main[tabindex="-1"]:focus {
 .sk-stock-search .sk-stock-clear {
   flex: none;
   border: 0;
+  background: transparent;
 }
 
 .sk-stock-search .sk-input input {
@@ -1549,4 +1550,427 @@ main[data-tint] { min-height: 100dvh; box-sizing: border-box; }
 @media (min-width: 768px) and (max-width: 899px) {
   /* iPad stående: centrerad, begränsad bredd */
   main[data-tint] { max-width: 720px; }
+}
+
+/* Ny vara och Redigera vara, både på sidan och i arket. */
+.sk-item-head {
+  gap: var(--space-2);
+  border: 0;
+}
+
+main > .sk-item-head {
+  margin-bottom: var(--space-3);
+}
+
+.sk-item-head h1 {
+  flex: 1;
+}
+
+.sk-item-head .sk-round {
+  border: 0;
+  border-radius: 0;
+}
+
+.sk-item-form,
+.sk-item-fields,
+.sk-item-times,
+.sk-item-quantity {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sk-item-form .sk-input,
+.sk-item-form .sk-stepper {
+  border-color: var(--color-ink);
+  border-radius: var(--radius-md);
+}
+
+.sk-item-form .sk-item-name {
+  height: 52px;
+  border-width: 2px;
+}
+
+.sk-item-name input {
+  font-size: var(--text-title-2-size);
+  font-weight: var(--text-title-3-weight);
+  line-height: var(--text-title-2-line);
+}
+
+.sk-item-name input::placeholder {
+  font-size: var(--text-body-strong-size);
+  font-weight: var(--text-body-weight);
+}
+
+.sk-item-suggestions {
+  margin-top: calc(-1 * var(--space-3));
+  list-style: none;
+}
+
+.sk-item-suggestions .sk-btn {
+  justify-content: flex-start;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.sk-item-next {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: var(--text-body-strong-weight);
+}
+
+.sk-item-form :is([role='alert'], [role='status'], .sk-pill) {
+  padding: var(--space-2) 0;
+  border-block: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* Bara flikraden rullar. Linjen ligger kvar under hela raden. */
+.sk-item-places > div {
+  border-bottom: 4px solid var(--color-border);
+}
+
+.sk-item-places .sk-tiles {
+  position: relative;
+  min-height: 56px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sk-item-places .sk-skel {
+  flex: 1;
+}
+
+.sk-item-places .sk-tile {
+  min-height: 48px;
+  flex: 1 0 auto;
+  max-width: 80%;
+  justify-content: center;
+  padding-inline: var(--space-3);
+  font-size: var(--text-title-2-size);
+  line-height: var(--text-title-2-line);
+  font-weight: var(--text-title-2-weight);
+}
+
+.sk-item-places .sk-tile.on {
+  min-height: 56px;
+}
+
+.sk-item-places .sk-tile .tick {
+  color: inherit;
+}
+
+.sk-item-places .sk-tile__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sk-item-form :is(.sk-tile, .sk-segctl button, .sk-lvlpick button):focus-visible {
+  outline-color: currentColor;
+  outline-offset: -4px;
+}
+
+.sk-item-form .sk-tile:not(.on) .tick,
+.sk-item-form .sk-lvlpick .bar {
+  display: none;
+}
+
+.sk-item-quantity {
+  gap: var(--space-2);
+}
+
+.sk-item-modes,
+.sk-item-category .sk-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sk-item-modes .sk-field-label {
+  margin: 0;
+}
+
+.sk-item-modes .sk-segctl {
+  display: flex;
+  gap: var(--space-3);
+  outline: 0;
+}
+
+.sk-item-modes .sk-segctl button {
+  padding: 2px var(--space-1) 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-weight: var(--text-body-weight);
+}
+
+.sk-item-modes .sk-segctl button.on {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+  font-weight: var(--text-body-strong-weight);
+}
+
+.sk-item-form .sk-lvlpick {
+  gap: 0;
+  outline: 1px solid var(--color-ink);
+  outline-offset: -1px;
+  border-radius: var(--radius-md);
+}
+
+.sk-item-form .sk-lvlpick button {
+  padding: var(--space-1) 2px;
+  border: 0;
+  border-radius: 0;
+  color: var(--color-ink);
+}
+
+.sk-item-form .sk-lvlpick button + button {
+  border-left: 1px solid var(--color-ink);
+}
+
+.sk-item-form .sk-lvlpick button:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.sk-item-form .sk-lvlpick button:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.sk-item-form .sk-lvlpick button.on {
+  color: var(--color-on-ink);
+}
+
+.sk-item-form .sk-stepper :is(input, button) {
+  min-height: 44px;
+}
+
+.sk-item-times,
+.sk-item-category,
+.sk-item-nutrition,
+.sk-item-save {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.sk-item-times .sk-field-label {
+  display: block;
+}
+
+.sk-item-category .sk-field-label {
+  margin-bottom: var(--space-1);
+}
+
+.sk-item-category .sk-tiles {
+  gap: 0 var(--space-3);
+}
+
+.sk-item-category .sk-tile {
+  font-weight: var(--text-body-weight);
+}
+
+.sk-item-category .sk-tile.on {
+  font-weight: var(--text-title-2-weight);
+}
+
+.sk-item-fields > .sk-btn,
+.sk-item-form .sk-expiry-picker label {
+  min-height: 56px;
+  justify-content: space-between;
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line);
+  font-weight: var(--text-title-3-weight);
+}
+
+.sk-item-fields > .sk-btn,
+.sk-item-form .sk-expiry-picker > :first-child {
+  border-top: 1px solid var(--color-border);
+}
+
+.sk-item-form .sk-expiry-picker label {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sk-item-form .sk-expiry-picker label:focus-within {
+  outline: 2px solid var(--color-ink);
+}
+
+.sk-item-form .sk-expiry-picker label > .sk-small {
+  margin-right: auto;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.sk-item-form .sk-expiry-picker button {
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: 0;
+}
+
+.sk-item-form .sk-date-kind .sk-chips {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-item-form .sk-date-kind .sk-chip {
+  flex: 1 1 auto;
+  min-height: 44px;
+  white-space: normal;
+}
+
+.sk-item-tip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.sk-item-tip p {
+  flex: 1;
+}
+
+.sk-item-barcode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.sk-item-barcode .sk-field-label {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.sk-item-barcode .sk-input {
+  min-height: 44px;
+}
+
+.sk-item-barcode .sk-input input {
+  min-height: 0;
+  align-self: stretch;
+}
+
+.sk-item-photo {
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+}
+
+.sk-item-nutrition li {
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sk-item-save .sk-btn {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* Receptträffar och sparade recept delar samma rader och knappar. */
+.sk-recipe-hits,
+.sk-recipe-row {
+  border-top: 1px solid var(--color-border);
+  padding-block: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.sk-recipe-hits {
+  padding-bottom: 0;
+}
+
+.sk-recipe-hits > h2 {
+  margin-bottom: var(--space-3);
+  font-weight: var(--text-body-strong-weight);
+}
+
+.sk-recipe-hits > .sk-recipe-list > .sk-recipe-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sk-recipe-row > p:not(.sk-small),
+.sk-recipe-row > ul,
+.sk-recipe-view .sk-recipe-missing {
+  font-size: var(--text-body-strong-size);
+  line-height: var(--text-body-strong-line);
+}
+
+.sk-recipe-missing {
+  font-weight: var(--text-label-weight);
+}
+
+.sk-recipe-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.sk-recipe-actions .sk-btn:only-child {
+  grid-column: 1 / -1;
+}
+
+.sk-recipe-actions .sk-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.sk-recipe-view {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Låt långa platsnamn brytas och ge många segment en ny rad på smala skärmar. */
+.sk-placebar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-line);
+  font-weight: var(--text-body-strong-weight);
+}
+
+.sk-placebar__segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Bredden utgår från texten, så att ord inte bryts. Får raden inte plats radbryts den. */
+  flex-basis: auto;
+  min-width: min(44px, 100%);
+  min-height: 28px;
+  padding-inline: var(--space-2);
+  text-align: center;
+  overflow-wrap: break-word;
+  background: var(--color-border);
+}
+
+.sk-placebar__segment--missing {
+  border: 1px dashed var(--color-ink);
+  background: var(--color-surface);
 }

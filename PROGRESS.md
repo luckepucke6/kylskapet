@@ -8,12 +8,35 @@
 - **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först. (Ändrat 2026-12-26: kvitton med knapp visas nu 8 s, utan knapp 2,5 s.)
 - **Efter refaktor:** kör `npx tsc -b` direkt, före vitest. (Rättat 2026-12-26: `npx tsc --noEmit` kontrollerar 0 filer här, eftersom `tsconfig.json` bara pekar vidare.) macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
 
+## 🔄 Ny design "Platsflikar", steg 7: receptutseendet (2026-12-26, committat på grenen, inte pushat)
+tsc grönt, vitest 121 filer/1248 tester. Provat i webbläsaren i 375 och 320 px (Förslag, sökträffar, Mina recept, öppet recept, redigera, Receptval), ingen sidledsscroll. Databasen återställd efteråt.
+- Byggt av Codex. Rättat efter provningen: dubbel avdelarlinje före sökträffarna, sökfältets kryss täckte ramen (gäller även Lager), versionsmärket låg över "Receptval".
+- Färgraden (`PlaceBar.tsx`) är klar och visas under sökträffarna, test i `PlaceBar.test.tsx` (skrivet av Gemini). Rättat efter provningen: ord bröts mitt itu med många platser i 320 px, nu radbryts raden. Bredden är därför bara ungefär proportionell. Finns ett okänt plats-id visas ingen rad.
+- **Nästa:** steg 8 enligt planen.
+- Till steg 11: i Receptval syns innehåll under knappraden Avbryt/Använd. Kategoriraden i Redigera recept skrollar och "Efterrätt" ligger utanför skärmen.
+- Inte provat i webbläsaren: flera platser på riktiga data (provat med inlagda segment), AI-svar, matlagningsläget, spara recept.
+- Validator: inga KRITISK. Avsteg från fillistan: receptklasserna (`.sk-recipe-*`, `.sk-placebar*`) och sökkrysset ligger i `components.css`, inte bara i `recipeOptions.css`.
+- Till steg 11 (mindre, inte rättat): "Jag lagade det här" har olika knappstorlek i förslag och Mina recept, Mina recept har kvar chips för kategorifilter, Receptvals rutnät har ikoner och 2 kolumner (jämför planens "Val i rutnät").
+
+## 🔄 Ny design "Platsflikar", steg 6: träffar per plats i recept (2026-12-26, committat på grenen, inte pushat)
+tsc grönt, vitest 120 filer/1241 tester.
+- `RecipeScore` har `placeCounts` (per `place_id`) och `unplacedCount` (basvaror och alltid hemma). `haveCount` är summan. Rangordningen är oförändrad. Inget syns i appen förrän steg 7.
+- Avsteg från planen: två befintliga förväntade poängobjekt i `libraryMatch.test.ts` fick de nya fälten (`toEqual` kräver det).
+- **Nästa:** steg 7 (receptutseendet, ny `PlaceBar.tsx`).
+
+## 🔄 Ny design "Platsflikar", steg 5: Ny vara och Redigera vara (2026-12-26, committat på grenen, inte pushat)
+tsc grönt, vitest 120 filer/1236 tester. Provat i webbläsaren i 375 px: Ny vara, Tillagad mat, Nivå/Antal/Vikt och Redigera vara. Databasen återställd efteråt.
+- Ny ordning: typ, namn, plats, mängd, kategori, datum, streckkod. Platsflikarna visar vald plats med bock och linje i platsfärgen.
+- `AddFields` har en ny valfri `placeTabs`, `ExpiryPicker` en valfri `calendar`. Utan dem är skannervyerna oförändrade (testat i kod, inte i webbläsaren).
+- Skiljer sig från skissen: datumraden visar "Lägg till bäst före" (befintlig text).
+- Inte provat: spara en vara, näringsrutan, många eller långa platsnamn. Nya testerna är inte provade att falla vid fel ordning. Ingen separat validator körd.
+
 ## 🔄 Ny design "Platsflikar", steg 4: Lager (2026-12-26, committat på grenen, inte pushat)
 tsc grönt, vitest 120 filer/1232 tester. Provat i webbläsaren i 375 px (Lager, Skafferi, sökning). Validatorns fynd: två rättade (antalet i flikens namn för skärmläsare, trång sökrad).
 - Varurad med datumkolumn, platsflikar med antal (`PlaceTabs`), ny rubrik med sök på Lager och platssidan.
 - Kvar att ta ställning till: egen plats 2 (rosa) och omdöpta platser får samma grå färg (`getPlaceLook` går bara på namnet). Lager visar flikar utan vald flik och har dessutom platsrubriker. Platssidans rubrik har ljus platsfärg (skissen: vit). Ingen svep-"Slut" (appen har inget svep).
 - Mindre, inte rättat: tom/fel-vyer i Lager ligger nära skärmkanten, oanvänd `back` på InventoryPage, 2 px mellan nivåsegmenten.
-- **Nästa:** steg 5 i ny session.
+- **Nästa:** steg 6 (steg 5 klart, se ovanför).
 
 ## 🔄 Ny design "Platsflikar", steg 1–3 (2026-12-26, gren `feat/redesign-platsflikar`, committat, inte pushat)
 Plan: `docs/plans/2026-12-26-redesign-platsflikar.md`. tsc grönt, vitest 117 filer/1209 tester. Inte provat i webbläsaren (steg 11).
@@ -217,6 +240,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
    - ✅ Steg 0: filerna committade (1d8bd31) på `fix/hushall-och-matsedel`. Designen byggs på `feat/redesign-platsflikar`, som utgår från `main` (30db921) och inte är pushad.
    - Steg 1–3: tokens och typsnitt, platsfärg på ett ställe, delade komponenter.
    - Steg 4–7: Lager, Ny vara, Recept (data för färgraden, sedan utseendet).
+   - ✅ Steg 1–4 byggda och committade (a6d7a43, inte pushat). Steg 5 (Ny vara och Redigera vara) byggt 2026-12-26, ocommittat. Nästa: steg 6.
    - Steg 8–10: skiss av Hem och Inköpslista (Lucas OK), bygg dem, sedan övriga vyer.
    - Steg 11–13: genomgång av funktionslistan, granskning, merge och deploy (Lucas granskar).
    - Väntar på Lucas: färger för Kryddhylla, Fruktskål och egna platser (förslag i planen).
@@ -425,3 +449,5 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 ## Logg
 - 2026-12-26: retro på platsflikar steg 1–3, alla fyra genomförda: Gemini får text i stället för att köra kommandon, `tsc -b` i gemensamma reglerna, kontrasttest `src/lib/placeContrast.test.ts` (ocommittat), inga testloggar i repot. Dotfiles pushade (a667412).
 - 2026-12-26 – Platsflikar steg 4 (Lager) byggt och validerat, committat. Kugghjulet bröt till egen rad i 375 px och rättades efter test i webbläsaren.
+- 2026-12-26 – Steg 1–4 committade (a6d7a43). Ny session tar steg 5.
+- 2026-12-26 – Platsflikar steg 5 byggt (Codex, tester Gemini), ocommittat.

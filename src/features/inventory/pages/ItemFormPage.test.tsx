@@ -358,4 +358,51 @@ describe('ItemFormPage: använd även nästa gång', () => {
       expect(radio('Förpackningens datummärkning', 'Datum').getAttribute('aria-checked')).toBe('true');
     });
   });
+
+  describe('fältordning', () => {
+    // Kontrollerar DOM-ordningen mellan två separata fältblock.
+    const follows = (first: Element | null, second: Element | null) => {
+      expect(first).not.toBeNull();
+      expect(second).not.toBeNull();
+      return Boolean(first!.compareDocumentPosition(second!) & Node.DOCUMENT_POSITION_FOLLOWING);
+    };
+
+    it.each(['/ny', '/vara/item-1'])('visar plats före mängd och kategori före datum på %s', async (path) => {
+      await render(path);
+
+      const placeGroup = container.querySelector('[role="radiogroup"][aria-label="Plats"]');
+      const qtyGroup = container.querySelector('[role="radiogroup"][aria-label="Mängdtyp"]');
+      const categoryGroup = container.querySelector('[role="radiogroup"][aria-label="Kategori"]');
+      const expandDate = [...container.querySelectorAll('button')]
+        .find((button) => button.textContent?.includes('Lägg till bäst före')) ?? null;
+
+      expect(follows(placeGroup, qtyGroup)).toBe(true);
+      expect(follows(qtyGroup, categoryGroup)).toBe(true);
+      expect(follows(categoryGroup, expandDate)).toBe(true);
+
+      // Verifierar även ordningen när datumfältet är utfällt.
+      await act(async () => expandDate!.click());
+      const dateInput = container.querySelector('input[aria-label="Bäst före"]');
+      expect(follows(categoryGroup, dateInput)).toBe(true);
+    });
+
+    it('visar tidsfälten efter plats och mängd för tillagad mat', async () => {
+      await render('/ny');
+      await act(async () => option('Tillagad mat').click());
+
+      const placeGroup = container.querySelector('[role="radiogroup"][aria-label="Plats"]');
+      const qtyGroup = container.querySelector('[role="radiogroup"][aria-label="Mängdtyp"]');
+      const timeSections = [...container.querySelectorAll('section.sk-item-times')];
+      const categoryGroup = container.querySelector('[role="radiogroup"][aria-label="Kategori"]');
+
+      expect(timeSections).toHaveLength(2);
+      expect(timeSections[0].textContent).toContain('När lagades maten?');
+      expect(timeSections[1].textContent).toContain('Vilken dag vill du bli påmind?');
+      expect(follows(placeGroup, qtyGroup)).toBe(true);
+      expect(follows(placeGroup, timeSections[0])).toBe(true);
+      expect(follows(qtyGroup, timeSections[0])).toBe(true);
+      expect(follows(qtyGroup, timeSections[1])).toBe(true);
+      expect(follows(timeSections[1], categoryGroup)).toBe(true);
+    });
+  });
 });

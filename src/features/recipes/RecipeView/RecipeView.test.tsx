@@ -64,6 +64,7 @@ const ranked: RankedRecipe = {
   },
   score: {
     haveCount: 1, substitutedCount: 0, missing: ['grädde'], substitutions: [],
+    placeCounts: { pantry: 1 }, unplacedCount: 0,
     coverage: 0.5, blocked: false,
   },
 };

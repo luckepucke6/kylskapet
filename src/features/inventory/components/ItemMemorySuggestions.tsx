@@ -3,11 +3,12 @@ import { findItemMemory, normalizeItemName } from '../itemMemory';
 import type { ItemMemory } from '../types';
 
 export function ItemMemorySuggestions({
-  memory, name, includeExact = false, onSelect,
+  memory, name, includeExact = false, rows = false, onSelect,
 }: {
   memory: ItemMemory[];
   name: string;
   includeExact?: boolean;
+  rows?: boolean;
   onSelect: (name: string) => void;
 }) {
   const query = normalizeItemName(name);
@@ -22,10 +23,10 @@ export function ItemMemorySuggestions({
   if (!suggestions.length) return null;
 
   return (
-    <ul aria-label="Tidigare varor" className="m-0 flex list-none flex-col gap-2 p-0">
+    <ul aria-label="Tidigare varor" className={rows ? 'sk-item-suggestions' : 'm-0 flex list-none flex-col gap-2 p-0'}>
       {suggestions.map(({ name_norm }) => (
         <li key={name_norm}>
-          <Button variant="secondary" className="min-h-14! w-full justify-start" onClick={() => onSelect(name_norm)}>
+          <Button variant="secondary" className={rows ? 'w-full' : 'min-h-14! w-full justify-start'} onClick={() => onSelect(name_norm)}>
             {name_norm}
           </Button>
         </li>

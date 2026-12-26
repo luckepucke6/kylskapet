@@ -6,7 +6,6 @@ import { BackButton } from '../../../components/BackButton/BackButton';
 import { Button } from '../../../components/Button';
 import { FadeImg } from '../../../components/Skeleton/FadeImg';
 import { Skeleton } from '../../../components/Skeleton/Skeleton';
-import { SkeletonCard } from '../../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../../components/Skeleton/useDelayedFlag';
 import { scanDefaults } from '../../scan/scanDetails';
 import { normalizeBarcode } from '../openfoodfacts';
@@ -15,7 +14,7 @@ import { rememberPlacement, saveProduct } from '../../products/api';
 import { baseFromNutrition, nutritionStatus } from '../../products/nutritionStatus';
 import { validateProductName } from '../../products/productName';
 import type { Product } from '../../products/types';
-import { ChoiceTiles, Chips, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
+import { ChoiceTiles, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
 import { Icon, iconFor } from '../../../icons';
 import { validateItemTimes } from '../../../lib/dateRules';
 import { hasItemTimes } from '../../../lib/itemTimes';
@@ -57,7 +56,7 @@ function FormFrame({
   children: ReactNode;
 }) {
   if (sheet) {
-    return <div className="mx-auto flex max-w-md md:max-w-2xl flex-col gap-5">{hero}{children}</div>;
+    return <div className="mx-auto flex max-w-md md:max-w-2xl flex-col gap-3">{hero}{children}</div>;
   }
   return <InventoryFrame title={title} active="pantry" hero={hero}>{children}</InventoryFrame>;
 }
@@ -121,7 +120,26 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
   const fridgeId = places.find((place) => place.kind === 'fridge')?.id;
   const placeId = chosenPlace || (!id && isCooked && fridgeId) || defaults?.placeId
     || places.find((place) => place.id === remembered?.place_id)?.id || '';
-  const placeKind = places.find((place) => place.id === placeId)?.kind;
+  const selectedPlace = places.find((place) => place.id === placeId);
+  const placeKind = selectedPlace?.kind;
+  const placeTabs = useRef<HTMLDivElement>(null);
+
+  // ChoiceTiles sköter tangentbord och val. Färgsätt flikarna och visa även en förvald plats långt åt höger.
+  useLayoutEffect(() => {
+    const group = placeTabs.current?.querySelector<HTMLElement>('[role="radiogroup"]');
+    if (!group || placesPending) return;
+    group.querySelectorAll<HTMLButtonElement>('[role="radio"]').forEach((tab, index) => {
+      const look = getPlaceLook(places[index].name);
+      tab.style.backgroundColor = look.color;
+      tab.style.color = look.onColor;
+      if (places[index].id !== placeId) return;
+      const right = tab.offsetLeft + tab.offsetWidth;
+      if (tab.offsetLeft < group.scrollLeft || right > group.scrollLeft + group.clientWidth) {
+        group.scrollLeft = tab.offsetLeft;
+      }
+    });
+  }, [places, placeId, placesPending]);
+
   const storedTimes = {
     cooked_at: item?.cooked_at ?? null,
     chilled_at: savedPlaceKind === 'fridge' ? item?.chilled_at ?? null : null,
@@ -480,9 +498,10 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
     return (
       <InventoryFrame back title="Redigera vara" active="pantry">
         <BackButton />
-        <div aria-busy="true">
-          <SkeletonCard visible={showLoadSkeletons} lines={3} />
-          <SkeletonCard visible={showLoadSkeletons} lines={4} />
+        <div aria-busy="true" className="sk-item-form">
+          {[44, 52, 60, 44, 132, 56, 44, 52].map((height, index) => (
+            <Skeleton key={index} visible={showLoadSkeletons} height={height} />
+          ))}
         </div>
       </InventoryFrame>
     );
@@ -499,16 +518,7 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
     );
   }
 
-  const placeOptions = places.map((place) => {
-    const look = getPlaceLook(place.name);
-    return { value: place.id, label: place.name, icon: <Icon name={look.icon} size={28} />, color: look.soft };
-  });
-  const categoryOptions = categories.map((option) => ({
-    value: option.value,
-    label: option.label,
-    icon: <Icon name={iconFor('', option.label)} />,
-    color: `var(--color-cat-${option.value === 'dairy' ? 'dairy' : option.value})`,
-  }));
+  const placeOptions = places.map(({ id, name }) => ({ value: id, label: name }));
   const categoryLabel = categories.find((option) => option.value === category)?.label ?? '';
   const numberValue = (raw: string) => Number(raw) || 0;
   const dateTip = isCooked ? null : expiryTip(category, { opened: qtyType === 'level' });
@@ -548,26 +558,20 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
 
   const formTitle = id ? 'Redigera vara' : 'Ny vara';
   const scanDisabled = lookupBusy || busy || Boolean(pendingProduct);
-  const formHero = sheet ? (
-    <header className="flex items-center justify-between gap-3">
-      <h1 className="sk-title-2">{formTitle}</h1>
-      <div className="flex gap-2">
-        <button type="button" className="sk-round min-h-14 min-w-12" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
-          <Icon name="barcode" />
-        </button>
-        <button type="button" className="sk-round min-h-14 min-w-12" aria-label="Stäng" onClick={onClose}>
+  const formHero = (
+    <header className="sk-form-head sk-item-head">
+      {sheet ? (
+        <button type="button" className="sk-round" aria-label="Stäng" onClick={onClose}>
           <Icon name="close" />
         </button>
-      </div>
+      ) : (
+        <BackButton className="sk-back-button--inline" />
+      )}
+      <h1>{formTitle}</h1>
+      <button type="button" className="sk-round" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
+        <Icon name="barcode" />
+      </button>
     </header>
-  ) : (
-        <header className="sk-form-head pb-6 pt-8">
-          <BackButton className="sk-back-button--inline" />
-          <h1>{formTitle}</h1>
-          <button type="button" className="sk-round min-h-14 min-w-12" aria-label="Skanna streckkod" disabled={scanDisabled} onClick={() => setScanning(true)}>
-            <Icon name="barcode" />
-          </button>
-        </header>
   );
 
   if (pendingProduct) {
@@ -585,12 +589,12 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
     <FormFrame sheet={sheet} title={formTitle} hero={formHero}>
       {restockDialog}
       {scanning && <BarcodeScanner onDetected={handleDetected} onClose={() => setScanning(false)} />}
-      {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
-      {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
-      {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
-      <form className="flex flex-col gap-6 [&_button]:min-h-14! [&_button]:min-w-12" onSubmit={(event) => void submit(event)}>
+      <form className="sk-item-form" onSubmit={(event) => void submit(event)}>
+        {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
+        {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
+        {placesError && <ErrorMessage>{placesError}</ErrorMessage>}
         <section>
-          <span className="sk-field-label">Vad vill du lägga till?</span>
+          <span className="sr-only">Vad vill du lägga till?</span>
           <SegmentedControl
             label="Typ av vara"
             value={isCooked ? 'cooked' : 'regular'}
@@ -601,7 +605,7 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
             ]}
           />
         </section>
-        <label className="sk-input sk-input--big">
+        <label className="sk-input sk-item-name">
           <Icon name={iconFor(name, categoryLabel)} size={32} />
           <input
             required
@@ -615,17 +619,17 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
           />
         </label>
         {!id && searching && (
-          <ItemMemorySuggestions memory={memory} name={name} onSelect={(selected) => {
+          <ItemMemorySuggestions rows memory={memory} name={name} onSelect={(selected) => {
             setName(selected);
             setSearching(false);
           }} />
         )}
         {productBarcode && (
           <div>
-            <label className="flex min-h-12 items-center gap-3 font-bold">
+            <label className="sk-item-next">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-ink"
+                className="h-5 w-5 shrink-0 accent-ink"
                 aria-describedby={nextTimeDescription}
                 checked={useNextTime}
                 disabled={busy || lookupBusy}
@@ -643,9 +647,25 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
           dateKind={displayedDate.dateKind}
           onExpiry={changeExpiry}
           onDateKind={changeDateKind}
+          placeTabs={
+            <section className="sk-item-places">
+              <span className="sk-field-label">Var ska den ligga?</span>
+              {placesPending ? (
+                <div className="sk-tiles" aria-busy="true">
+                  {[0, 1, 2].map((index) => <Skeleton key={index} visible={showPlaceSkeletons} height={56} />)}
+                </div>
+              ) : places.length ? (
+                <div ref={placeTabs} style={{ borderColor: selectedPlace && getPlaceLook(selectedPlace.name).color }}>
+                  <ChoiceTiles label="Plats" options={placeOptions} value={placeId} onChange={setPlaceId} />
+                </div>
+              ) : placesError || householdError ? null : (
+                <p className="sk-small">Skapa en plats först.</p>
+              )}
+            </section>
+          }
           quantity={
             <section
-              className="flex flex-col gap-3"
+              className="sk-item-quantity"
               onChangeCapture={(event) => {
                 // Stepper skickar bara numeriska värden medan användaren skriver.
                 if (!(event.target instanceof HTMLInputElement) || event.target.value !== '') return;
@@ -653,17 +673,19 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
                 if (qtyType === 'weight') setAmount('');
               }}
             >
-              <span className="sk-field-label">Hur mycket?</span>
-              <SegmentedControl
-                label="Mängdtyp"
-                value={qtyType}
-                onChange={setQtyType}
-                options={[
-                  { value: 'level', label: 'Nivå' },
-                  { value: 'count', label: 'Antal' },
-                  { value: 'weight', label: 'Vikt' },
-                ]}
-              />
+              <div className="sk-item-modes">
+                <span className="sk-field-label">Hur mycket?</span>
+                <SegmentedControl
+                  label="Mängdtyp"
+                  value={qtyType}
+                  onChange={setQtyType}
+                  options={[
+                    { value: 'level', label: 'Nivå' },
+                    { value: 'count', label: 'Antal' },
+                    { value: 'weight', label: 'Vikt' },
+                  ]}
+                />
+              </div>
               {qtyType === 'level' && <LevelPicker level={level} onChange={setLevel} />}
               {qtyType === 'count' && <Stepper label="Antal" value={numberValue(count)} min={0} onChange={(next) => setCount(String(next))} unit="st" />}
               {qtyType === 'weight' && (
@@ -675,18 +697,6 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
             </section>
           }
           placement={<>
-            <section>
-              <span className="sk-field-label">Var ska den ligga?</span>
-              {placesPending ? (
-                <div className="sk-tiles" aria-busy="true">
-                  {[0, 1, 2, 3].map((index) => <Skeleton key={index} visible={showPlaceSkeletons} height={64} />)}
-                </div>
-              ) : places.length ? (
-                <ChoiceTiles label="Plats" options={placeOptions} value={placeId} onChange={setPlaceId} />
-              ) : placesError || householdError ? null : (
-                <p className="sk-small">Skapa en plats först.</p>
-              )}
-            </section>
             {isCooked && (
               <ItemTimeFields
                 times={times}
@@ -696,22 +706,22 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
                 onChange={(change) => setTimeDraft((current) => ({ ...current, ...change }))}
               />
             )}
-            <section>
+            <section className="sk-item-category">
               <span className="sk-field-label">
-                Kategori {guessed && <span className="sk-pill sk-pill--ai"><Icon name="sparkle" size={14} /> Gissad</span>}
+                Kategori {guessed && <span className="sk-small">Gissad</span>}
               </span>
-              <Chips scroll label="Kategori" options={categoryOptions} value={category} onChange={setCategory} />
+              <ChoiceTiles label="Kategori" options={categories} value={category} onChange={setCategory} />
             </section>
           </>}
         >
           {dateTip && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="sk-item-tip">
               <p className="sk-small">Förslag på datum om {dateTip.days} {dateTip.days === 1 ? 'dag' : 'dagar'} ({dateTip.note})</p>
-              <Button variant="secondary" className="min-h-14! min-w-12 px-3 text-sm" onClick={applyDateTip}>Använd</Button>
+              <Button variant="secondary" onClick={applyDateTip}>Använd</Button>
             </div>
           )}
         </AddSheet>
-        <section className="flex flex-col gap-3">
+        <section className="sk-item-barcode">
           <span className="sk-field-label">Streckkod (valfritt)</span>
           <label className="sk-input">
             <Icon name="barcode" />
@@ -722,8 +732,8 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
           </Button>
         </section>
         {imageUrl && (
-          <button type="button" aria-label="Förstora bilden" className="w-fit rounded-lg" onClick={() => setImageZoom(true)}>
-            <FadeImg src={imageUrl} alt="" className="h-24 w-24 rounded-lg object-contain" />
+          <button type="button" aria-label="Förstora bilden" className="sk-item-photo" onClick={() => setImageZoom(true)}>
+            <FadeImg src={imageUrl} alt="" className="h-24 w-24 object-contain" />
           </button>
         )}
         {imageUrl && imageZoom && (
@@ -736,14 +746,16 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
             className="fixed inset-0 z-30 flex items-center justify-center bg-ink/80 p-5"
             onClick={() => setImageZoom(false)}
           >
-            <FadeImg src={imageUrl} alt="" className="max-h-full max-w-full rounded-lg bg-surface object-contain" />
+            <FadeImg src={imageUrl} alt="" className="max-h-full max-w-full bg-surface object-contain" />
           </div>
         )}
         {nutrition && <NutritionPanel nutrition={nutrition} />}
         {error && <ErrorMessage>{error}</ErrorMessage>}
-        <Button type="submit" variant="large" disabled={busy || lookupBusy || placesPending || !placeId || !places.length}>
-          {busy ? 'Sparar…' : 'Spara vara'}
-        </Button>
+        <div className="sk-item-save">
+          <Button type="submit" variant="large" disabled={busy || lookupBusy || placesPending || !placeId || !places.length}>
+            {busy ? 'Sparar…' : 'Spara vara'}
+          </Button>
+        </div>
       </form>
       {id && (
         <Button variant="secondary" disabled={busy} onClick={() => void remove()}>

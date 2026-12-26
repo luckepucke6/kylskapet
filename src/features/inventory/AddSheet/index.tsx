@@ -1,14 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { Chips, ExpiryPicker, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
+import { Icon } from '../../../icons';
 import { Button } from '../../../components/Button';
 import type { Level } from '../../../lib/levels';
 import { dateKindLabel, nextDateKind, type DateKind, type ItemCategory, type Place, type QtyType } from '../types';
 import { expiryTip } from '../expiryTips';
 
-// Samma ordning och datumval även när skannern har egna mängdreglage.
+// I varuformuläret visas platsen före mängden. Skannern har kvar platsen i placement.
 export function AddSheet({
-  quantity, placement, expiresOn, dateKind, onExpiry, onDateKind, disabled, children, allowNone = true,
+  placeTabs, quantity, placement, expiresOn, dateKind, onExpiry, onDateKind, disabled, children, allowNone = true,
 }: {
+  placeTabs?: ReactNode;
   quantity: ReactNode;
   placement: ReactNode;
   expiresOn: string;
@@ -20,19 +22,24 @@ export function AddSheet({
   allowNone?: boolean;
 }) {
   const [expanded, setExpanded] = useState(Boolean(expiresOn));
+  const itemForm = Boolean(placeTabs);
   return (
-    <div className="flex min-w-0 flex-col gap-4 [&_button]:min-h-14 [&_button]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12">
+    <div className={itemForm ? 'sk-item-fields' : 'flex min-w-0 flex-col gap-4 [&_button]:min-h-14 [&_button]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12'}>
+      {placeTabs}
       {quantity}
       {placement}
       {expanded || expiresOn ? (
         <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
-          <legend className="sk-field-label">Datum (valfritt)</legend>
-          <ExpiryPicker value={expiresOn} onChange={onExpiry} allowNone={allowNone} />
+          <legend className={itemForm ? 'sr-only' : 'sk-field-label'}>Datum (valfritt)</legend>
+          <ExpiryPicker calendar={itemForm} value={expiresOn} onChange={onExpiry} allowNone={allowNone} />
           {expiresOn && onDateKind && <DateKindPicker dateKind={dateKind} onChange={onDateKind} />}
           {children}
         </fieldset>
       ) : (
-        <Button variant="secondary" disabled={disabled} onClick={() => setExpanded(true)}>Lägg till bäst före</Button>
+        <Button variant="secondary" disabled={disabled} onClick={() => setExpanded(true)}>
+          Lägg till bäst före
+          {itemForm && <Icon name="calendar" />}
+        </Button>
       )}
     </div>
   );

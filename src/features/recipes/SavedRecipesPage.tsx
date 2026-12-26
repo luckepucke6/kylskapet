@@ -243,7 +243,7 @@ export function SavedRecipesPage() {
       {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
       {cookError && !confirmingRecipe && <ErrorMessage>{cookError}</ErrorMessage>}
 
-      <Button variant="large" onClick={() => navigate('/recept/nytt')}>
+      <Button variant="primary" onClick={() => navigate('/recept/nytt')}>
         Nytt recept
       </Button>
       <Button variant="secondary" onClick={() => navigate('/matsedel')}>
@@ -259,7 +259,7 @@ export function SavedRecipesPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Sök på titel"
-            className="min-h-14 rounded-lg border border-border bg-surface px-4 text-ink"
+            className="sk-input"
           />
         </label>
         <div className="flex flex-col gap-2">
@@ -285,11 +285,11 @@ export function SavedRecipesPage() {
           {[0, 1, 2].map((index) => <SkeletonCard key={index} visible={showRecipeSkeletons} lines={4} />)}
         </div>
       ) : filteredRecipes.length ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col">
           {filteredRecipes.map((recipe, index) => (
             <Enter
               as="article"
-              className="sk-card flex flex-col gap-3"
+              className="sk-recipe-row flex flex-col gap-2"
               index={index}
               enabled={animateRecipeCards}
               key={recipe.id}
@@ -313,10 +313,10 @@ export function SavedRecipesPage() {
                 {categoryOptions.find(({ value }) => value === recipe.category)?.label}
                 {' · '}{recipe.portions} portioner · {recipe.minutes} min
               </p>
-              <details className="rounded-lg bg-surface-muted p-4" onToggle={(event) => {
+              <details className="border-t border-border" onToggle={(event) => {
                 if (event.currentTarget.open) track('recipe_opened');
               }}>
-                <summary className="min-h-12 min-w-12 cursor-pointer py-2 font-medium">Visa recept</summary>
+                <summary className="min-h-11 cursor-pointer py-2 font-bold">Visa recept</summary>
                 <div className="flex flex-col gap-4 pt-3">
                   {/* Gemensam receptvy: märke, makron, ingredienser (Har hemma/Saknas), steg och Matlagningsläge */}
                   <SavedRecipeBody
@@ -340,7 +340,7 @@ export function SavedRecipesPage() {
                   )}
                   <div className="flex flex-wrap gap-3">
                     <Button
-                      variant="large"
+                      variant="primary"
                       disabled={cooking || pantryPending || Boolean(pantryError)}
                       onClick={() => {
                         setCookError(null);
