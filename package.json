@@ -6,13 +6,15 @@
   "scripts": {
     "tokens": "node scripts/build-tokens.mjs",
     "icons": "node scripts/build-icons.mjs",
-    "predev": "npm run tokens",
+    "predev": "npm run tokens && node scripts/check-migrations.mjs",
     "dev": "vite",
     "prebuild": "npm run tokens",
     "build": "tsc -b && vite build",
     "import:basrecept": "node --experimental-strip-types scripts/basrecept/import.ts",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:save": "node scripts/local-db.mjs save",
+    "db:restore": "node scripts/local-db.mjs restore"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

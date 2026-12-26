@@ -102,7 +102,10 @@ export interface ItemInput extends ItemTimes {
   nutrition?: Nutrition | null;
 }
 
-export type ItemUpdate = Partial<Omit<ItemInput, 'household_id'>>;
+// En DB-trigger tömmer date_kind när expires_on ändras via vanlig update. Ett satt datum
+// måste därför gå via updateItemDate (RPC); här får datumet bara rensas, båda fälten samtidigt.
+export type ItemUpdate = Partial<Omit<ItemInput, 'household_id' | 'expires_on' | 'date_kind'>> &
+  ({ expires_on?: never; date_kind?: never } | { expires_on: null; date_kind: null });
 
 // Minne över tidigare val per varunamn (fylls av en DB-trigger, klienten läser bara)
 export interface ItemMemory {
