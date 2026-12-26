@@ -27,7 +27,7 @@ export function ExpiryPicker({ value, onChange, allowNone = true, label = 'Bäst
     <div className="sk-expiry-picker flex flex-col gap-3">
       <div className="flex gap-2">
         {/* Etiketten är knappen; det osynliga datumfältet täcker den så att hjulet öppnas vid tryck */}
-        <label className="relative flex min-h-14 min-w-12 flex-1 items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 font-semibold text-ink">
+        <label className="relative flex min-h-14 min-w-12 flex-1 items-center justify-between gap-2 px-4">
           <span className="sk-small">{label}</span>
           <span>{valueText}</span>
           <input
@@ -40,7 +40,7 @@ export function ExpiryPicker({ value, onChange, allowNone = true, label = 'Bäst
           />
         </label>
         {allowNone && value && (
-          <button type="button" className="min-h-14 min-w-12 rounded-xl border border-border bg-surface px-4 font-semibold text-ink" onClick={() => onChange('')}>
+          <button type="button" className="min-h-14 min-w-12 px-4" onClick={() => onChange('')}>
             Rensa
           </button>
         )}

@@ -338,7 +338,7 @@ export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
                 onCancel={() => { setRescuing(false); setScanNotice(null); }}
               />
             ) : (
-              <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
+              <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
                 <p className="m-0 font-medium">{result.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
                 <p className="m-0 sk-small">{rescueBarcode}</p>
                 {result.status === 'unknown' ? (

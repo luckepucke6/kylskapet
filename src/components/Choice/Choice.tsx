@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons';
 import { displayLevel, getLevelLabel, levelChoices, type Level, type LevelChoice } from '../../lib/levels';
 
@@ -63,9 +63,11 @@ export function ChoiceTiles<T extends string>({ options, value, onChange, label,
           onClick={() => onChange(option.value)}
           onKeyDown={(event) => handleRadioGroupKeyDown(event, index, options.length, (next) => onChange(options[next].value))}
         >
-          {option.icon}
-          <span>{option.label}</span>
-          <span className="tick" aria-hidden="true"><Icon name="check" /></span>
+          {option.icon && (
+            <span className="sk-tile__icon" style={{ backgroundColor: option.color }}>{option.icon}</span>
+          )}
+          <span className="sk-tile__label">{option.label}</span>
+          <span className="tick" aria-hidden="true"><Icon name="check" size={16} /></span>
         </button>
       ))}
     </div>
@@ -84,7 +86,6 @@ export function Chips<T extends string>({ options, value, onChange, label, scrol
           aria-checked={option.value === value}
           tabIndex={radioTabIndex(index, selectedIndex)}
           className={`sk-chip${option.icon ? '' : ' sk-chip--plain'}${option.value === value ? ' on' : ''}`}
-          style={{ '--cat': option.color } as CSSProperties}
           onClick={() => onChange(option.value)}
           onKeyDown={(event) => handleRadioGroupKeyDown(event, index, options.length, (next) => onChange(options[next].value))}
         >

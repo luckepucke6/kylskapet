@@ -141,7 +141,7 @@ export function StaplesPage() {
           {[0, 1, 2].map((index) => (
             <li
               key={index}
-              className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 shadow-card"
+              className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 shadow-card"
               style={{ visibility: showStaplesSkeletons ? 'visible' : 'hidden' }}
             >
               <Skeleton variant="line" width={`${45 + index * 10}%`} height={16} />
@@ -151,7 +151,7 @@ export function StaplesPage() {
       ) : staples.length ? (
         <ul className="flex list-none flex-col gap-3 p-0">
           {staples.map((staple) => (
-            <li key={staple.id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 shadow-card">
+            <li key={staple.id} className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 shadow-card">
               <div className="flex-1">
                 <span className="font-bold">{staple.name}</span>
                 <div className="sk-small text-ink-muted">{stockSummary(items, staple.name)}</div>

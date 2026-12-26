@@ -8,6 +8,22 @@
 - **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först. (Ändrat 2026-12-26: kvitton med knapp visas nu 8 s, utan knapp 2,5 s.)
 - **Efter refaktor:** kör `npx tsc -b` direkt, före vitest. (Rättat 2026-12-26: `npx tsc --noEmit` kontrollerar 0 filer här, eftersom `tsconfig.json` bara pekar vidare.) macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
 
+## 🔄 Ny design "Platsflikar", steg 4: Lager (2026-12-26, committat på grenen, inte pushat)
+tsc grönt, vitest 120 filer/1232 tester. Provat i webbläsaren i 375 px (Lager, Skafferi, sökning). Validatorns fynd: två rättade (antalet i flikens namn för skärmläsare, trång sökrad).
+- Varurad med datumkolumn, platsflikar med antal (`PlaceTabs`), ny rubrik med sök på Lager och platssidan.
+- Kvar att ta ställning till: egen plats 2 (rosa) och omdöpta platser får samma grå färg (`getPlaceLook` går bara på namnet). Lager visar flikar utan vald flik och har dessutom platsrubriker. Platssidans rubrik har ljus platsfärg (skissen: vit). Ingen svep-"Slut" (appen har inget svep).
+- Mindre, inte rättat: tom/fel-vyer i Lager ligger nära skärmkanten, oanvänd `back` på InventoryPage, 2 px mellan nivåsegmenten.
+- **Nästa:** steg 5 i ny session.
+
+## 🔄 Ny design "Platsflikar", steg 1–3 (2026-12-26, gren `feat/redesign-platsflikar`, committat, inte pushat)
+Plan: `docs/plans/2026-12-26-redesign-platsflikar.md`. tsc grönt, vitest 117 filer/1209 tester. Inte provat i webbläsaren (steg 11).
+- Steg 1: tokens v6 och Archivo. Färger: Kyl `#1557D6`, Frys `#A5E6F5`, Skafferi `#DFA126`, Kryddhylla `#7A4A2B`, Fruktskål `#3F9B4B`, egna platser `#6B7480`.
+- Steg 2: `src/lib/placeLook.ts` (test i `placeLook.test.ts`).
+- Steg 3: delade komponenter omstylade, fynden från slutgranskningen rättade (ej omgranskade).
+- Kvar, mindre: fylld ikon i menyn finns inte (tjockare streck), `.sk-display` 22px (README säger 44), `min-height:44px` slår ut `min-h-14`, etiketter i `NutritionPanel` ser ut som knappar, `.sk-switch` ser ut som grå ruta, oanvänd `color` på Chips, `bundle.css` importerar Nunito.
+- Nytt önskemål: gör om alla symboler och illustrationer (de ser AI-genererade ut). Se "Önskemål" i planen, tas i steg 8.
+- Steg 4: se stycket ovanför.
+
 ## 🔄 Genomtestning med /testa-appen (2026-12-26, committad 99667d3, mergad ae5881a och deployad)
 Fixat och provat i webbläsaren (tsc grönt, vitest 111 filer/1171 tester):
 - Snabbval: datumtypen "Sista förbrukningsdag" behålls när datumet ändras, rätt etikett. Snabbval: Ångra och Ta bort fungerar.
@@ -22,7 +38,7 @@ Ej testat: AI-recept/import/fotoigenkänning, riktig iPhone. (Rättat 2026-12-26
 ### Provade flöden 2026-12-26 (lokalt; A, B och E fixade samma dag, ocommittat)
 Fungerar: flytta måltid (inom veckan och till annan vecka), hela Inventera, bjuda in till hushåll med två konton, Nollställ + Ångra (varorna identiska före/efter), redan hämtade vyer offline.
 - **A, allvarligt (✅ fixad, provad i webbläsaren):** Flytta måltid sparar ett halvskrivet årtal (år 0002) när fältet lämnas. Måltiden försvinner ur vyn utan fel. `src/features/mealplan/MoveEntry.tsx`
-- **B, allvarligt (✅ fixad i `0044_accept_invite_keep_recipes.sql`, provad i appen lokalt, körd i produktion av Lucas 2026-12-26 enligt Lucas; klienttexterna är committade 1d8bd31 på `fix/hushall-och-matsedel`, inte deployade):** `accept_invite` raderar det gamla hushållet även när det har sparade recept och matsedel, utan varning. Kräver ny migration (Lucas kör). `supabase/migrations/0005_invites.sql`
+- **B, allvarligt (✅ fixad i `0044_accept_invite_keep_recipes.sql`, provad i appen lokalt, körd i produktion av Lucas 2026-12-26 enligt Lucas; klienttexterna är committade 1d8bd31, mergade 30db921 och deployade 2026-12-26):** `accept_invite` raderar det gamla hushållet även när det har sparade recept och matsedel, utan varning. Kräver ny migration (Lucas kör). `supabase/migrations/0005_invites.sql`
 - **C, medel:** appen startad offline visar "Kunde inte hämta ditt hushåll." och "Ät snart 0", och hämtar sig inte själv när nätet är tillbaka (byt vy eller ladda om).
 - **D, medel:** Inköpslistan visar inget besked offline om varken Lager eller Lista öppnats innan nätet försvann.
 - **E, medel (✅ fixad, provad i webbläsaren):** inaktiva knappar ser aktiva ut (`.sk-btn` saknar `:disabled`-stil). `src/styles/components.css`
@@ -126,9 +142,9 @@ Ny look efter inspirationsbilden: tokens v5 (`design-system/tokens.json`, `node 
 Kvar: tourens spotlight hoppar i stället för att glida, `min-h-screen` på LoginPage/RequireAuth/InventoryFrame, svaga ikoner (korv, färs, mejeri/ost), 768/1024 ej kollade. Inget committat.
 
 ## 📍 Var vi är nu
-**2026-12-26 (senast):** A, B och E är fixade och provade lokalt, och 0044 är körd i produktion av Lucas. Klientändringarna och retroåtgärderna är committade (1d8bd31) på `fix/hushall-och-matsedel`, inte mergade eller deployade. Nästa uppgift: designomgörning med `/app-redesign:app-redesign`.
+**2026-12-26 (senast):** A, B och E är fixade och provade lokalt, och 0044 är körd i produktion av Lucas. Klientändringarna och retroåtgärderna är committade (1d8bd31), mergade till `main` (30db921) och deployade 2026-12-26. Nästa uppgift: designomgörning med `/app-redesign:app-redesign`.
 
-**2026-12-26:** Förbättringar B (steg 1–26) är byggt, mergat och deployat, och migrationerna 0042/0043 är körda i produktion. Retroåtgärderna (migrationskontroll, typspärr, `db:save`/`db:restore`) är testade och committade (1d8bd31) på `fix/hushall-och-matsedel`. Äldre läge:
+**2026-12-26:** Förbättringar B (steg 1–26) är byggt, mergat och deployat, och migrationerna 0042/0043 är körda i produktion. Retroåtgärderna (migrationskontroll, typspärr, `db:save`/`db:restore`) är testade, committade (1d8bd31) och mergade till `main` (30db921). Äldre läge:
 
 Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, ingredienser som data, recipe-import) är mergat och live. Det som är kvar är manuell test på mobil (se testlistan överst) och uppföljning av öppna punkter.
 
@@ -198,7 +214,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 **Aktuellt 2026-12-26 (gäller före listan nedanför, som är äldre):**
 0. Designomgörning av appen med `/app-redesign:app-redesign` (ny session, önskemål från Lucas 2026-12-26). Riktningar och skiss först, ingen kod före Lucas OK. Punkt 4 (receptsidan) hör ihop med den.
    - 2026-12-26: Lucas valde riktning C "Platsflikar" och godkände receptskissen. Byggplan: `docs/plans/2026-12-26-redesign-platsflikar.md`. Ingen designkod är skriven.
-   - ✅ Steg 0: filerna committade (1d8bd31) på `fix/hushall-och-matsedel`. Designen byggs på `feat/redesign-platsflikar`, som utgår från den. Inget pushat.
+   - ✅ Steg 0: filerna committade (1d8bd31) på `fix/hushall-och-matsedel`. Designen byggs på `feat/redesign-platsflikar`, som utgår från `main` (30db921) och inte är pushad.
    - Steg 1–3: tokens och typsnitt, platsfärg på ett ställe, delade komponenter.
    - Steg 4–7: Lager, Ny vara, Recept (data för färgraden, sedan utseendet).
    - Steg 8–10: skiss av Hem och Inköpslista (Lucas OK), bygg dem, sedan övriga vyer.
@@ -404,3 +420,8 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 - 2026-12-26: Sessionsbyte. Statusrader för steg 6–8, 11–12, 14–16 och 18–26 stämda mot git, aktuell Nästa-lista inlagd.
 - 2026-12-26: Designomgörning: tre riktningar ritade i Subframe, C "Platsflikar" vald, provad på Ny vara och Recept. Byggplan skriven. Färgraden i recept behöver ingen ny datahämtning, `matchPantry` returnerar redan varan med `place_id`. Ingen appkod ändrad, inget committat.
 - 2026-12-26: Rättningarna och retroåtgärderna committade (1d8bd31) på `fix/hushall-och-matsedel`, designgrenen skapad. `tsc -b` och 1196 tester gröna. Inget pushat eller deployat.
+- 2026-12-26: `fix/hushall-och-matsedel` mergad till `main` (30db921), pushad och deployad via GitHub Pages. Nästa: steg 1–3 i designplanen på `feat/redesign-platsflikar`, i ny session.
+
+## Logg
+- 2026-12-26: retro på platsflikar steg 1–3, alla fyra genomförda: Gemini får text i stället för att köra kommandon, `tsc -b` i gemensamma reglerna, kontrasttest `src/lib/placeContrast.test.ts` (ocommittat), inga testloggar i repot. Dotfiles pushade (a667412).
+- 2026-12-26 – Platsflikar steg 4 (Lager) byggt och validerat, committat. Kugghjulet bröt till egen rad i 375 px och rättades efter test i webbläsaren.

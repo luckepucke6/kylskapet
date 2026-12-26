@@ -78,7 +78,7 @@ export function CookingModeModal({ title, meta, ingredients, steps, onClose }: C
                         className={`flex min-h-14 w-full items-start gap-4 rounded-lg p-4 text-left text-lg leading-relaxed transition-colors ${
                           done
                             ? 'bg-status-ok-bg/60 text-ink-muted line-through'
-                            : 'bg-surface text-ink shadow-card'
+                            : 'border border-border bg-surface text-ink shadow-card'
                         }`}
                       >
                         <span

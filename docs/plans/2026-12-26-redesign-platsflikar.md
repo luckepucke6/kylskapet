@@ -36,7 +36,7 @@ Appen får ett nytt, stramare utseende: vit bakgrund, svart text, raka kanter, o
 | 5 | Ny vara och Redigera vara | `ItemFormPage.tsx`, `ItemTimeFields.tsx`, `ItemMemorySuggestions.tsx`, `ExpiryPicker.tsx`, `NutritionPanel.tsx` | 🔴 stor | 🟪 Codex |
 | 6 | Recept, data: räkna träffar per plats. Test skrivs först av någon annan än Codex | `libraryMatch.ts` · test: `libraryMatch.test.ts` | 🟢 liten | 🟪 Codex · test 🟦 Claude (Sonnet) |
 | 7 | Recept, utseende: enligt skissen, plus delarna som inte är ritade | `RecipesPage.tsx`, `LibraryHits.tsx`, `CravingSearchPanel.tsx`, `RecipeView.tsx`, `recipeOptions.css`, ny `PlaceBar.tsx`, `SavedRecipesPage.tsx`, `SavedRecipeFormPage.tsx` | 🔴 stor | 🟪 Codex |
-| 8 | Rita Hem och Inköpslista i Subframe och visa dem | Subframe | 🟡 mellan | 🟦 Claude, **Lucas godkänner** |
+| 8 | Rita Hem och Inköpslista i Subframe och visa dem, med en ny uppsättning symboler och illustrationer (se Önskemål nedan) | Subframe | 🟡 mellan | 🟦 Claude, **Lucas godkänner** |
 | 9 | Hem och Inköpslista | `HomePage.tsx`, `PlaceCard.tsx`, `EatSoonCard.tsx`, `FeatureCard.tsx`, `ShoppingPage.tsx`, `ShoppingListRow.tsx`, `QuickAdd.tsx` | 🔴 stor | 🟪 Codex |
 | 10 | Övriga vyer: Matsedel, Inställningar, Hushåll, Alltid hemma, Skanna, Inventera, Utskrift, Användning, Inloggning, guiden, kortkommandon | respektive sida, `Guide.tsx`, `KeyboardShortcuts/*` | 🔴 stor | 🟪 Codex |
 | 11 | Gå igenom funktionslistan nedan i 390 px, vy för vy. Kör `unslop` (audit) | – | 🟡 mellan | 🟦 Claude |
@@ -44,6 +44,9 @@ Appen får ett nytt, stramare utseende: vit bakgrund, svart text, raka kanter, o
 | 13 | Merge till main. Det deployar appen | git | 🟢 liten | **Lucas granskar** |
 
 **Nivå:** Kritisk, eftersom över tio filer ändras. Dela upp i en session per skiva: 1–3, 4, 5, 6–7, 8–9, 10, 11–12.
+
+## Önskemål (Lucas 2026-12-26)
+Alla symboler och illustrationer ser AI-genererade ut och ska göras om, inte bara tas bort: platsbilderna (Kyl, Frys, Skafferi med flera), "Vad kan jag laga?", bilden längst upp på Hem (tolkat som `HeroScene`, bekräfta med Lucas) och ikonerna i `src/icons`. Förslag visas för Lucas i steg 8 innan något byts. Läsare av bilderna står under "Det som tas bort eller byts".
 
 ## Risker & frågor
 - ⚠️ **Fler platsfärger.** C är bara ritad för Kyl, Frys och Skafferi. Förslag för de andra finns under Detaljer. De behöver Lucas OK i steg 1.

@@ -16,9 +16,10 @@ import { baseFromNutrition, nutritionStatus } from '../../products/nutritionStat
 import { validateProductName } from '../../products/productName';
 import type { Product } from '../../products/types';
 import { ChoiceTiles, Chips, LevelPicker, SegmentedControl, Stepper } from '../../../components/Choice';
-import { Icon, iconFor, type IconName } from '../../../icons';
+import { Icon, iconFor } from '../../../icons';
 import { validateItemTimes } from '../../../lib/dateRules';
 import { hasItemTimes } from '../../../lib/itemTimes';
+import { getPlaceLook } from '../../../lib/placeLook';
 import { keys } from '../../../lib/queryKeys';
 import { useConfirm } from '../../../lib/confirm';
 import { supabase } from '../../../lib/supabase';
@@ -41,15 +42,6 @@ import { useItemMemory, useItems, usePlaces } from '../hooks';
 import { expiryTip } from '../expiryTips';
 import { nextDateKind, type DateKind, type Item, type ItemCategory, type ItemTimes, type Nutrition, type QtyType } from '../types';
 import { displayLevel, type Level } from '../../../lib/levels';
-
-const placeLook: Record<string, { icon: IconName; color: string }> = {
-  kyl: { icon: 'fridge', color: 'var(--color-place-fridge-soft)' },
-  frys: { icon: 'freezer', color: 'var(--color-place-freezer-soft)' },
-  skafferi: { icon: 'pantry', color: 'var(--color-place-pantry-soft)' },
-  kryddhylla: { icon: 'spice', color: 'var(--color-place-spice-soft)' },
-  kryddor: { icon: 'spice', color: 'var(--color-place-spice-soft)' },
-  fruktskål: { icon: 'fruitbowl', color: 'var(--color-place-fruit-soft)' },
-};
 
 type ProductChange = { product: Product; placeId: string };
 
@@ -508,8 +500,8 @@ function ItemForm({ sheet = false, onClose, returnToScan = false }: ItemFormProp
   }
 
   const placeOptions = places.map((place) => {
-    const look = placeLook[place.name.toLocaleLowerCase('sv')] ?? { icon: 'cabinet' as IconName, color: 'var(--color-place-custom-1-soft)' };
-    return { value: place.id, label: place.name, icon: <Icon name={look.icon} size={28} />, color: look.color };
+    const look = getPlaceLook(place.name);
+    return { value: place.id, label: place.name, icon: <Icon name={look.icon} size={28} />, color: look.soft };
   });
   const categoryOptions = categories.map((option) => ({
     value: option.value,

@@ -5,8 +5,9 @@ import type {
   TouchEventHandler,
 } from 'react';
 import { motion } from 'motion/react';
-import { Icon, type IconName } from '../../icons';
-import { Illustration, type IllustrationName } from '../../illustrations';
+import { Icon } from '../../icons';
+import { Illustration } from '../../illustrations';
+import { getPlaceLook } from '../../lib/placeLook';
 import { duration, ease, useReducedMotion } from '../../motion';
 import { useCountUp } from '../Motion/useCountUp';
 
@@ -25,16 +26,6 @@ export interface PlaceCardProps {
   onMouseEnter?: MouseEventHandler<HTMLButtonElement>;
 }
 
-const placeStyles: Record<string, { color: string; onColor: string; icon: IconName; ill: IllustrationName }> = {
-  kyl: { color: 'var(--color-place-fridge)', onColor: 'var(--color-place-fridge-on)', icon: 'fridge', ill: 'fridge' },
-  frys: { color: 'var(--color-place-freezer)', onColor: 'var(--color-place-freezer-on)', icon: 'freezer', ill: 'freezer' },
-  skafferi: { color: 'var(--color-place-pantry)', onColor: 'var(--color-place-pantry-on)', icon: 'pantry', ill: 'pantry' },
-  kryddor: { color: 'var(--color-place-spice)', onColor: 'var(--color-place-spice-on)', icon: 'spice', ill: 'spice' },
-  kryddhylla: { color: 'var(--color-place-spice)', onColor: 'var(--color-place-spice-on)', icon: 'spice', ill: 'spice' },
-  fruktskål: { color: 'var(--color-place-fruit)', onColor: 'var(--color-place-fruit-on)', icon: 'fruitbowl', ill: 'fruit' },
-  'egen plats': { color: 'var(--color-place-custom-1)', onColor: 'var(--color-place-custom-1-on)', icon: 'cabinet', ill: 'empty-pantry' },
-};
-
 export function PlaceCard({
   plats,
   antalVaror,
@@ -47,7 +38,7 @@ export function PlaceCard({
   onTouchStart,
   onMouseEnter,
 }: PlaceCardProps) {
-  const place = placeStyles[plats.toLocaleLowerCase('sv')] ?? placeStyles['egen plats'];
+  const place = getPlaceLook(plats);
   const hasExpiryStatus = antalSnart > 0 || antalPasserat > 0;
   const count = useCountUp(antalVaror);
   const reduced = useReducedMotion();
@@ -80,7 +71,7 @@ export function PlaceCard({
           <Icon name={place.icon} size={20} />
         </span>
       </span>
-      <Illustration name={place.ill} />
+      <Illustration name={place.illustration} />
       <span className="sk-place__text">
         <span className="sk-display">{count}</span>
         <motion.span

@@ -105,7 +105,7 @@ export function PutAwayPanel({ householdId, done, items, places, staples, onFini
   });
 
   return (
-    <section aria-labelledby="putaway-title" className="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card">
+    <section aria-labelledby="putaway-title" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-card">
       <h2 id="putaway-title" className="sk-title-2">Vill du lägga in dessa i skafferiet?</h2>
       <p className="sk-small">Bocka ur de som inte ska läggas in.</p>
       <ul className="flex list-none flex-col gap-3 p-0">

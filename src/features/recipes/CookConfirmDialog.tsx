@@ -253,7 +253,7 @@ export function CookConfirmDialog({
                 ? `${removeName}${rowNumber}` : removeName;
 
               return (
-                <li key={key} className="flex flex-col gap-2 rounded-lg bg-surface p-3">
+                <li key={key} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">
                       {item?.name ?? ingredientName}

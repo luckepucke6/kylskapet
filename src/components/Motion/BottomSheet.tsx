@@ -63,7 +63,7 @@ export function BottomSheet({
         aria-label={label}
         data-scan-through={scanThrough || undefined}
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-xl bg-bg px-5 pb-8 pt-0 shadow-card outline-none"
+        className="absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-md border border-border bg-surface px-5 pb-8 pt-0 outline-none"
         drag={reduced || locked ? false : 'y'}
         dragControls={dragControls}
         dragListener={false}
@@ -85,12 +85,12 @@ export function BottomSheet({
       >
         {/* Hela arkets topp är dragyta, inte bara handtaget. */}
         <div
-          className="flex h-8 cursor-grab items-center justify-center active:cursor-grabbing"
+          className="flex h-11 cursor-grab items-center justify-center active:cursor-grabbing"
           style={{ touchAction: 'none' }}
           role="presentation"
           onPointerDown={startDrag}
         >
-          <div className="h-[5px] w-10 rounded-pill bg-border" />
+          <div className="h-1 w-10 rounded-sm bg-ink-muted" />
         </div>
         <div className="pt-1">{typeof children === 'function' ? children(closeSheet) : children}</div>
       </motion.section>

@@ -51,18 +51,18 @@ export function PlusSheet({
           <div className="flex flex-col gap-3">
             <Button
               variant="secondary"
-              className="min-h-20! w-full justify-start gap-4 whitespace-normal text-left"
+              className="min-h-16 w-full justify-start! gap-3 whitespace-normal text-left"
               onClick={() => addItem(requestClose)}
             >
               <Icon name="plus" size={28} />
               <span className="flex flex-col items-start">
-                <span className="font-bold">Lägg till utan streckkod</span>
+                <span className="sk-title-3">Lägg till utan streckkod</span>
                 <span className="sk-small">Vanlig vara eller tillagad mat</span>
               </span>
             </Button>
             <Button
               variant="secondary"
-              className="min-h-20 w-full justify-start gap-4 whitespace-normal text-left"
+              className="min-h-16 w-full justify-start! gap-3 whitespace-normal text-left"
               onClick={() => {
                 requestClose();
                 onScanMany();
@@ -70,7 +70,7 @@ export function PlusSheet({
             >
               <Icon name="barcode" size={28} />
               <span className="flex flex-col items-start">
-                <span className="font-bold">Skanna flera</span>
+                <span className="sk-title-3">Skanna flera</span>
                 <span className="sk-small">Skanna många varor i rad och fyll i sedan</span>
               </span>
             </Button>

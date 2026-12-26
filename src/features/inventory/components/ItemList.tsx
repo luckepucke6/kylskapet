@@ -88,7 +88,7 @@ export function ItemList({
     .map((item, index) => [item.id, index] as const));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col">
       {feedback?.loading && (
         <div role="status" aria-label={feedback.message} className="self-start">
           <Skeleton variant="line" width={160} height={20} />
@@ -108,9 +108,9 @@ export function ItemList({
         />
       )}
       {groups.map((group) => (
-        <section key={group.title || 'items'} className="flex flex-col gap-3">
-          {group.title && <h3 className="sk-title-3">{group.title}</h3>}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <section key={group.title || 'items'}>
+          {group.title && <h3 className="sk-stock-category">{group.title}</h3>}
+          <div className="sk-stock-rows">
             {group.items.map((item, index) => {
               const place = places.find((candidate) => candidate.id === item.place_id);
               const available = isAvailable(item);

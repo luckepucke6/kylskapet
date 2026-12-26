@@ -19,7 +19,6 @@
   transition:
     transform var(--duration-instant) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
@@ -48,7 +47,6 @@
 }
 
 .sk-tile .tick {
-  display: grid;
   opacity: 0;
   transform: scale(0);
   transition:
@@ -127,7 +125,7 @@
 
 .sk-skel--line {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 /* Bilder tonar in när de laddats. */
@@ -202,7 +200,7 @@
   padding: 12px var(--space-5) var(--space-6);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--color-bg);
-  box-shadow: var(--shadow-sheet);
+  border: 1px solid var(--color-border);
   transition: transform var(--duration-slow) var(--ease-out);
 }
 
@@ -210,7 +208,7 @@
   width: 40px;
   height: 5px;
   margin: 0 auto 16px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--color-border);
 }
 

@@ -270,7 +270,7 @@ function RecipeCard({
       {/* Saknade varor ligger före åtgärdsknapparna */}
       <section
         aria-label={pantryUnknown ? 'Lagerstatus' : 'Saknade varor'}
-        className={`flex flex-col gap-3 rounded-lg p-4 ${pantryUnknown ? 'bg-surface-muted' : 'bg-status-soon-bg'}`}
+        className={`flex flex-col gap-3 rounded-lg p-4 ${pantryUnknown ? 'bg-surface-muted' : 'border border-status-soon bg-status-soon-bg'}`}
       >
         <h3 className="sk-title-3">{pantryUnknown ? 'LAGERSTATUS' : 'SAKNADE VAROR'}</h3>
         {pantryUnknown ? (

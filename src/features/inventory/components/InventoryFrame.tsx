@@ -62,5 +62,5 @@ export function ErrorMessage({ children }: { children: string }) {
 }
 
 export function EmptyMessage({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg bg-surface p-5 text-ink-muted">{children}</p>;
+  return <p className="rounded-lg border border-border bg-surface p-5 text-ink-muted">{children}</p>;
 }

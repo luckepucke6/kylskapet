@@ -4,7 +4,7 @@ export function SkeletonPlaceCard({ visible = true }: { visible?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="sk-place"
+      className="sk-place border! border-border!"
       style={{
         minHeight: 180,
         background: 'var(--color-surface)',
