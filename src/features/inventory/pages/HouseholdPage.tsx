@@ -14,7 +14,7 @@ function inviteError(reason: unknown): string {
   const code = reason && typeof reason === 'object' && 'code' in reason ? String((reason as { code: unknown }).code) : '';
   if (code === 'P0002' || text.includes('invalid or expired')) return 'Koden är fel, utgången eller redan använd.';
   if (code === 'P0003' || text.includes('not empty')) {
-    return 'Du har redan varor eller medlemmar i ditt eget hushåll, så du kan inte byta just nu.';
+    return 'Ditt eget hushåll har varor, inköp, grundvaror, recept, kommande måltider eller fler medlemmar. Töm det först, annars skulle det raderas.';
   }
   if (code === '54000') return 'Du har för många aktiva koder. Vänta tills några gått ut eller använts.';
   return 'Något gick fel. Försök igen.';
@@ -92,7 +92,9 @@ export function HouseholdPage() {
       </section>
       <form className="sk-card flex flex-col gap-3" onSubmit={(event) => void join(event)}>
         <h2 className="sk-title-2">Gå med i ett hushåll</h2>
-        <p className="m-0 text-ink-muted">Har du fått en kod? Skriv in den här. Ditt eget hushåll måste vara tomt.</p>
+        <p className="m-0 text-ink-muted">
+          Har du fått en kod? Skriv in den här. Ditt eget hushåll tas bort när du går med, så det måste vara tomt: inga varor, inköp, grundvaror, recept eller kommande måltider. Gamla måltider, allergier, inställningar och det appen minns om dina varor, även märkningen Basvara, följer inte med.
+        </p>
         <input
           required
           aria-label="Kod"

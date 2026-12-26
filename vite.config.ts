@@ -23,7 +23,7 @@ export default defineConfig({
   base,
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
     // Deno-testerna under supabase/ körs med `deno test`, inte vitest.
     exclude: ['.claude/**', 'node_modules/**', 'dist/**', 'supabase/**'],
   },

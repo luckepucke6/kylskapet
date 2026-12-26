@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
+import { toDateKey } from './week';
 
 // Giltigt datum på formen ÅÅÅÅ-MM-DD
 export function isValidDay(value: string): boolean {
@@ -8,8 +9,24 @@ export function isValidDay(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-// Datumfält för att flytta en post. Flytten sker först vid "Flytta"-klick eller när fältet lämnas
-// med ett giltigt, ändrat datum, aldrig vid varje tangenttryck.
+function moveBounds(today: string) {
+  const year = Number(today.slice(0, 4));
+  // Åren på båda sidor om ett skottår saknar 29 februari.
+  const monthDay = today.endsWith('-02-29') ? '02-28' : today.slice(5);
+  return {
+    min: `${year - 1}-${monthDay}`,
+    max: `${year + 1}-${monthDay}`,
+  };
+}
+
+// Ett halvskrivet årtal kan vara ett giltigt datum långt från dagens datum.
+export function isMovableDay(value: string, today: string): boolean {
+  if (!isValidDay(value) || !isValidDay(today)) return false;
+  const { min, max } = moveBounds(today);
+  return value >= min && value <= max;
+}
+
+// Flytta först vid klick eller när fältet lämnas, aldrig vid varje tangenttryck.
 export function MoveEntry({
   title,
   day,
@@ -21,13 +38,24 @@ export function MoveEntry({
 }) {
   const [value, setValue] = useState(day);
   const [busy, setBusy] = useState(false);
+  const [showError, setShowError] = useState(false);
+  const errorId = useId();
+  const today = toDateKey(new Date());
+  const { min, max } = moveBounds(today);
   // Ref som hindrar dubbel flytt när blur och klick kommer i följd
   const lock = useRef(false);
   // Följ med när posten faktiskt har flyttats eller laddats om
-  useEffect(() => { setValue(day); }, [day]);
+  useEffect(() => {
+    setValue(day);
+    setShowError(false);
+  }, [day]);
 
   async function commit() {
-    if (lock.current || !isValidDay(value) || value === day) return;
+    if (lock.current || !value || value === day) return;
+    if (!isMovableDay(value, today)) {
+      setShowError(true);
+      return;
+    }
     lock.current = true;
     setBusy(true);
     try {
@@ -44,20 +72,32 @@ export function MoveEntry({
         Flytta till
         <input
           type="date"
+          min={min}
+          max={max}
           value={value}
           aria-label={`Flytta ${title} till datum`}
-          onChange={(event) => setValue(event.target.value)}
+          aria-invalid={showError}
+          aria-describedby={showError ? errorId : undefined}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setShowError(false);
+          }}
           onBlur={() => void commit()}
           className="min-h-11 rounded-lg border border-border bg-surface px-2 text-ink"
         />
       </label>
       <Button
         variant="secondary"
-        disabled={busy || !isValidDay(value) || value === day}
+        disabled={busy || !isMovableDay(value, today) || value === day}
         onClick={() => void commit()}
       >
         Flytta
       </Button>
+      {showError && (
+        <p id={errorId} role="alert" className="m-0 w-full text-status-expired">
+          Välj ett datum inom ett år från idag.
+        </p>
+      )}
     </div>
   );
 }

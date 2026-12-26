@@ -116,6 +116,11 @@ body {
   font-size: 18px;
 }
 
+.sk-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 2px;
