@@ -2,21 +2,33 @@
 
 ## 🛠️ Utveckla och deploya (läs först)
 - **Deploy:** klienten deployas automatiskt till GitHub Pages vid push till `main` (`.github/workflows/pages.yml`, ca 1,5 min). Edge-funktioner (`supabase functions deploy …`) och migrationer (SQL-editorn) kör Lucas.
-- **Lokal dev:** starta Docker först (`open -a Docker`, vänta tills `docker info` svarar), sedan `supabase start -x logflare,vector,studio,imgproxy,edge-runtime,pgadmin-schema-diff,postgres-meta,mailpit`, `npm run dev` (port 5173), login dev@local.test / devtest123.
+- **Lokal dev:** starta Docker först (`open -a Docker`, vänta tills `docker info` svarar), sedan `supabase start -x logflare,vector,studio,imgproxy,edge-runtime,pgadmin-schema-diff,postgres-meta,mailpit`, `npm run dev` (port 5173), login dev@local.test / devtest123. `npm run dev` varnar om lokala migrationer saknas (kör dem aldrig själv).
+- **Före test i webbläsaren:** `npm run db:save` sparar lokala databasen, `npm run db:restore` lägger tillbaka den efteråt (bara tabellerna i `public`, inte inloggningar).
 - **Streckkoder i webbläsaren:** skriv inte koden med tangentbordet (kortkommandon hoppar sidan). Använd Skannersimulatorn nere till höger.
 - **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först. (Ändrat 2026-12-26: kvitton med knapp visas nu 8 s, utan knapp 2,5 s.)
-- **Efter refaktor:** kör `npx tsc --noEmit` direkt, före vitest. macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
+- **Efter refaktor:** kör `npx tsc -b` direkt, före vitest. (Rättat 2026-12-26: `npx tsc --noEmit` kontrollerar 0 filer här, eftersom `tsconfig.json` bara pekar vidare.) macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
 
-## 🔄 Genomtestning med /testa-appen (2026-12-26, ocommittad)
+## 🔄 Genomtestning med /testa-appen (2026-12-26, committad 99667d3, mergad ae5881a och deployad)
 Fixat och provat i webbläsaren (tsc grönt, vitest 111 filer/1171 tester):
 - Snabbval: datumtypen "Sista förbrukningsdag" behålls när datumet ändras, rätt etikett. Snabbval: Ångra och Ta bort fungerar.
 - Snabbkoll: byter vara när en annan kod skannas, säger till om ett formulär är öppet, rätt datumtyp, föreslår plats.
 - Kvitton med knapp visas 8 s. Listan stoppar dubbletter, dubbelklick och namn över 100 tecken. Grundvaror säger till vid dubblett.
 - `/skanna` säger till om man skannar före start. Recept säger om allergier/kostfilter är aktiva.
 
-Ej testat: spara Ny vara/Redigera vara (400 lokalt, troligen för att lokala databasen saknar 0041), flytta måltid, helt offline, hela Inventera, bjuda in till hushåll, Nollställ lagret, AI-recept/import/fotoigenkänning, riktig iPhone.
+Testat 2026-12-26 efter att Lucas kört 0041–0043 lokalt: Ny vara och Redigera vara sparar rätt (namn, plats, datum, datumtyp).
 
-Öppet: ska datumfältet spara dagens datum direkt när det öppnas? Behöver kollas: är 0042/0043 körda och edge-funktionerna deployade i produktion? Biblioteksreceptens makrovärden är inte byggda (väntar på Lucas).
+Ej testat: AI-recept/import/fotoigenkänning, riktig iPhone. (Rättat 2026-12-26: övriga flöden är provade, se nästa stycke.)
+
+### Provade flöden 2026-12-26 (lokalt; A, B och E fixade samma dag, ocommittat)
+Fungerar: flytta måltid (inom veckan och till annan vecka), hela Inventera, bjuda in till hushåll med två konton, Nollställ + Ångra (varorna identiska före/efter), redan hämtade vyer offline.
+- **A, allvarligt (✅ fixad, provad i webbläsaren):** Flytta måltid sparar ett halvskrivet årtal (år 0002) när fältet lämnas. Måltiden försvinner ur vyn utan fel. `src/features/mealplan/MoveEntry.tsx`
+- **B, allvarligt (✅ fixad i `0044_accept_invite_keep_recipes.sql`, provad i appen lokalt, körd i produktion av Lucas 2026-12-26 enligt Lucas; klienttexterna är committade 1d8bd31 på `fix/hushall-och-matsedel`, inte deployade):** `accept_invite` raderar det gamla hushållet även när det har sparade recept och matsedel, utan varning. Kräver ny migration (Lucas kör). `supabase/migrations/0005_invites.sql`
+- **C, medel:** appen startad offline visar "Kunde inte hämta ditt hushåll." och "Ät snart 0", och hämtar sig inte själv när nätet är tillbaka (byt vy eller ladda om).
+- **D, medel:** Inköpslistan visar inget besked offline om varken Lager eller Lista öppnats innan nätet försvann.
+- **E, medel (✅ fixad, provad i webbläsaren):** inaktiva knappar ser aktiva ut (`.sk-btn` saknar `:disabled`-stil). `src/styles/components.css`
+- **Mindre:** inget kvitto efter flytt av måltid, "0.5" i stället för "0,5" i Inventera, viktvaror kan inte rättas där, egen inbjudningskod ger inget besked, medlemmar visas inte på Hushåll, kopieraknappen har lådikon, Nollställ går att trycka med 0 varor, sparfelet ligger kvar när nätet är tillbaka.
+
+Öppet: ska datumfältet spara dagens datum direkt när det öppnas? 0042 och 0043 är körda i produktion av Lucas 2026-12-26, bekräftat med kontrollfråga. (Edge-funktionerna är deployade, `recipes` och `recipe-import` 2026-12-16 20:27, efter senaste kodändringen.) Biblioteksreceptens makrovärden är inte byggda (väntar på Lucas).
 
 ## ✅ Snabbval på varukort (byggd, committad och deployad 2026-12-20)
 Kugghjul uppe till höger på varje varukort (platssidor och sök) öppnar `QuickActionsSheet`: flytta till plats (direkt, man stannar kvar, kvitto med Ångra), Bäst före, antal/nivå, Ta bort (Ångra), Redigera allt. Löser önskemålet från 2026-12-16 om att flytta varor. Otestat: Ångra och Ta bort i webbläsaren, datumhjul på iPhone.
@@ -57,26 +69,26 @@ Plan: `docs/plans/2026-12-13-forbattringar-b.md`. Godkänd av Lucas 2026-12-13 m
 - [x] 15. Makron i edge-funktionen recipes (Lucas deployar) 🟪
 - [x] 16. Makron för biblioteks- och sparade recept, migration 0039 🟦🟩
 - [x] 17. Förenkla enligt G3 (alla förslag godkända 2026-12-13, se docs/reviews/2026-12-innehall.md) (död kod, Fota kvittot, ScanSimulator, dubbla ingångar) 🟩
-- [ ] 18. G2 Designgenomgång + rubrikvikt + unslop 🟦
+- [x] 18. G2 Designgenomgång + rubrikvikt + unslop 🟦 (committat c38fb94)
 - [x] 22. Kvittens-bock i övre hörnet med Ångra (före 7) 🟦🟨
 - [x] 23. Snabb utskanning: en Ta bort-knapp först när varan finns (ersätter 9) 🟨
 - [x] 24. Dubbelskanning av samma kod = Ta bort 🟦
 - [x] 25. Användningslogg `app_events`, migration 0040 🟦🟨 (0040 körd i produktion 2026-12-14, pushad)
 - [x] 26. Användningsvy i Inställningar (när det finns data) 🟨
-- [ ] 19. (valfri) is_cooked, migration 0035 🟦
-- [ ] 20. (valfri) Skanningskön: lås mellan flikar + omförsök i kön 🟪
-- [ ] 21. (valfri) Märken i realtid, recept-id i RecipesPage 🟨
+- [x] 19. (valfri) is_cooked, migration 0035 🟦 (blev 0041, committat 7820493)
+- [x] 20. (valfri) Skanningskön: lås mellan flikar + omförsök i kön 🟪 (committat 7820493)
+- [x] 21. (valfri) Märken i realtid, recept-id i RecipesPage 🟨 (committat 7820493 och f79013b)
 
 ## ✅ Steg 13 byggt och validerat (2026-12-14, committat 2026-12-15 tillsammans med 7–8, 10, 17, 23–26)
 Steg 10 (tre nivåer) och 17 (död kod borttagen: QuickAdd, ComingSoonPage, parse) byggda via delegate-impl; hela sviten grön vid commit: 1 069 tester, tsc grönt. 10 och 17 har ingen separat validator/granskning ännu.
 Migration `0038_item_memory_staple.sql` körd i produktion av Lucas 2026-12-14. SQL-test `item_memory.sql` grönt mot lokal Postgres 17 (alla migrationer + stubbar för auth/roller; testet är psql-fil och ska inte klistras in i SQL-editorn). Snart slut: bara basvaror (nivå 1, styck ≤1, <25 % av förpackning, 100 g utan förpackning), topp 5 + "Visa fler (n)", basvara-flagga på varukortet (`useItemStaple.ts`). `staples` orörda. 98 tester, tsc grönt, validator godkänd efter 1 rättningsrunda.
 Kvar (MINDRE): basvara kan inte avmarkeras för vara som saknas i lagret (inställningsvy?); Snart slut döljs för alla basvaror medan viktvarors produktuppslag pågår; localStorage utan try/catch i ShoppingPage.test.tsx.
 
-## ✅ Steg 7–8 byggda (2026-12-14, ocommittat)
+## ✅ Steg 7–8 byggda (2026-12-14, committat 5141cab)
 `AddSheet` (features/inventory/AddSheet/) används av ItemFormPage, skanning, QuickCheckSheet och inköpslistan; PlusSheet söker i varuminnet. 1 048 tester, tsc grönt. Granskning: validator + codex-reviewer (agy-reviewer ej körd, Gemini-kvoten var slut), 5 VIKTIGA rättade. savedPlace före minne är avsiktligt.
 Kvar: ny oberoende granskning (agy-reviewer) efter rättningarna; Ångra-triggerfallet kräver migration 0041 (Lucas kör); dubblerad g/ml-hårdkodning kollad i QuickCheckSheet.
 
-## ✅ Granskning av steg 23–26 åtgärdad (2026-12-14, ocommittat)
+## ✅ Granskning av steg 23–26 åtgärdad (2026-12-14, committat c09c0be)
 De 5 VIKTIGA fynden är fixade och validerade (735 tester, tsc grönt): dubbelskanning kräver paus ≥700 ms + synlig produktvy + synkron busy-ref, `data-scan-through` på översta modalen i stället för global räknare, paginering i usage.ts, 90-dagarsfilter för topRemoved, KNOWN_PAGES kompletterad. Rester: RestockPrompt-fallback bara vid 23503, SavedRecipesPage delar på sista " – ", loggning av item_added (shopping, även Direkt) och recipe_opened (sökträff).
 Kvar: `inventory_count` loggas först med steg 12. Visning av loggens startdatum i användningsvyn (falska "används inte" första 60 dagarna). Testmocken för BottomSheet saknar aria-modal.
 ✅ Steg 6 (varuminne) byggt och granskat (2026-12-14, ocommittat). Migration `0036_item_memory.sql` körd av Lucas 2026-12-14. SQL-test (`item_memory.sql`, `date_kind.sql`) och alla 36 migrationer gröna mot lokal Postgres 17. Granskning: agy-reviewer, final-reviewer, validator, inga KRITISKA; rättat: trigger-WHEN (bara ändrade fält), 'other' skriver inte över minnet, blanksteg/NFC i SQL och JS, cache-invalidering, service_role-revoke, plats via placeKindForCategory. Uppskjutet: minnet för varor utan streckkod (ItemFormPage/PutAwayFields) hör till steg 7/8; Ångra-nollställning-kantfall; Map/useMemo i useItemMemory om minnet blir stort; savedPlace före minne. is_staple kommer med steg 13.
@@ -114,6 +126,10 @@ Ny look efter inspirationsbilden: tokens v5 (`design-system/tokens.json`, `node 
 Kvar: tourens spotlight hoppar i stället för att glida, `min-h-screen` på LoginPage/RequireAuth/InventoryFrame, svaga ikoner (korv, färs, mejeri/ost), 768/1024 ej kollade. Inget committat.
 
 ## 📍 Var vi är nu
+**2026-12-26 (senast):** A, B och E är fixade och provade lokalt, och 0044 är körd i produktion av Lucas. Klientändringarna och retroåtgärderna är committade (1d8bd31) på `fix/hushall-och-matsedel`, inte mergade eller deployade. Nästa uppgift: designomgörning med `/app-redesign:app-redesign`.
+
+**2026-12-26:** Förbättringar B (steg 1–26) är byggt, mergat och deployat, och migrationerna 0042/0043 är körda i produktion. Retroåtgärderna (migrationskontroll, typspärr, `db:save`/`db:restore`) är testade och committade (1d8bd31) på `fix/hushall-och-matsedel`. Äldre läge:
+
 Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, ingredienser som data, recipe-import) är mergat och live. Det som är kvar är manuell test på mobil (se testlistan överst) och uppföljning av öppna punkter.
 
 ## ✅ Klart
@@ -179,6 +195,20 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - v3+v4 (2026-12-01, PR #5 och #6 mergade, live på GitHub Pages, ej mobiltestat): designsystem v3/v4, TanStack Query, skeletons, rörelse (motion.ts), tillbaka-pil, HeroScene (tid på dygnet + årstid, ljus text på natten), Guide-rundtur (första gången, frågetecknet på Hem, "Visa guiden" i Inställningar; sedd sparas i localStorage per enhet), nya ikoner (96) och illustrationer. Meny: Hem, Lager, plus, Lista, Recept (Inställningar nås via länk på Hem). Gemini-granskad (tre smala körningar), KRITISK/VIKTIG åtgärdade. tsc, vitest 187 och build gröna. Videotest från mobil visade inga trasiga övergångar. Kvar: mobiltesta bottenark/övergångar/guide, bekräfta `fryst`→`snowflake`, ev. flytta guide-sedd till databasen (migration), `pt-20` om "Skriv ut lager" känns luftig.
 
 ## ⏭️ Nästa
+**Aktuellt 2026-12-26 (gäller före listan nedanför, som är äldre):**
+0. Designomgörning av appen med `/app-redesign:app-redesign` (ny session, önskemål från Lucas 2026-12-26). Riktningar och skiss först, ingen kod före Lucas OK. Punkt 4 (receptsidan) hör ihop med den.
+   - 2026-12-26: Lucas valde riktning C "Platsflikar" och godkände receptskissen. Byggplan: `docs/plans/2026-12-26-redesign-platsflikar.md`. Ingen designkod är skriven.
+   - ✅ Steg 0: filerna committade (1d8bd31) på `fix/hushall-och-matsedel`. Designen byggs på `feat/redesign-platsflikar`, som utgår från den. Inget pushat.
+   - Steg 1–3: tokens och typsnitt, platsfärg på ett ställe, delade komponenter.
+   - Steg 4–7: Lager, Ny vara, Recept (data för färgraden, sedan utseendet).
+   - Steg 8–10: skiss av Hem och Inköpslista (Lucas OK), bygg dem, sedan övriga vyer.
+   - Steg 11–13: genomgång av funktionslistan, granskning, merge och deploy (Lucas granskar).
+   - Väntar på Lucas: färger för Kryddhylla, Fruktskål och egna platser (förslag i planen).
+1. (✅ klart 2026-12-26) Testa det som inte är testat, lokalt i webbläsaren: flytta måltid, hela Inventera, bjuda in till hushåll, Nollställ lagret + Ångra, helt offline. Kvar därifrån: C, D och de mindre fynden (väntar på Lucas OK).
+2. Lucas beslutar: datumfältet (spara dagens datum direkt när det öppnas?) och makrovärden för biblioteksrecepten.
+3. Lucas provar på riktig iPhone: datumhjulet, och märken i realtid mellan två enheter.
+4. Receptsidans utseende och receptkvalitet (önskemål 2026-12-16): fråga Lucas vad som är dåligt, skiss och OK först.
+
 - **Receptbiblioteket:** migrationerna 0015–0022 är körda och `recipes` v8 och `recipe-import` v4 är deployade (2026-12-09, verify_jwt på, deployad kod identisk med lokal). Committat (d88a86f), mergat till `main` (f031832) och pushat. Kvar: läsa loggen för `recipes` efter nästa receptfråga.
 - Läs loggen för `recipes` (output_tokens, stop_reason) efter nästa receptfråga och bedöm Haikus kvalitet.
 - Bestäm om osäkra allergenkällor ska spärras: mörk choklad (mjölk), falafel (gluten, sesam), majonnäs (senap), ketchup, chilisåser, kryddmixer, bakpulver. Sparade recept saknar nyttighetsnivå och döljs när en nivå är vald.
@@ -225,6 +255,12 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - Nivåindikatorn har 36 px tryckyta på smala skärmar (avvägning, kan återställas till 44 px)
 
 ## 📓 Logg
+- 2026-12-26 – Provade flytta måltid, Inventera, inbjudan, Nollställ + Ångra och offline lokalt. Två allvarliga fynd (A och B), inget fixat än. Lokala databasen återställd.
+- 2026-12-26 – A, B och E fixade (Codex), nya tester (Sonnet), ocommittat. 0044 är inte körd i produktion. Kvar: C, D och mindre fynd.
+- 2026-12-26 – Beslut av Lucas: bara måltider från och med idag (svensk tid) spärrar byte av hushåll, äldre raderas med hushållet. 0044 ändrad och testad isolerat.
+- 2026-12-26 – B provad i appen med två lokala konton: recept och dagens måltid spärrar, gårdagens måltid spärrar inte och bytet fungerar. Databasen återställd, testkontot borttaget.
+- 2026-12-26 – Granskning (Gemini) av A, B och E: inga kritiska fynd. Fynd i B: varor märkta som basvara (`item_memory.is_staple`) spärrar inte byte av hushåll, fast texten säger att basvaror gör det; 0044 kollar bara `staples`. Åtgärdat efter Lucas OK: texterna säger nu grundvaror (listan som spärrar) och att märkningen Basvara inte följer med; 0044 oförändrad. Mindre: halvt tömt datumfält i Flytta måltid förblir tomt när man lämnar det.
+- 2026-12-26 – Lucas körde 0044 i produktion (SQL-editorn). Startprompt skriven för designomgörningen i ny session.
 - 2026-12-20 – Grill-me på enklare skanning, datumhjul och receptstandard. Plan i `docs/plans/2026-12-20-enklare-skanning.md` godkänd av Lucas. Ingen kod ändrad, ej committat.
 - 2026-12-12 – Radifyllningen är mergad till main och pushad. Unslop-fixar (stegare 48x56, kortare etiketter, fieldset utan överflöde). Bäst före går nu tillbaka till 2020: migration 0028 (`current_date - 3650`) körd i produktion via `db query -f` med Lucas OK, plus klientkontroll av datum och vikt före sparning och fler år i ExpiryPicker. Versionsetikett "v.N" uppe till höger (antal commits vid bygget, `fetch-depth: 0` i Pages-workflowen), commit 573bde9, v.78. Gren `feat/inline-radifyllning` finns kvar.
 - 2026-12-12 – Byggde radifyllning i Skanna flera (gren `feat/inline-radifyllning`, plan i `docs/plans/2026-12-12-inline-radifyllning.md`): nivå/antal/vikt och bäst före direkt på varje rad i Hittade och Okända, "Fler val" öppnar arket. Copilot skrev koden, Codex testerna. tsc rent, 597 tester gröna, testat i webbläsaren på 800 och 390 px. Ej committat, ingen migration.
@@ -329,17 +365,17 @@ Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara d
 - Steg 19 (2026-12-13): tsc rent, full vitest 85 filer / 955 tester gröna. Webbläsare 390/768/1024 px på /recept och startsidan: ingen horisontell scroll, bottennav täcker inget innehåll. Ej sett: lång chip-lista Snart slut (ingen data), Byt-dialogen och kandidatrader (kräver recept), receptval-arket, riktig iPad. unslop-audit ej körd, fynd ska visas för Lucas före åtgärd.
 - Steg 18: mindre fynd efter granskning rättade (decimalavrundning, behållen mängd vid byte, unika aria-labels, key på dialog, blandade enheter, sortering av förpackningar som behöver bedömas) med tester.
 
-## ✅ Steg 12 byggt och validerat (2026-12-15, ocommittat)
+## ✅ Steg 12 byggt och validerat (2026-12-15, committat cc93805)
 Inventeringsläge på `/inventera` (`features/inventory/Inventory/`, knapp "Inventera" på Hem). Plats → en vara i taget (först ut först) → Stämmer / nivå / antal / Finns inte (inköpslistefråga vid sista exemplaret) → sammanfattning. `track('inventory_count')` per klar plats, ingen migration. Byggt av Codex, validator godkände efter 1 rättningsrunda: 137 tester, tsc grönt. Ingen separat granskning (nivå Mellan).
 Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarliggande actionError kan synas över sammanfattningen om kön töms via bakgrundsuppdatering.
 
-## ✅ Steg 11 byggt och validerat (2026-12-15, ocommittat)
+## ✅ Steg 11 byggt och validerat (2026-12-15, committat cc93805)
 - Migration `0037_merge_spice_into_pantry.sql` (KÖRD i produktion 2026-12-16, verifierad: inga spice-platser, places_no_spice finns, alla hushåll har Skafferi, create_household uppdaterad). Testad lokalt mot Postgres 17 (`supabase/tests/merge_spice_into_pantry.sql` OK, idempotent). Lucas kör den själv i SQL-editorn efter backup; psql-testet körs aldrig i editorn.
 - Klienten tål att 0037 inte körts (döljer tomma spice-platser, mappar Kryddor→Skafferi). Export, backup och ångra använder hela platslistan. Kör 0037 före eller samtidigt med deploy.
 - Granskad: validator, agy-reviewer, codex-reviewer, omvalidering GODKÄND (390 tester, tsc grönt).
 - MINDRE kvar: SettingsPage saknar eget test, felmeddelande saknas när placesQuery/staplesError stänger av Nollställ, ItemFormPage/PutAwayFields mappar inte spice→pantry före 0037, `/inventera` saknas i KNOWN_PAGES.
 
-## ✅ Steg 14–16 byggda (2026-12-16, ocommittat)
+## ✅ Steg 14–16 byggda (2026-12-16, committat 9a147bb)
 - 14: `src/features/recipes/RecipeView/` (types, adapters, RecipeView) inkopplad i RecipesPage, SavedRecipesPage, LibraryHits. Biblioteksrecept kan lagas utan att sparas (knapp "Matlagningsläge").
 - 15: makron per portion (`RecipeMacros`, `macros.ts`) i edge-funktionen `recipes` (ogiltiga makron släpper receptet igenom som null). **Lucas deployar `recipes` och `recipe-import`.**
 - 16: migration `0039_recipe_macros.sql` (SKRIVEN, KÖRD 2026-12-16 och verifierad av Lucas; `macros jsonb` + CHECK på saved_recipes och library_recipes), `supabase/tests/recipe_macros.sql` (aldrig körd), `recipe-import` ber om makron. Koden läser kolumnen `macros`: 0039 är körd, klienten och edge-funktionerna `recipes` och `recipe-import` kan deployas.
@@ -364,3 +400,7 @@ Kvar (MINDRE): `/inventera` saknas i KNOWN_PAGES i `settings/usage.ts`; kvarligg
 - 2026-12-16: Receptläge "Kopiera prompt" (standard) eller "Vad kan jag laga?" i Inställningar (localStorage, src/lib/recipeMode.ts). Ny promptExport.ts bygger vanlig-text-prompt med val, lager (utgång först), grundvaror, profil och svarsinstruktioner. Validator OK (tsc rent, 1 127 tester), webbläsarkontroll OK. Committat fa45bcc. Själva receptkvaliteten (modell/prompt i edge-funktionen) och receptsidans utseende kvarstår.
 - 2026-12-16: Knapp "Kopiera och öppna Gemini" (kopierar, öppnar gemini.google.com/app i ny flik bara om kopieringen lyckades). tsc rent, 259 recepttester gröna. Ej provad i webbläsaren (lokala Supabase låg nere). Committat och pushat be84f52.
 - 2026-12-20: Retro efter Enklare skanning + snabbval. Åtgärder: tsc direkt efter refaktor, Docker-start, simulatorn för streckkoder, `window.__confirmMs` för att prova Ångra, deployrad överst. Önskemålet om att flytta varor är byggt (snabbval).
+- 2026-12-26: Retro efter genomtestningen. Byggt: migrationskontroll före `npm run dev`, typspärr så att `updateItem` inte kan ändra datum utan datumtyp (använd `updateItemDate`), `db:save`/`db:restore`, och skillsen `new`/`progress` jämför nu med `git log`. Äldre "ocommittat" längre upp i filen är historik, `git log` gäller.
+- 2026-12-26: Sessionsbyte. Statusrader för steg 6–8, 11–12, 14–16 och 18–26 stämda mot git, aktuell Nästa-lista inlagd.
+- 2026-12-26: Designomgörning: tre riktningar ritade i Subframe, C "Platsflikar" vald, provad på Ny vara och Recept. Byggplan skriven. Färgraden i recept behöver ingen ny datahämtning, `matchPantry` returnerar redan varan med `place_id`. Ingen appkod ändrad, inget committat.
+- 2026-12-26: Rättningarna och retroåtgärderna committade (1d8bd31) på `fix/hushall-och-matsedel`, designgrenen skapad. `tsc -b` och 1196 tester gröna. Inget pushat eller deployat.
