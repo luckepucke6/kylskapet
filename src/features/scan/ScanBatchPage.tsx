@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { BottomSheet } from '../../components/Motion/BottomSheet';
+import { VersionBadge } from '../../components/VersionBadge';
 import { useBarcodeReceiver } from '../../components/BarcodeInput/BarcodeInputProvider';
 import { useHousehold } from '../auth/useHousehold';
 import { fetchItems } from '../inventory/api';
@@ -572,39 +573,38 @@ export function ScanBatchPage() {
       ref={mainRef}
       id="main-content"
       tabIndex={-1}
-      className="mx-auto min-h-screen max-w-5xl px-6 pb-[var(--scan-footer-height,var(--space-6))] pt-8 outline-none md:px-8"
+      className="sk-scan mx-auto max-w-5xl px-5 pb-[calc(var(--scan-footer-height,0px)+var(--space-6))] pt-2 wrap-anywhere outline-none md:px-8"
     >
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-2 md:flex-nowrap md:gap-4">
-        <div className="min-w-0 flex-1 basis-56">
-          <Link className="sk-text-link" to="/lager">Till lagret</Link>
-          <h1 className="sk-title-1 mt-2">Batchskanning</h1>
+      <header className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
+        <div className="min-w-0 flex-1">
+          <Link className="sk-soon-link" to="/lager">Till lagret</Link>
+          <h1 className="sk-title-1 mb-2!">Batchskanning</h1>
           <p className="sk-small">Skanna flera varor och lägg till dem samtidigt.</p>
           <p className="sk-small mt-1">
             När skannern är ansluten visas inte skärmtangentbordet. Tryck på tangentbordsknappen i nedre hörnet för att få fram det.
           </p>
         </div>
-        <Button className="min-h-14 min-w-12 shrink-0 whitespace-nowrap" onClick={() => void startScanning()} disabled={started || householdLoading || !householdId}>
+        <Button className="shrink-0" onClick={() => void startScanning()} disabled={started || householdLoading || !householdId}>
           {started ? 'Skanning startad' : 'Starta skanning'}
         </Button>
       </header>
 
       {!started && scannedEarly && (
-        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="status">
+        <p className="sk-notice" role="status">
           Tryck på Starta skanning först och skanna sedan varan igen.
         </p>
       )}
 
       {(householdError || placesError || settingsError || loadError) && (
-        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
+        <p className="sk-notice" role="alert">
           {householdError || placesError || settingsError || loadError}
         </p>
       )}
       {storageError && (
-        <div className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired">
+        <div className="sk-notice flex flex-col gap-2">
           <p role="alert">{storageError} Skanningskön är inte säkrad på den här enheten.</p>
           <Button
             variant="secondary"
-            className="min-h-14"
             disabled={saving || blockedAttempt || !householdId || hydratedHousehold !== householdId}
             onClick={() => householdId && persistQueue(householdId, queueRef.current)}
           >
@@ -613,7 +613,7 @@ export function ScanBatchPage() {
         </div>
       )}
       {saveError && (
-        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
+        <p className="sk-notice" role="alert">
           {saveError}
         </p>
       )}
@@ -639,17 +639,17 @@ export function ScanBatchPage() {
         </p>
       )}
       {waitingScansFull && waitingScanCount >= MAX_BATCH_SCANS && (
-        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
+        <p className="sk-notice" role="alert">
           Väntelistan är full. Den senaste skanningen kunde inte köas.
         </p>
       )}
       {queueScans >= MAX_BATCH_SCANS && (
-        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
+        <p className="sk-notice" role="alert">
           Kön är full ({MAX_BATCH_SCANS} skanningar). Spara innan du skannar fler.
         </p>
       )}
       {queueScans < MAX_BATCH_SCANS && queue.rows.length >= 180 && (
-        <p className="mb-4 rounded-lg bg-status-expired-bg p-4 text-status-expired" role="alert">
+        <p className="sk-notice" role="alert">
           {queue.rows.length >= MAX_BATCH_ROWS
             ? 'Kön är full (200 rader). Spara innan du skannar fler.'
             : `${queue.rows.length} av ${MAX_BATCH_ROWS} rader. Spara kön innan du skannar fler.`}
@@ -719,8 +719,10 @@ export function ScanBatchPage() {
         />
       )}
 
-      <div ref={footerRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg px-6 py-2 md:px-8">
-        <div className="mx-auto flex max-w-5xl flex-col gap-1">
+      {/* Sidans bottenpadding följer den fasta sidfotens höjd. */}
+      <VersionBadge className="-mb-6!" />
+      <div ref={footerRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg pt-2 pb-[max(var(--space-2),env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 md:px-8">
           {quickPanelRow && (
             <div className="max-h-[45dvh] overflow-y-auto">
               <QuickEntryPanel
@@ -752,20 +754,19 @@ export function ScanBatchPage() {
               Högst {MAX_BATCH_ROWS} rader och {MAX_BATCH_SCANS} skanningar per batch. Övriga rader blir kvar i kön.
             </p>
           )}
-          <div className="flex items-center justify-between gap-4">
-            <span className="font-medium">Hittade varor: {foundCount}</span>
-            <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="sk-small">Hittade varor: {foundCount}</span>
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
               {legacyLock && (
                 <Button
                   variant="secondary"
-                  className="min-h-14"
                   disabled={saving || hydratedHousehold !== householdId}
                   onClick={removeLegacyLock}
                 >
                   Ta bort låset
                 </Button>
               )}
-              <Button className="min-h-14 min-w-12" disabled={!canSend} onClick={() => void addAll()}>
+              <Button disabled={!canSend} onClick={() => void addAll()}>
                 {saving
                   ? 'Lägger till…'
                   : legacyLock

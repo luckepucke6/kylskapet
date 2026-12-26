@@ -162,7 +162,14 @@ function RoutedApp({
           instantIn={pop || shared}
         >
           <Routes location={routeLocation}>
-            {import.meta.env.DEV && <Route path="/dev/gallery" element={<Gallery />} />}
+            {import.meta.env.DEV && (
+              <Route path="/dev/gallery" element={
+                <>
+                  <Gallery />
+                  <VersionBadge className="-mt-10!" />
+                </>
+              } />
+            )}
             <Route element={<RequireAuth><Outlet /></RequireAuth>}>
               <Route path="/" element={<HomePage />} />
               <Route path="/lager" element={<InventoryPage />} />
@@ -178,9 +185,9 @@ function RoutedApp({
               <Route path="/lista" element={<ShoppingPage />} />
               <Route path="/skanna" element={
                 <>
-                  <div className="mx-auto max-w-5xl px-6 pt-6 md:px-8">
+                  <div className="mx-auto max-w-5xl px-5 pt-8 md:px-8">
                     <Link
-                      className="sk-btn sk-btn--secondary min-h-14! min-w-12"
+                      className="sk-btn sk-btn--secondary w-full sm:w-auto"
                       to="/vara/ny"
                       state={{ backgroundLocation: routeLocation }}
                     >
@@ -227,7 +234,6 @@ function BarcodeInputApp() {
         onCloseQuickCheck={() => setFallbackBarcode(null)}
       />
       {import.meta.env.DEV && session && <ScanSimulator />}
-      <VersionBadge />
     </BarcodeInputProvider>
   );
 }

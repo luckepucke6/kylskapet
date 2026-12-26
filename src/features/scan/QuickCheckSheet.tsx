@@ -315,7 +315,7 @@ export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
   const sheet = (
     <BottomSheet label="Snabbkoll" onClose={onClose} scanThrough>
       {(requestClose) => (
-        <div className="flex flex-col gap-4">
+        <div className="sk-item-form wrap-anywhere">
           <h2 className="sk-title-2">Snabbkoll</h2>
           {householdLoading || !householdId ? (
             <p className="sk-small">{householdError ?? 'Hämtar hushållet…'}</p>
@@ -338,19 +338,19 @@ export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
                 onCancel={() => { setRescuing(false); setScanNotice(null); }}
               />
             ) : (
-              <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-                <p className="m-0 font-medium">{result.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
+              <div className="sk-section flex flex-col gap-2">
+                <p className="sk-title-3">{result.status === 'unknown' ? 'Okänd streckkod' : 'Uppslaget misslyckades'}</p>
                 <p className="m-0 sk-small">{rescueBarcode}</p>
                 {result.status === 'unknown' ? (
                   <p className="m-0 sk-small">Produkten kunde inte hittas.</p>
                 ) : (
-                  <p className="m-0 sk-small text-status-expired" role="alert">{result.message}</p>
+                  <p className="sk-notice" role="alert">{result.message}</p>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" className="min-h-14! min-w-12" disabled={busy} onClick={() => setLookupAttempt((value) => value + 1)}>
+                  <Button variant="secondary" disabled={busy} onClick={() => setLookupAttempt((value) => value + 1)}>
                     Försök igen
                   </Button>
-                  <Button variant="secondary" className="min-h-14! min-w-12" disabled={busy} onClick={() => void openManualEntry()}>
+                  <Button variant="secondary" disabled={busy} onClick={() => void openManualEntry()}>
                     Fyll i själv
                   </Button>
                 </div>
@@ -364,7 +364,7 @@ export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
                 <p className="m-0 sk-small">{product.barcode}</p>
               </div>
               {(itemsError || placesError) && (
-                <p className="sk-small text-status-expired" role="alert">{itemsError || placesError}</p>
+                <p className="sk-notice" role="alert">{itemsError || placesError}</p>
               )}
               {/* Plats */}
               <Chips
@@ -387,7 +387,7 @@ export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
                       key={entry.id}
                       type="button"
                       disabled={busy || itemsLoading}
-                      className={`min-h-14 min-w-12 rounded-xl border bg-surface px-4 text-left ${choosing ? 'border-ink' : 'border-border'}`}
+                      className={`min-h-11 border bg-surface px-3 py-2 text-left ${choosing ? 'border-ink' : 'border-border'}`}
                       onClick={() => void runAction(() => removeOne(entry))}
                     >
                       {stockLabel(entry, places.find((place) => place.id === entry.place_id)?.name ?? 'okänd plats')}
@@ -399,23 +399,22 @@ export function QuickCheckSheet({ barcode, onClose, onScanOther }: {
                 {existingItems.length > 0 && (
                   <Button
                     variant="secondary"
-                    className="min-h-14! min-w-12"
                     disabled={busy || itemsLoading}
                     onClick={() => (existingItems.length === 1 ? void runAction(() => removeOne(existingItems[0])) : setChoosing(true))}
                   >
                     Ta bort
                   </Button>
                 )}
-                <Button className="min-h-14! min-w-12" disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
+                <Button disabled={busy || placesLoading || !addPlace} onClick={() => void runAction(() => addOne(product))}>
                   Lägg in
                 </Button>
               </div>
             </>
           ) : null}
-          {lookupError && <p className="sk-small text-status-expired" role="alert">{lookupError}</p>}
+          {lookupError && <p className="sk-notice" role="alert">{lookupError}</p>}
           {actionMessage && <p className="sk-small" role="status">{actionMessage}</p>}
           {scanNotice && <p className="sk-small" role="status">{scanNotice}</p>}
-          <Button variant="secondary" className="min-h-14! min-w-12" onClick={requestClose}>Stäng</Button>
+          <Button variant="secondary" onClick={requestClose}>Stäng</Button>
           {confirmOutlet && <div ref={confirmOutlet} />}
         </div>
       )}

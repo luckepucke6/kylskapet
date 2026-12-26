@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../../components/Button';
 import { Stepper } from '../../../components/Choice/Choice';
 import { displayLevel, getLevelLabel, levelChoices, type LevelChoice } from '../../../lib/levels';
+import { getPlaceLook } from '../../../lib/placeLook';
 import { keys } from '../../../lib/queryKeys';
 import { track } from '../../../lib/track';
 import { useHousehold } from '../../auth/useHousehold';
@@ -48,20 +49,21 @@ function ItemReview({
   }, []);
 
   return (
-    <article className="sk-card flex flex-col gap-3">
+    <article className="sk-section flex flex-col gap-4">
       <h3 ref={heading} tabIndex={-1} className="sk-title-2">{item.name}</h3>
       {item.expires_on && (
         <p className="sk-small">{dateKindLabel(item.date_kind)} <time dateTime={item.expires_on}>{item.expires_on}</time></p>
       )}
       {item.qty_type === 'weight' && item.amount !== null && <p>{item.amount.toLocaleString('sv-SE')} {item.unit}</p>}
-      <fieldset disabled={busy} className="flex flex-col gap-3">
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
         <Button onClick={onConfirm} disabled={countChanged}>Stämmer</Button>
         {item.qty_type === 'level' && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Nivå">
+          <div className="sk-segctl sk-inventory-level" role="group" aria-label="Nivå">
             {levelChoices.map((choice) => (
               <Button
                 key={choice}
-                variant={level === choice ? 'soft' : 'secondary'}
+                variant="secondary"
+                className={level === choice ? 'on' : ''}
                 aria-pressed={level === choice}
                 disabled={level === choice}
                 onClick={() => onLevelChange(choice)}
@@ -168,25 +170,30 @@ export function Inventory() {
   }
 
   return (
-    <InventoryFrame title="Inventera" active="pantry">
-      <div>
-        <Link className="sk-text-link inline-flex min-h-14 min-w-12 items-center" to="/">
-          {finished ? 'Till Hem' : 'Avbryt'}
-        </Link>
-      </div>
+    <InventoryFrame
+      title="Inventera"
+      active="pantry"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <h1>Inventera</h1>
+          <Link className="sk-soon-link mr-10" to="/">{finished ? 'Till Hem' : 'Avbryt'}</Link>
+        </header>
+      )}
+    >
       {dialog}
       {!review ? (
-        <section className="flex flex-col gap-3" aria-labelledby="inventory-places">
+        <section className="flex flex-col gap-4" aria-labelledby="inventory-places">
           <h2 ref={stepHeading} tabIndex={-1} className="sk-title-2" id="inventory-places">Välj plats</h2>
           {pending ? <p aria-busy="true" className="sk-small">Hämtar platser och varor…</p>
             : selectionError ? <ErrorMessage>{selectionError}</ErrorMessage>
             : choices.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {choices.map(({ place, rows }) => (
                   <button
                     key={place.id}
                     type="button"
-                    className="sk-card flex flex-col gap-2 text-left"
+                    className="flex min-h-14 cursor-pointer flex-col gap-1 border-t-4 py-3 text-left"
+                    style={{ borderColor: getPlaceLook(place.name).color }}
                     onClick={() => start(place, rows)}
                   >
                     <span className="sk-title-3">{place.name}</span>
@@ -197,19 +204,25 @@ export function Inventory() {
             ) : <EmptyMessage>Det finns inga platser kvar att inventera.</EmptyMessage>}
         </section>
       ) : (
-        <section className="flex flex-col gap-3" aria-labelledby="inventory-place">
+        <section className="flex flex-col gap-2" aria-labelledby="inventory-place">
           <h2 ref={stepHeading} tabIndex={-1} className="sk-title-2" id="inventory-place">
             {finished ? `Klart för ${review.place.name}` : review.place.name}
           </h2>
           <p role="status" className="sk-small">{remaining.length} kvar av {total}</p>
           <div
-            className="h-[5px] overflow-hidden rounded-pill bg-border"
+            className="h-1 bg-border"
             role="progressbar"
             aria-label="Inventeringens framsteg"
             aria-valuenow={review.reviewed}
             aria-valuemax={total}
           >
-            <div className="h-full rounded-pill bg-ink" style={{ width: `${total ? 100 * review.reviewed / total : 100}%` }} />
+            <div
+              className="h-full"
+              style={{
+                backgroundColor: getPlaceLook(review.place.name).color,
+                width: `${total ? 100 * review.reviewed / total : 100}%`,
+              }}
+            />
           </div>
           {actionError && <ErrorMessage>{actionError}</ErrorMessage>}
           {item ? (
@@ -223,7 +236,7 @@ export function Inventory() {
               onDelete={() => void answer('saknades', () => removeItem(item))}
             />
           ) : (
-            <div className="sk-card flex flex-col gap-3">
+            <div className="sk-section flex flex-col gap-4">
               <ul>
                 <li>{review.results.stämde} stämde</li>
                 <li>{review.results.ändrades} ändrades</li>

@@ -82,7 +82,7 @@ export function ResetInventoryDialog({
         </p>
         <p className="m-0 text-ink-muted">En JSON-kopia laddas ner när nollställningen är klar. Appen sparar också en egen kopia i 30 dagar som du kan ångra från.</p>
         {error && (
-          <p role="alert" className="rounded-lg bg-status-expired-bg p-3 font-bold text-status-expired">
+          <p role="alert" className="sk-notice">
             {error}
           </p>
         )}
@@ -90,15 +90,15 @@ export function ResetInventoryDialog({
           Skriv NOLLSTÄLL för att bekräfta
           <input
             autoComplete="off"
-            className="min-h-12 rounded-lg border border-border bg-surface px-3 text-ink"
+            className="sk-add-form__input w-full flex-none"
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
           />
         </label>
         <Button
           type="button"
-          variant="danger"
-          className="min-h-12"
+          variant="primary"
+          className="min-h-12 wrap-anywhere"
           disabled={busy || confirmation.trim() !== 'NOLLSTÄLL'}
           onClick={() => void submitReset()}
         >

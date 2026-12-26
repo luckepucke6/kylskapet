@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { VersionBadge } from '../../components/VersionBadge';
 import { Icon } from '../../icons';
 import { supabase } from '../../lib/supabase';
 
@@ -57,13 +58,10 @@ export function LoginPage() {
     }
   }
 
-  const inputClass =
-    'h-14 w-full rounded-md border border-border bg-surface px-4 text-ink placeholder:text-ink-muted';
-
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-card">
-        <h1 className="sk-title-1 text-ink">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-8">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 wrap-anywhere">
+        <h1 className="sk-title-1 border-b border-border pb-3">
           {isLogin ? 'Logga in' : 'Skapa konto'}
         </h1>
         <input
@@ -74,7 +72,7 @@ export function LoginPage() {
           aria-label="E-post"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={inputClass}
+          className="sk-add-form__input w-full flex-none"
         />
         <input
           type="password"
@@ -85,18 +83,18 @@ export function LoginPage() {
           aria-label="Lösenord"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className={inputClass}
+          className="sk-add-form__input w-full flex-none"
         />
         {error && (
-          <p role="alert" className="text-status-expired">
+          <p role="alert" className="sk-notice">
             {error}
           </p>
         )}
-        {info && <p className="text-ink-muted">{info}</p>}
+        {info && <p className="sk-small">{info}</p>}
         <button
           type="submit"
           disabled={busy}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-pill bg-ink font-bold text-on-ink disabled:opacity-60"
+          className="sk-btn sk-btn--large"
         >
           <Icon name={isLogin ? 'chevron-right' : 'plus'} />
           {busy ? 'Vänta…' : isLogin ? 'Logga in' : 'Skapa konto'}
@@ -108,11 +106,12 @@ export function LoginPage() {
             setError(null);
             setInfo(null);
           }}
-          className="h-12 text-ink-muted underline"
+          className="sk-soon-link justify-center"
         >
           {isLogin ? 'Ny här? Skapa konto' : 'Har du konto? Logga in'}
         </button>
       </form>
+      <VersionBadge className="-mb-6!" />
     </main>
   );
 }

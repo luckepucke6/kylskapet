@@ -7,10 +7,10 @@ import { fetchUsageEvents, summarizeUsage, type UsageRow } from './usage';
 
 function Table({ title, rows, empty }: { title: string; rows: UsageRow[]; empty: string }) {
   return (
-    <section className="sk-card flex flex-col gap-3">
+    <section className="sk-section flex flex-col gap-3">
       <h2 className="sk-title-2 m-0">{title}</h2>
       {rows.length === 0 ? <p className="sk-small m-0">{empty}</p> : (
-        <table className="w-full text-left">
+        <table className="sk-usage">
           <thead>
             <tr className="sk-small"><th scope="col">Funktion</th><th scope="col">30 dagar</th><th scope="col">90 dagar</th></tr>
           </thead>
@@ -35,8 +35,16 @@ export function UsagePage() {
   const summary = useMemo(() => (data ? summarizeUsage(data) : null), [data]);
 
   return (
-    <InventoryFrame back title="Användning" active="home">
-      <BackButton />
+    <InventoryFrame
+      title="Användning"
+      active="home"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <BackButton className="sk-back-button--inline" />
+          <h1>Användning</h1>
+        </header>
+      )}
+    >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error.message}</ErrorMessage>}
       {(householdLoading || isLoading) && <p className="sk-small" aria-busy="true">Hämtar användning…</p>}
@@ -44,17 +52,17 @@ export function UsagePage() {
         <>
           <Table title="Sidor" rows={summary.pages} empty="Inga sidbesök än." />
           <Table title="Handlingar" rows={summary.actions} empty="Inga handlingar än." />
-          <section className="sk-card flex flex-col gap-3">
+          <section className="sk-section flex flex-col gap-3">
             <h2 className="sk-title-2 m-0">Används inte</h2>
             <p className="sk-small m-0">Sidor utan besök på 60 dagar.</p>
             {summary.unusedPages.length === 0 ? <p className="m-0">Alla sidor har använts.</p> : (
-              <ul className="m-0 pl-5">{summary.unusedPages.map((p) => <li key={p}>{p}</li>)}</ul>
+              <ul className="list-disc pl-5">{summary.unusedPages.map((p) => <li key={p}>{p}</li>)}</ul>
             )}
           </section>
-          <section className="sk-card flex flex-col gap-3">
+          <section className="sk-section flex flex-col gap-3">
             <h2 className="sk-title-2 m-0">Tas bort oftast</h2>
             {summary.topRemoved.length === 0 ? <p className="sk-small m-0">Inga borttagna varor än.</p> : (
-              <ol className="m-0 pl-5">{summary.topRemoved.map((r) => <li key={r.name}>{r.name} ({r.count})</li>)}</ol>
+              <ol className="list-decimal pl-5">{summary.topRemoved.map((r) => <li key={r.name}>{r.name} ({r.count})</li>)}</ol>
             )}
           </section>
         </>

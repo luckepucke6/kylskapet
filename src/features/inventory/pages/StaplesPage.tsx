@@ -87,36 +87,44 @@ export function StaplesPage() {
   }
 
   return (
-    <InventoryFrame back title="Alltid hemma" active="home">
-      <BackButton />
+    <InventoryFrame
+      title="Alltid hemma"
+      active="home"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <BackButton className="sk-back-button--inline" />
+          <h1>Alltid hemma</h1>
+        </header>
+      )}
+    >
       <p className="text-ink-muted">Grundvaror finns alltid hemma och behöver ingen mängd.</p>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {loadError && <ErrorMessage>{loadError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      <form className="flex gap-2" onSubmit={(event) => void submit(event)}>
+      <form className="sk-add-form" onSubmit={(event) => void submit(event)}>
         <input
           required
           aria-label="Namn på grundvara"
           placeholder="Lägg till grundvara"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="min-h-14 min-w-0 flex-1 rounded-lg border border-border bg-surface px-4 text-ink"
+          className="sk-add-form__input"
         />
-        <button type="submit" aria-label="Lägg till" disabled={Boolean(addingName)} className="min-h-14 rounded-pill bg-ink px-5 font-bold text-on-ink disabled:opacity-60">
+        <button type="submit" aria-label="Lägg till" disabled={Boolean(addingName)} className="sk-btn sk-btn--primary">
           Lägg till
         </button>
       </form>
       <section className="flex flex-col gap-2">
-        <h2 className="sk-title-3">Välj från lagret</h2>
+        <h2 className="sk-title-2">Välj från lagret</h2>
         {itemsPending ? (
-          <div className="flex flex-wrap gap-2" aria-busy="true">
+          <div className="sk-chips" aria-busy="true">
             {[0, 1, 2, 3, 4].map((index) => (
-              <Skeleton key={index} visible={showItemsSkeletons} height={42} width={index % 2 ? 100 : 76} className="rounded-pill" />
+              <Skeleton key={index} visible={showItemsSkeletons} height={44} width={index % 2 ? 100 : 76} className="rounded-md" />
             ))}
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="sk-chips">
             {items
               .filter((item) => !staples.some((staple) => namesMatch(item.name, staple.name)))
               .filter((item, index, candidates) => (
@@ -128,7 +136,7 @@ export function StaplesPage() {
                   type="button"
                   disabled={Boolean(addingName)}
                   onClick={() => void add(item.name)}
-                  className="rounded-pill border border-border bg-surface px-4 py-2 text-ink disabled:opacity-60"
+                  className="sk-quick-chip disabled:opacity-60"
                 >
                   {item.name}
                 </button>
@@ -137,11 +145,11 @@ export function StaplesPage() {
         )}
       </section>
       {staplesPending ? (
-        <ul className="flex list-none flex-col gap-3 p-0" aria-busy="true">
+        <ul className="sk-home-links" aria-busy="true">
           {[0, 1, 2].map((index) => (
             <li
               key={index}
-              className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 shadow-card"
+              className="gap-3 py-2"
               style={{ visibility: showStaplesSkeletons ? 'visible' : 'hidden' }}
             >
               <Skeleton variant="line" width={`${45 + index * 10}%`} height={16} />
@@ -149,21 +157,21 @@ export function StaplesPage() {
           ))}
         </ul>
       ) : staples.length ? (
-        <ul className="flex list-none flex-col gap-3 p-0">
+        <ul className="sk-home-links">
           {staples.map((staple) => (
-            <li key={staple.id} className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 shadow-card">
-              <div className="flex-1">
-                <span className="font-bold">{staple.name}</span>
+            <li key={staple.id} className="gap-3 py-2">
+              <div className="min-w-0 flex-1 font-normal">
+                <span className="sk-title-3">{staple.name}</span>
                 <div className="sk-small text-ink-muted">{stockSummary(items, staple.name)}</div>
                 {isGroupLow(items.filter((item) => namesMatch(staple.name, item.name))) && (
-                  <span className="sk-small text-status-expired">Snart slut</span>
+                  <span className="text-sm font-bold">Snart slut</span>
                 )}
               </div>
               <button
                 type="button"
                 aria-label={`Ta bort ${staple.name}`}
                 onClick={() => void remove(staple.id, staple.name)}
-                className="grid h-11 w-11 place-items-center rounded-pill bg-surface-muted text-ink"
+                className="sk-round shrink-0"
               >
                 <Icon name="trash" />
               </button>

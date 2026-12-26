@@ -57,7 +57,7 @@ export function AddMealSheet({
 
   return (
     <BottomSheet label="Lägg till rätt" onClose={onClose}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 wrap-anywhere">
         <h2 className="sk-title-2 m-0">Lägg till rätt</h2>
         <SegmentedControl
           label="Välj hur du vill lägga till"
@@ -68,18 +68,18 @@ export function AddMealSheet({
           value={tab}
           onChange={setTab}
         />
-        {error && <p role="alert" className="rounded-lg bg-status-expired-bg p-3 font-bold text-status-expired">{error}</p>}
+        {error && <p role="alert" className="sk-notice">{error}</p>}
 
         {tab === 'favorites' ? (
           <>
             {favorites.length ? (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <ul className="sk-home-links sk-favorites">
                 {favorites.map((recipe) => {
                   return (
                     <li key={recipe.id}>
                       <Button
                         variant="secondary"
-                        className="w-full justify-start text-left"
+                        className="w-full text-left wrap-anywhere"
                         disabled={busy}
                         onClick={() => void add({
                           day,
@@ -101,7 +101,7 @@ export function AddMealSheet({
             )}
           </>
         ) : (
-          <form className="flex flex-col gap-4" onSubmit={submitFreeText}>
+          <form className="flex flex-col gap-4 wrap-anywhere" onSubmit={submitFreeText}>
             <label className="flex flex-col gap-2 font-bold">
               Rättens namn
               <input
@@ -110,7 +110,7 @@ export function AddMealSheet({
                 maxLength={200}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                className="min-h-12 rounded-lg border border-border bg-surface px-3 text-ink"
+                className="sk-add-form__input w-full flex-none"
               />
             </label>
             <label className="flex flex-col gap-2 font-bold">
@@ -119,7 +119,7 @@ export function AddMealSheet({
                 value={missing}
                 onChange={(event) => setMissing(event.target.value)}
                 rows={3}
-                className="rounded-lg border border-border bg-surface p-3 text-ink"
+                className="w-full rounded-md border border-ink p-3 font-normal"
               />
             </label>
             <Button type="submit" disabled={busy}>Lägg till</Button>

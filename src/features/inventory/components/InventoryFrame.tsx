@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useIsPresent } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { BottomNav, type BottomNavTab } from '../../../components/BottomNav';
+import { VersionBadge } from '../../../components/VersionBadge';
 
 const TINT: Record<BottomNavTab, string> = {
   home: 'sage',
@@ -51,6 +52,8 @@ export function InventoryFrame({
           </header>
         )}
         <div className="flex flex-col gap-5">{children}</div>
+        {/* Använd det befintliga mellanrummet ovanför bottenmenyn. */}
+        <VersionBadge className="-mb-6!" />
         <BottomNav active={active} onAdd={() => navigate('/vara/ny')} />
       </main>
     </>

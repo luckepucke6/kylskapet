@@ -56,7 +56,7 @@ export function ShortcutSettings() {
 
   return (
     <section
-      className="sk-card flex flex-col gap-4"
+      className="sk-section flex flex-col gap-4"
       aria-labelledby="settings-shortcuts"
       data-shortcut-recording={recordingId ? 'true' : undefined}
     >
@@ -64,7 +64,7 @@ export function ShortcutSettings() {
         <h2 className="sk-title-2" id="settings-shortcuts">Kortkommandon</h2>
         <Button
           type="button"
-          variant="soft"
+          variant="secondary"
           disabled={isDefault}
           onClick={() => {
             setRecordingId(null);
@@ -79,20 +79,20 @@ export function ShortcutSettings() {
         Sparade på den här enheten. Välj <strong>Ändra</strong> och tryck valfri tangent eller kombination (Esc avbryter).
       </p>
 
-      <ul className="m-0 flex list-none flex-col divide-y divide-border/60 p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
         {SHORTCUT_DEFINITIONS.map((def) => {
           const current = bindings[def.id];
           const isRecording = recordingId === def.id;
           return (
             <li key={def.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
               <span className="font-medium text-ink">{def.label}</span>
-              <div className="flex items-center gap-2">
-                <kbd className="min-w-14 rounded bg-surface px-2.5 py-1 text-center text-sm font-bold text-ink shadow-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <kbd className="sk-keycap">
                   {isRecording ? 'Tryck tangent…' : formatShortcutBinding(current)}
                 </kbd>
                 <Button
                   type="button"
-                  variant={isRecording ? 'primary' : 'soft'}
+                  variant={isRecording ? 'primary' : 'secondary'}
                   onClick={() => {
                     setStatusMessage(null);
                     setRecordingId((prev) => (prev === def.id ? null : def.id));
@@ -103,7 +103,7 @@ export function ShortcutSettings() {
                 {current !== null && !isRecording && (
                   <Button
                     type="button"
-                    variant="soft"
+                    variant="secondary"
                     aria-label={`Rensa genväg för ${def.label}`}
                     onClick={() => {
                       setBinding(def.id, null);
@@ -122,7 +122,7 @@ export function ShortcutSettings() {
       {statusMessage && (
         <p
           role={statusMessage.error ? 'alert' : 'status'}
-          className={statusMessage.error ? 'sk-small m-0 text-status-expired' : 'sk-pill sk-pill--ok self-start'}
+          className={statusMessage.error ? 'sk-notice' : 'sk-small self-start'}
         >
           {statusMessage.text}
         </p>

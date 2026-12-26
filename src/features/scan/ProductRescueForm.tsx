@@ -354,7 +354,7 @@ export function ProductRescueForm({
 
   if (!editing) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="sk-scan-photo flex flex-col gap-4 wrap-anywhere">
         <div>
           <h2 className="sk-title-2">Rädda okänd vara</h2>
           <p className="sk-small">{barcode}</p>
@@ -368,7 +368,7 @@ export function ProductRescueForm({
             onCancel={() => setCameraOpen(false)}
           />
         ) : (
-          <Button className="min-h-14! min-w-12" disabled={loadingPhoto} onClick={() => setCameraOpen(true)}>
+          <Button disabled={loadingPhoto} onClick={() => setCameraOpen(true)}>
             {loadingPhoto ? 'Läser bilden…' : 'Fota förpackningen'}
           </Button>
         )}
@@ -387,21 +387,20 @@ export function ProductRescueForm({
         />
         <Button
           variant="secondary"
-          className="min-h-14! min-w-12 self-start underline"
           disabled={loadingPhoto}
           onClick={() => document.getElementById(`rescue-photo-${barcode}`)?.click()}
         >
           Välj bild från telefonen
         </Button>
-        <Button variant="secondary" className="min-h-14! min-w-12" disabled={loadingPhoto} onClick={startManualEntry}>Fyll i själv</Button>
-        {error && <p className="sk-small text-status-expired" role="alert">{error}</p>}
-        <Button variant="secondary" className="min-h-14! min-w-12" onClick={onCancel}>Stäng</Button>
+        <Button variant="secondary" disabled={loadingPhoto} onClick={startManualEntry}>Fyll i själv</Button>
+        {error && <p className="sk-notice" role="alert">{error}</p>}
+        <Button variant="secondary" onClick={onCancel}>Stäng</Button>
       </div>
     );
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+    <form className="flex flex-col gap-5 wrap-anywhere" onSubmit={(event) => void submit(event)}>
       <div>
         <h2 className="sk-title-2">{renaming ? 'Ändra produktuppgifter' : 'Kontrollera produktuppgifterna'}</h2>
         <p className="sk-small">{barcode}</p>
@@ -412,7 +411,7 @@ export function ProductRescueForm({
       <fieldset disabled={saving || Boolean(pendingPlacement)} className="flex min-w-0 flex-col gap-4">
         <label className="flex flex-col gap-2">
           <span className="sk-field-label">Namn</span>
-          <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink" />
+          <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className="sk-add-form__input w-full" />
         </label>
         <div className="flex min-w-0 flex-col gap-2">
           <label className="flex flex-col gap-2">
@@ -424,7 +423,7 @@ export function ProductRescueForm({
                 setBrandEdited(true);
                 setShowBrandSuggestions(true);
               }}
-              className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
+              className="sk-add-form__input w-full"
             />
           </label>
           {brandEdited && (
@@ -456,7 +455,7 @@ export function ProductRescueForm({
                 />
               </div>
             )}
-            <fieldset className="flex flex-col gap-3">
+            <fieldset className="sk-section flex min-w-0 flex-col gap-3">
               <legend className="sk-field-label">
                 {basis === 'unknown'
                   ? 'Näringsvärden (mängdangivelse okänd)'
@@ -481,7 +480,7 @@ export function ProductRescueForm({
                         ...previous,
                         [key]: numberValue(event.target.value),
                       }))}
-                      className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
+                      className="sk-add-form__input w-full"
                     />
                   </label>
                 ))}
@@ -496,7 +495,7 @@ export function ProductRescueForm({
                 inputMode="decimal"
                 value={packageWeight}
                 onChange={(event) => setPackageWeight(event.target.value)}
-                className="min-h-14 rounded-lg border border-border bg-surface px-4 text-base text-ink"
+                className="sk-add-form__input w-full"
               />
             </label>
             {(status === 'suspect' || status === 'incomplete') && (
@@ -505,15 +504,14 @@ export function ProductRescueForm({
           </>
         )}
       </fieldset>
-      {error && <p className="sk-small text-status-expired" role="alert">{error}</p>}
+      {error && <p className="sk-notice" role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" className="min-h-14! min-w-12" disabled={saving}>
+        <Button type="submit" disabled={saving}>
           {saving ? 'Sparar…' : pendingPlacement ? 'Försök spara platsen igen' : renaming && !brandEdited ? 'Spara namn' : 'Spara vara'}
         </Button>
         <Button
           type="button"
           variant="secondary"
-          className="min-h-14! min-w-12"
           disabled={saving}
           onClick={() => pendingPlacement ? onSaved(pendingPlacement.product) : onCancel()}
         >

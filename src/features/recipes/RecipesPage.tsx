@@ -730,7 +730,7 @@ export function RecipesPage() {
       {draft && (
         <BottomSheet label="Receptval" onClose={() => setDraft(null)}>
           {(requestClose) => (
-            <div className="sk-recipe-options mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="sk-recipe-options mx-auto -mb-8 flex max-w-3xl flex-col gap-6">
               <header className="flex flex-col gap-2">
                 <h2 className="sk-title-2 m-0">Receptval</h2>
                 {recipeFilterStatus && <p className="sk-small m-0">{recipeFilterStatus}</p>}
@@ -834,7 +834,8 @@ export function RecipesPage() {
               )}
               {settingsError && <ErrorMessage>{settingsError}</ErrorMessage>}
 
-              <footer className="sk-recipe-options__actions sticky bottom-0 flex flex-wrap justify-end gap-3 bg-bg pt-2">
+              {/* Kompensera för arkets pb-8 så att bakgrunden täcker hela vägen ner. */}
+              <footer className="sk-recipe-options__actions sticky -bottom-8 z-10 flex flex-wrap justify-end gap-3 bg-surface pt-2 pb-8">
                 <Button variant="secondary" onClick={requestClose}>Avbryt</Button>
                 <Button
                   onClick={() => {

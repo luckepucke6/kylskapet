@@ -69,28 +69,36 @@ export function HouseholdPage() {
   }
 
   return (
-    <InventoryFrame back title="Hushåll" active="home">
-      <BackButton />
+    <InventoryFrame
+      title="Hushåll"
+      active="home"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <BackButton className="sk-back-button--inline" />
+          <h1>Hushåll</h1>
+        </header>
+      )}
+    >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      <section className="sk-card flex flex-col gap-3">
+      <section className="sk-section flex flex-col gap-3">
         <h2 className="sk-title-2">Bjud in någon</h2>
         <p className="m-0 text-ink-muted">Skapa en kod och ge den till personen. Koden gäller i 7 dagar och kan användas en gång.</p>
         {invite && (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
-            <strong className="text-2xl tracking-widest" aria-label="Inbjudningskod">{invite}</strong>
-            <button type="button" onClick={() => void copy()} className="grid h-11 w-11 place-items-center rounded-pill bg-surface" aria-label="Kopiera kod">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-2">
+            <strong className="sk-title-1 tracking-widest!" aria-label="Inbjudningskod">{invite}</strong>
+            <button type="button" onClick={() => void copy()} className="sk-round" aria-label="Kopiera kod">
               <Icon name="other" />
             </button>
           </div>
         )}
-        {copied && <p role="status" className="sk-pill sk-pill--ok self-start">Kopierad</p>}
-        <Button variant="soft" onClick={() => void createInvite()} disabled={creating || !householdId}>
+        {copied && <p role="status" className="sk-small self-start">Kopierad</p>}
+        <Button variant="secondary" onClick={() => void createInvite()} disabled={creating || !householdId}>
           <Icon name="plus" />
           {creating ? 'Skapar…' : 'Skapa kod'}
         </Button>
       </section>
-      <form className="sk-card flex flex-col gap-3" onSubmit={(event) => void join(event)}>
+      <form className="sk-section flex flex-col gap-3" onSubmit={(event) => void join(event)}>
         <h2 className="sk-title-2">Gå med i ett hushåll</h2>
         <p className="m-0 text-ink-muted">
           Har du fått en kod? Skriv in den här. Ditt eget hushåll tas bort när du går med, så det måste vara tomt: inga varor, inköp, grundvaror, recept eller kommande måltider. Gamla måltider, allergier, inställningar och det appen minns om dina varor, även märkningen Basvara, följer inte med.
@@ -103,7 +111,7 @@ export function HouseholdPage() {
           autoCapitalize="characters"
           value={joinCode}
           onChange={(event) => setJoinCode(event.target.value)}
-          className="min-h-14 rounded-lg border border-border bg-surface px-4 uppercase text-ink"
+          className="sk-add-form__input w-full flex-none"
         />
         <Button type="submit" disabled={joining}>{joining ? 'Går med…' : 'Gå med'}</Button>
       </form>

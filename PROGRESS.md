@@ -8,7 +8,26 @@
 - **Kvittot (Ångra) försvinner efter 2,5 s:** för att prova det i webbläsaren, kör `window.__confirmMs = 60000` i konsolen först. (Ändrat 2026-12-26: kvitton med knapp visas nu 8 s, utan knapp 2,5 s.)
 - **Efter refaktor:** kör `npx tsc -b` direkt, före vitest. (Rättat 2026-12-26: `npx tsc --noEmit` kontrollerar 0 filer här, eftersom `tsconfig.json` bara pekar vidare.) macOS `sed -i` funkar inte som på Linux, använd Edit eller python.
 
-## 🔄 Ny design "Platsflikar", steg 9: Hem och Inköpslista byggda (2026-12-26, committat på grenen, inte pushat)
+## ✅ Ny design "Platsflikar", steg 11–12: genomgång och granskning (2026-12-26, mergat till main)
+- Steg 11: alla vyer i funktionslistan provade i 390 px, 15 sidor utan sidledsskroll i 320 px. Unslop: i stort sett rent.
+- Rättat efter Lucas OK: versionsmärket (nu inuti `main`, dolt vid utskrift), bakåtknapp/chips/stjärna i recept, kategoriraden, knappraden i Receptval, 44 px-sökfält, datum en gång, vald nivå i Inventera, mindre logga på Hem.
+- Steg 12: validator, agy-reviewer och final-reviewer körda en gång var. Inga kritiska fynd, en viktig (versionsmärket gav scroll på korta sidor) rättad. tsc och 1258 tester gröna.
+- ⚠️ Ej provat: utskrift på papper (inte heller att tomma extrasidan är borta).
+- Kvar, smått (ej rättat): `★`/`✓`/`!` som ikoner (AddMealSheet, NutritionPanel); "Klart!"/"Kopierat!"; guiden säger "Skafferiappen"; fylld svart ruta runt vald stjärna i Mina recept (ej kollat); `mr-10` kvar vid Avbryt i Inventera; `radius?` kvar i GuideStep-typen; ikonerna `pot` och `other` tyngre än övriga.
+- **Nästa:** prova utskriften på papper, sedan eventuellt småsakerna ovan.
+
+## ✅ Ny design "Platsflikar", steg 10: övriga vyer (2026-12-26, mergat till main)
+tsc grönt, vitest 126 filer/1258 tester.
+- Ombyggda: Matsedel, Inställningar, Hushåll, Alltid hemma, Skanna, Inventera, Utskrift, Användning, Inloggning, guiden och kortkommandon. Byggt av Codex, småfixar efter webbläsarkollen av Claude.
+- Guiden: `background`, `color` och `radius` per steg borttagna (färg betyder bara plats), illustrationerna visas därför i gråskala.
+- Provat i webbläsaren: 390 px (Matsedel med Lägg till-panelen, Inställningar, Hushåll, Alltid hemma, Användning, Inventera, Utskrift på skärm, Inloggning, guiden, kommandopaletten, en skanning) och 1280 px (Inställningar, Skanna, kortkommandon). Databasen återställd efteråt.
+- Inte provat: utskrift på papper, 320 px, flytta rätt i matsedeln, Inventeras andra steg, återställningsdialogen, snabbvalen i Alltid hemma efter sista fixen.
+- Matikoner och grytikon: Lucas valde B (kraftiga). 47 ikoner ritade i `HEAVY` i `scripts/build-icons.mjs` (7 visade i förslaget, 40 nya som Lucas inte sett). tsc och 1258 tester gröna, kontrollerade i Lager och bottenmenyn (390 px).
+- Att titta på: den kraftiga grytan i menyn ser tyngre ut än övriga menyikoner (1,5).
+- Till steg 11 (sett, inte rättat): Paprikapulver får paprikaikonen; Hem har rundade hörn på knappar och platsrutor (ej kollat om avsiktligt); banan, färs och `produce` är de svagaste nya ikonerna.
+- **Nästa:** steg 11 (klart, se ovan). Lucas har inte sett alla nya ikoner.
+
+## 🔄 Ny design "Platsflikar", steg 9: Hem och Inköpslista byggda (2026-12-26, mergat till main och deployat a7658f5)
 tsc grönt, vitest 126 filer/1258 tester. Provat i webbläsaren i 375 px (Hem, Inköpslista, butiksläge, öppna Kyl). Databasen återställd efteråt.
 - Byggt av Codex, testerna av Sonnet (Gemini kunde inte: headless `agy` saknar behörigheten `read_file`, ingen behörighet har lagts till).
 - Nya `Logo` och `PlaceSymbol`, `HeroScene` borttagen (inga läsare kvar).
@@ -25,7 +44,7 @@ Lucas har godkänt skisserna. Ingen appkod ändrad.
 - Kvar att rita: nya matikoner och grytikonen, butiksläge, panelen för direkt inläggning, "Snart slut", app-ikonen.
 - **Nästa:** steg 9 (bygg Hem och Inköpslista).
 
-## 🔄 Ny design "Platsflikar", steg 7: receptutseendet (2026-12-26, committat på grenen, inte pushat)
+## 🔄 Ny design "Platsflikar", steg 7: receptutseendet (2026-12-26, mergat till main och deployat a7658f5)
 tsc grönt, vitest 121 filer/1248 tester. Provat i webbläsaren i 375 och 320 px (Förslag, sökträffar, Mina recept, öppet recept, redigera, Receptval), ingen sidledsscroll. Databasen återställd efteråt.
 - Byggt av Codex. Rättat efter provningen: dubbel avdelarlinje före sökträffarna, sökfältets kryss täckte ramen (gäller även Lager), versionsmärket låg över "Receptval".
 - Färgraden (`PlaceBar.tsx`) är klar och visas under sökträffarna, test i `PlaceBar.test.tsx` (skrivet av Gemini). Rättat efter provningen: ord bröts mitt itu med många platser i 320 px, nu radbryts raden. Bredden är därför bara ungefär proportionell. Finns ett okänt plats-id visas ingen rad.
@@ -35,27 +54,27 @@ tsc grönt, vitest 121 filer/1248 tester. Provat i webbläsaren i 375 och 320 px
 - Validator: inga KRITISK. Avsteg från fillistan: receptklasserna (`.sk-recipe-*`, `.sk-placebar*`) och sökkrysset ligger i `components.css`, inte bara i `recipeOptions.css`.
 - Till steg 11 (mindre, inte rättat): "Jag lagade det här" har olika knappstorlek i förslag och Mina recept, Mina recept har kvar chips för kategorifilter, Receptvals rutnät har ikoner och 2 kolumner (jämför planens "Val i rutnät").
 
-## 🔄 Ny design "Platsflikar", steg 6: träffar per plats i recept (2026-12-26, committat på grenen, inte pushat)
+## 🔄 Ny design "Platsflikar", steg 6: träffar per plats i recept (2026-12-26, mergat till main och deployat a7658f5)
 tsc grönt, vitest 120 filer/1241 tester.
 - `RecipeScore` har `placeCounts` (per `place_id`) och `unplacedCount` (basvaror och alltid hemma). `haveCount` är summan. Rangordningen är oförändrad. Inget syns i appen förrän steg 7.
 - Avsteg från planen: två befintliga förväntade poängobjekt i `libraryMatch.test.ts` fick de nya fälten (`toEqual` kräver det).
 - **Nästa:** steg 7 (receptutseendet, ny `PlaceBar.tsx`).
 
-## 🔄 Ny design "Platsflikar", steg 5: Ny vara och Redigera vara (2026-12-26, committat på grenen, inte pushat)
+## 🔄 Ny design "Platsflikar", steg 5: Ny vara och Redigera vara (2026-12-26, mergat till main och deployat a7658f5)
 tsc grönt, vitest 120 filer/1236 tester. Provat i webbläsaren i 375 px: Ny vara, Tillagad mat, Nivå/Antal/Vikt och Redigera vara. Databasen återställd efteråt.
 - Ny ordning: typ, namn, plats, mängd, kategori, datum, streckkod. Platsflikarna visar vald plats med bock och linje i platsfärgen.
 - `AddFields` har en ny valfri `placeTabs`, `ExpiryPicker` en valfri `calendar`. Utan dem är skannervyerna oförändrade (testat i kod, inte i webbläsaren).
 - Skiljer sig från skissen: datumraden visar "Lägg till bäst före" (befintlig text).
 - Inte provat: spara en vara, näringsrutan, många eller långa platsnamn. Nya testerna är inte provade att falla vid fel ordning. Ingen separat validator körd.
 
-## 🔄 Ny design "Platsflikar", steg 4: Lager (2026-12-26, committat på grenen, inte pushat)
+## 🔄 Ny design "Platsflikar", steg 4: Lager (2026-12-26, mergat till main och deployat a7658f5)
 tsc grönt, vitest 120 filer/1232 tester. Provat i webbläsaren i 375 px (Lager, Skafferi, sökning). Validatorns fynd: två rättade (antalet i flikens namn för skärmläsare, trång sökrad).
 - Varurad med datumkolumn, platsflikar med antal (`PlaceTabs`), ny rubrik med sök på Lager och platssidan.
 - Kvar att ta ställning till: egen plats 2 (rosa) och omdöpta platser får samma grå färg (`getPlaceLook` går bara på namnet). Lager visar flikar utan vald flik och har dessutom platsrubriker. Platssidans rubrik har ljus platsfärg (skissen: vit). Ingen svep-"Slut" (appen har inget svep).
 - Mindre, inte rättat: tom/fel-vyer i Lager ligger nära skärmkanten, oanvänd `back` på InventoryPage, 2 px mellan nivåsegmenten.
 - **Nästa:** steg 6 (steg 5 klart, se ovanför).
 
-## 🔄 Ny design "Platsflikar", steg 1–3 (2026-12-26, gren `feat/redesign-platsflikar`, committat, inte pushat)
+## 🔄 Ny design "Platsflikar", steg 1–3 (2026-12-26, gren `feat/redesign-platsflikar`, mergat till main och deployat a7658f5)
 Plan: `docs/plans/2026-12-26-redesign-platsflikar.md`. tsc grönt, vitest 117 filer/1209 tester. Inte provat i webbläsaren (steg 11).
 - Steg 1: tokens v6 och Archivo. Färger: Kyl `#1557D6`, Frys `#A5E6F5`, Skafferi `#DFA126`, Kryddhylla `#7A4A2B`, Fruktskål `#3F9B4B`, egna platser `#6B7480`.
 - Steg 2: `src/lib/placeLook.ts` (test i `placeLook.test.ts`).
@@ -182,6 +201,8 @@ Ny look efter inspirationsbilden: tokens v5 (`design-system/tokens.json`, `node 
 Kvar: tourens spotlight hoppar i stället för att glida, `min-h-screen` på LoginPage/RequireAuth/InventoryFrame, svaga ikoner (korv, färs, mejeri/ost), 768/1024 ej kollade. Inget committat.
 
 ## 📍 Var vi är nu
+**2026-12-26 (platsflikar, efter deploy):** Steg 1–9 är mergade till `main` och deployade (a7658f5). Nästa: steg 10, övriga vyer. Äldre läge:
+
 **2026-12-26 (platsflikar):** Steg 1–7 är committade på `feat/redesign-platsflikar` (inte pushat). Steg 8 (skisser av Hem och Inköpslista) är godkänt. Nästa: steg 9, bygg dem. Äldre läge:
 
 **2026-12-26 (senast):** A, B och E är fixade och provade lokalt, och 0044 är körd i produktion av Lucas. Klientändringarna och retroåtgärderna är committade (1d8bd31), mergade till `main` (30db921) och deployade 2026-12-26. Nästa uppgift: designomgörning med `/app-redesign:app-redesign`.
@@ -260,6 +281,7 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
    - Steg 1–3: tokens och typsnitt, platsfärg på ett ställe, delade komponenter.
    - Steg 4–7: Lager, Ny vara, Recept (data för färgraden, sedan utseendet).
    - ✅ Steg 1–4 byggda och committade (a6d7a43, inte pushat). Steg 5–7 byggda och committade (3bc6215, inte pushat). Steg 8 godkänt 2026-12-26. Nästa: steg 9.
+   - ✅ Steg 9 byggt och deployat 2026-12-26 (a7658f5), tillsammans med steg 1–7. Steg 13:s deploy är alltså gjord före steg 10–12. Nästa: steg 10.
    - Steg 8–10: skiss av Hem och Inköpslista (Lucas OK), bygg dem, sedan övriga vyer.
    - Steg 11–13: genomgång av funktionslistan, granskning, merge och deploy (Lucas granskar).
    - Väntar på Lucas: färger för Kryddhylla, Fruktskål och egna platser (förslag i planen).
@@ -346,6 +368,8 @@ Appen fungerar end-to-end och nattens arbete (recept, butikssök, inköpslista, 
 - 2026-12-08 – Matsedel, redigerbar Bekräfta tillagning och receptfixar committade (a6d9fa7) på `feat/matsedel-recept`, mergade till `main` (89a398a) och pushade.
 - 2026-12-08 – Byggde receptbiblioteket (400 egna recept), fritext-recept och matchning mot lagret med utbyten och allergispärr. Slutgranskningen hittade allergenluckor (pasta, bröd, ost, soja, Quorn). De är fixade och har tester över alla recept. Inget är applicerat, deployat eller committat.
 - 2026-12-09 – Receptbiblioteket ute: migrationerna 0015–0022 körda (400 recept, seeden via SQL Editor), `recipes` v8 och `recipe-import` v4 deployade. Committat (d88a86f), mergat till `main` (f031832) och pushat.
+- 2026-12-26 – Platsflikar steg 9 byggt (Codex, tester av Sonnet), committat, pushat och deployat (a7658f5) på Lucas begäran. Publicerade sidan svarar men är inte genomklickad.
+- 2026-12-26 – Redesign steg 10 (övriga vyer) och kraftiga matikoner byggda, tsc och 1258 tester gröna, inget committat.
 
 ## 💡 Anteckning: AI-användning och modellval (2026-12-01)
 Princip: en stege. 1) vanlig kod och regler, 2) databas/öppet API, 3) AI bara där indatan är oordnad (bild, fri text) eller kräver omdöme/kreativitet. Användaren bekräftar alltid före sparning.

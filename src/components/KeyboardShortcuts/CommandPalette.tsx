@@ -128,7 +128,7 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/50 px-4 pt-[12vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/50 px-4 pt-[min(12dvh,5rem)] pb-4"
       onClick={onClose}
     >
       <div
@@ -138,10 +138,10 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
         aria-modal="true"
         aria-label="Kommandopalett"
         data-no-spatial-nav="true"
-        className="flex w-full max-w-lg flex-col overflow-hidden rounded-lg bg-bg shadow-card"
+        className="flex max-h-full w-full max-w-lg flex-col overflow-y-auto rounded-md border border-ink bg-bg"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="border-b border-border/70 p-3">
+        <div className="shrink-0 border-b border-border p-3">
           <input
             type="search"
             role="combobox"
@@ -151,7 +151,7 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
             aria-autocomplete="list"
             aria-label="Sök åtgärder, platser eller varor"
             placeholder="Sök åtgärder, platser eller varor…"
-            className="sk-input w-full"
+            className="sk-add-form__input w-full"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -166,14 +166,14 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
           id={listboxId}
           role="listbox"
           aria-label="Sökresultat"
-          className="max-h-[55vh] overflow-y-auto p-2"
+          className="min-h-11 max-h-[55dvh] overflow-y-auto p-2"
         >
           {!orderedResults.length ? (
-            <p className="sk-small m-0 px-3 py-6 text-center">Inga träffar för ”{query}”.</p>
+            <p className="sk-small px-3 py-6 text-center wrap-anywhere">Inga träffar för ”{query}”.</p>
           ) : (
             grouped.map((section) => (
               <div key={section.group} className="mb-2 last:mb-0">
-                <div className="px-3 py-1 sk-field-label">
+                <div className="px-3 py-2 sk-title-3">
                   {COMMAND_GROUP_LABELS[section.group]}
                 </div>
                 {section.items.map(({ entry }) => {
@@ -190,18 +190,16 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
                       tabIndex={-1}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => execute(entry)}
-                      className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors ${
-                        isActive ? 'bg-surface font-semibold text-ink ring-2 ring-ink/20' : 'text-ink hover:bg-surface/70'
-                      }`}
+                      className="sk-command"
                     >
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate">{entry.title}</span>
                         {entry.subtitle && (
-                          <span className="truncate text-xs font-normal text-ink-muted">{entry.subtitle}</span>
+                          <span className="truncate text-[13px] font-normal">{entry.subtitle}</span>
                         )}
                       </span>
                       {binding && (
-                        <kbd className="shrink-0 rounded bg-bg px-2 py-0.5 text-xs font-bold text-ink shadow-sm">
+                        <kbd className="sk-keycap">
                           {formatShortcutBinding(binding)}
                         </kbd>
                       )}
@@ -213,11 +211,11 @@ export function CommandPalette({ bindings, onNavigate, onClose, onFocusSearch, o
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface/60 px-3 py-2 text-xs text-ink-muted">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border px-3 py-2 text-sm text-ink-muted">
           <span>↑↓ välj · Enter öppna · Esc stäng</span>
           <button
             type="button"
-            className="font-semibold text-ink underline-offset-2 hover:underline"
+            className="sk-soon-link"
             onClick={() => {
               onClose();
               onNavigate('/installningar');

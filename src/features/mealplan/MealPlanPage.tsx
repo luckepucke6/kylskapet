@@ -121,8 +121,16 @@ export function MealPlanPage() {
   }
 
   return (
-    <InventoryFrame back title="Matsedel" active="recipe">
-      <BackButton />
+    <InventoryFrame
+      title="Matsedel"
+      active="recipe"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <BackButton className="sk-back-button--inline" />
+          <h1>Matsedel</h1>
+        </header>
+      )}
+    >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
@@ -130,20 +138,21 @@ export function MealPlanPage() {
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
       {shoppingError && <ErrorMessage>{shoppingError}</ErrorMessage>}
 
-      <section className="sk-card flex flex-col gap-4" aria-label="Veckans måltider">
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="secondary" aria-label="Föregående vecka" onClick={() => shiftWeek(-1)}>‹</Button>
+      <section className="flex flex-col gap-4" aria-label="Veckans måltider">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="icon" aria-label="Föregående vecka" onClick={() => shiftWeek(-1)}>‹</Button>
           <h2 className="sk-title-2 m-0">Vecka {getISOWeekNumber(weekDays[0])}</h2>
-          <Button variant="secondary" aria-label="Nästa vecka" onClick={() => shiftWeek(1)}>›</Button>
-          <Button variant="soft" onClick={() => setWeekDate(new Date())}>Idag</Button>
+          <Button variant="icon" aria-label="Nästa vecka" onClick={() => shiftWeek(1)}>›</Button>
+          <Button variant="secondary" className="ml-auto" onClick={() => setWeekDate(new Date())}>Idag</Button>
         </div>
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-2 font-bold">Visa måltider</legend>
-          <div className="flex flex-wrap gap-3">
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="sk-title-3">Visa måltider</legend>
+          <div className="grid grid-cols-2 gap-x-3 sm:grid-cols-3">
             {MEALS.map(({ value, label }) => (
-              <label key={value} className="flex min-h-11 items-center gap-2">
+              <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  className="shrink-0"
                   checked={selectedMeals.includes(value)}
                   onChange={() => toggleMeal(value)}
                 />
@@ -181,7 +190,7 @@ export function MealPlanPage() {
             const dayLabel = formatDateSv(day);
             const today = dayKey === toDateKey(new Date());
             return (
-              <section key={dayKey} className="sk-card flex flex-col gap-4" aria-label={dayLabel}>
+              <section key={dayKey} className="sk-section flex flex-col gap-3" aria-label={dayLabel}>
                 <h2 className="sk-title-2 m-0">
                   {dayLabel}{today ? ' · Idag' : ''}
                 </h2>
@@ -189,11 +198,11 @@ export function MealPlanPage() {
                   const mealLabel = MEALS.find(({ value }) => value === meal)?.label ?? meal;
                   const mealEntries = entries.filter((entry) => entry.day === dayKey && entry.meal === meal);
                   return (
-                    <section key={meal} className="flex flex-col gap-2" aria-label={mealLabel}>
-                      <div className="flex items-center justify-between gap-2">
+                    <section key={meal} className="flex flex-col gap-2 border-b border-border pb-2 last:border-0" aria-label={mealLabel}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="sk-title-3 m-0">{mealLabel}</h3>
                         <Button
-                          variant="soft"
+                          variant="secondary"
                           aria-label={`Lägg till ${mealLabel.toLocaleLowerCase('sv')} ${dayLabel}`}
                           onClick={() => setActiveMeal({ day: dayKey, meal })}
                         >
@@ -201,11 +210,12 @@ export function MealPlanPage() {
                         </Button>
                       </div>
                       {mealEntries.map((entry) => (
-                        <article key={entry.id} className="rounded-lg bg-surface-muted p-3">
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <strong className="break-words">{entry.title}</strong>
+                        <article key={entry.id} className="flex flex-col gap-2 border-l-2 border-ink pl-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <strong className="min-w-0 flex-1 wrap-anywhere">{entry.title}</strong>
                             <Button
                               variant="secondary"
+                              className="shrink-0"
                               aria-label={`Ta bort ${entry.title}`}
                               disabled={removingId !== null}
                               onClick={() => void remove(entry.id)}
@@ -214,7 +224,7 @@ export function MealPlanPage() {
                             </Button>
                           </div>
                           {entry.missing.length > 0 && (
-                            <p className="sk-small mb-2">Saknas: {entry.missing.join(', ')}</p>
+                            <p className="sk-small">Saknas: {entry.missing.join(', ')}</p>
                           )}
                           <MoveEntry
                             title={entry.title}

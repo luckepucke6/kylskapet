@@ -340,6 +340,11 @@ main[tabindex="-1"]:focus {
   color: var(--color-status-expired);
 }
 
+/* Vid kontroll visar varningen redan hela datumet. */
+.sk-item__date:has(.sk-pill small) > span:first-child {
+  display: none;
+}
+
 .sk-item__date .sk-pill {
   justify-content: flex-end;
   color: inherit;
@@ -454,21 +459,23 @@ main[tabindex="-1"]:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
+  gap: var(--space-2);
+  padding-block: var(--space-2);
 }
 
 .sk-logo .sk-btn {
   position: absolute;
-  top: 56px;
+  top: 36px;
   right: 0;
   border-color: var(--color-ink);
   font-weight: var(--text-title-2-weight);
 }
 
-.sk-logo svg:first-of-type { margin-bottom: -32px; }
-.sk-logo svg:nth-of-type(2) { margin-top: var(--space-3); max-width: calc(100% - 88px); height: auto; }
-.sk-logo svg:last-of-type { margin-top: -8px; }
+/* Skala även överlappningen mellan loggans tre delar. */
+.sk-logo > svg { width: 153px; max-width: calc(100% - 88px); height: auto; }
+.sk-logo > svg:first-of-type { margin-bottom: -21px; }
+.sk-logo > svg:nth-of-type(2) { width: 146px; margin-top: var(--space-2); }
+.sk-logo > svg:last-of-type { margin-top: -5px; }
 
 .sk-home-places {
   border-bottom: 1px solid var(--color-border);
@@ -554,12 +561,96 @@ button.sk-place { cursor: pointer; }
   cursor: pointer;
 }
 
-/* Guiderundtur med en fast spotlight över appens innehåll. */
+/* Sidhuvudet följer varuformuläret. Avgränsa felstilen till de här sidorna. */
+.sk-page-head + div {
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.sk-notice,
+.sk-page-head + div [role="alert"] {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-body-strong-size);
+  font-weight: var(--text-body-strong-weight);
+  line-height: var(--text-body-strong-line);
+  overflow-wrap: anywhere;
+}
+
+.sk-section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.sk-favorites .sk-btn {
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+
+.sk-usage {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.sk-usage :is(th, td) {
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sk-usage :is(th, td):not(:first-child) {
+  width: 26%;
+  text-align: right;
+}
+
+.sk-keycap {
+  display: inline-block;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-line);
+  font-weight: var(--text-body-strong-weight);
+  overflow-wrap: anywhere;
+}
+
+.sk-command {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-command[aria-selected="true"] {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.sk-command .sk-keycap {
+  flex: none;
+  max-width: 50%;
+  border-color: currentColor;
+}
+
+/* Konturen tonar ned resten av sidan runt det markerade området. */
 .sk-tour { position: fixed; inset: 0; z-index: 1000; }
 .sk-tour__spot {
   position: absolute;
   pointer-events: none;
-  box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 2400px var(--color-scrim);
+  outline: 150vmax solid var(--color-scrim);
   transition: opacity 400ms ease-out;
 }
 .sk-tour.is-scrolling .sk-tour__spot { transition: none; }
@@ -567,44 +658,65 @@ button.sk-place { cursor: pointer; }
   position: absolute;
   inset: -3px;
   border-radius: inherit;
-  box-shadow: 0 0 0 4px var(--color-surface);
+  border: 3px solid var(--color-surface);
   content: "";
   animation: sk-tour-pulse 1.6s ease-out 3;
 }
-.sk-tour__spot.center { box-shadow: 0 0 0 2400px var(--color-scrim); }
+.sk-tour__spot.center {
+  inset: 0;
+  background: var(--color-scrim);
+  outline: none;
+}
 @keyframes sk-tour-pulse {
   from { transform: scale(1); opacity: .9; }
   to { transform: scale(1.08); opacity: 0; }
 }
 .sk-tour__card {
   position: absolute;
-  top: 16px;
+  top: var(--space-4);
   left: 50%;
-  box-sizing: border-box;
-  width: min(430px, calc(100vw - 28px));
+  width: min(430px, calc(100% - 32px));
+  overflow-wrap: anywhere;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  padding: 16px 20px 16px;
-  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   transform: translateX(-50%);
 }
 .sk-tour__card.center { top: 50%; transform: translate(-50%, -50%); }
-.sk-tour__ill { position: relative; height: 120px; margin: -4px -4px 8px; overflow: hidden; border-radius: var(--radius-md); }
+.sk-tour__ill { position: relative; height: 120px; margin-bottom: var(--space-3); filter: grayscale(1); }
 .sk-tour__ill .sk-ill { position: absolute; inset: 4px; }
-.sk-tour__head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.sk-tour__icon { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 50%; }
-.sk-tour__step { color: var(--color-ink-muted); font-size: var(--text-label-size); font-weight: var(--text-label-weight); letter-spacing: 0; }
-.sk-tour__dots { display: flex; gap: 4px; margin-left: auto; }
-.sk-tour__dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--color-border); transform-origin: left center; transition: transform 150ms ease-out, background-color 150ms ease-out; }
-.sk-tour__dots span.on { transform: scaleX(2.25); background: var(--color-ink); }
-.sk-tour__card h2 { margin: 0 0 4px; font-size: 19px; font-weight: var(--text-title-3-weight); line-height: 24px; }
-.sk-tour__card p { margin: 0; color: var(--color-text); font-size: 15px; line-height: 22px; }
-.sk-tour__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
-.sk-tour__skip { min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--color-ink-muted); cursor: pointer; font: inherit; font-size: var(--text-small-size); font-weight: var(--text-small-weight); white-space: nowrap; }
-.sk-tour__actions { display: flex; gap: 8px; }
-.sk-tour__actions .sk-btn { min-height: 44px; padding: 0 16px; font-size: var(--text-small-size); }
+.sk-tour__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.sk-tour__icon { display: grid; place-items: center; }
+.sk-tour__step { font-size: var(--text-small-size); font-weight: var(--text-body-strong-weight); }
+.sk-tour__dots { display: flex; gap: var(--space-1); margin-left: auto; }
+.sk-tour__dots span {
+  width: 16px;
+  height: 4px;
+  background: var(--color-border);
+  transition: background-color 150ms ease-out;
+}
+.sk-tour__dots span.on { background: var(--color-ink); }
+.sk-tour__card p { margin-top: var(--space-2); font-size: var(--text-body-size); line-height: var(--text-body-line); }
+.sk-tour__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.sk-tour__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.sk-tour__actions .sk-btn { padding-inline: var(--space-3); }
 
 @media (prefers-reduced-motion: reduce) {
   .sk-tour__dots span { transition: none; }
@@ -716,9 +828,10 @@ button.sk-place { cursor: pointer; }
   border: 1px solid var(--color-border);
 }
 
+/* Låt en enda fokusram följa fältets kant. */
 .sk-input:focus-within {
   outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 
 .sk-input > .sk-i {
@@ -951,14 +1064,14 @@ button.sk-place { cursor: pointer; }
   display: none;
 }
 
+/* Två kantlinjer runt en tryckyta på minst 44 px. */
 .sk-stock-search {
   min-width: 0;
   flex: 1;
 }
 
 .sk-stock-search .sk-input {
-  height: 44px;
-  min-height: 44px;
+  min-height: 46px;
   gap: var(--space-1);
   padding-inline: var(--space-2) 0;
   border-color: var(--color-ink-muted);
@@ -969,11 +1082,6 @@ button.sk-place { cursor: pointer; }
   flex: none;
   border: 0;
   background: transparent;
-}
-
-.sk-stock-search .sk-input input {
-  min-height: 0;
-  height: 100%;
 }
 
 .sk-stock-search input::placeholder {
@@ -1417,6 +1525,11 @@ button.sk-place { cursor: pointer; }
   color: var(--color-on-ink);
 }
 
+/* Den valda nivån är spärrad för att förhindra att den väljs igen. */
+.sk-inventory-level button.on:disabled {
+  opacity: 1;
+}
+
 .sk-expiry-picker :is(label, button) {
   border: 1px solid var(--color-ink);
   border-radius: var(--radius-md);
@@ -1539,6 +1652,24 @@ button.sk-place { cursor: pointer; }
 .sk-scan-quick-panel .sk-btn {
   min-width: 48px;
   min-height: 56px;
+}
+
+/* Låt flikarna rulla inom den redigerade raden och snabbpanelen. */
+.sk-quick-entry .sk-chips--scroll {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.sk-scan .sk-notice {
+  margin-bottom: var(--space-4);
+}
+
+.sk-scan-photo :is(video, img) {
+  border-radius: var(--radius-md);
+}
+
+.sk-scan-photo [role="alert"] {
+  color: var(--color-ink);
 }
 
 .sk-form-head {
@@ -1978,15 +2109,6 @@ main > .sk-item-head {
 .sk-item-barcode .sk-field-label {
   grid-column: 1 / -1;
   margin: 0;
-}
-
-.sk-item-barcode .sk-input {
-  min-height: 44px;
-}
-
-.sk-item-barcode .sk-input input {
-  min-height: 0;
-  align-self: stretch;
 }
 
 .sk-item-photo {

@@ -54,14 +54,14 @@ export function QuickEntryPanel({
     <section className="sk-scan-quick-panel flex min-w-0 flex-col gap-1" aria-label="Snabbifyllning">
       <div className="flex min-w-0 items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 items-center gap-2">
-          {product?.imageUrl && <img src={product.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />}
+          {product?.imageUrl && <img src={product.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />}
           <div className="min-w-0">
             <h2 ref={headingRef} tabIndex={-1} className="sk-title-3 m-0 truncate">
               <span className="sk-small">Redigeras · </span>{product?.name ?? row.barcode}
             </h2>
           </div>
         </div>
-        <span className="sk-small shrink-0 whitespace-nowrap">{waiting} {waiting === 1 ? 'rad väntar' : 'rader väntar'}</span>
+        <span className="sk-small max-w-1/3 shrink-0 text-right">{waiting} {waiting === 1 ? 'rad väntar' : 'rader väntar'}</span>
       </div>
       {product && details ? <RowInlineEditor
         key={row.id}

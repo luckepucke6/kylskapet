@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { BackButton } from '../../components/BackButton/BackButton';
+import { BackHeader } from '../../components/BackButton/BackButton';
 import { Button } from '../../components/Button';
 import { Enter } from '../../components/Motion/Enter';
 import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
@@ -233,8 +233,7 @@ export function SavedRecipesPage() {
   }
 
   return (
-    <InventoryFrame back title="Mina recept" active="recipe">
-      <BackButton className="min-h-12 min-w-12" />
+    <InventoryFrame title="Mina recept" active="recipe" hero={<BackHeader title="Mina recept" />}>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
@@ -264,16 +263,17 @@ export function SavedRecipesPage() {
         </label>
         <div className="flex flex-col gap-2">
           <p className="m-0 font-medium">Kategori</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="sk-tiles">
             {categoryOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                className="sk-quick-chip min-h-12! min-w-12"
+                className={`sk-tile${category === option.value ? ' on' : ''}`}
                 aria-pressed={category === option.value}
                 onClick={() => setCategory(option.value)}
               >
-                {option.label}
+                <span className="sk-tile__label">{option.label}</span>
+                <span className="tick" aria-hidden="true"><Icon name="check" size={16} /></span>
               </button>
             ))}
           </div>
@@ -298,7 +298,7 @@ export function SavedRecipesPage() {
                 <h2 className="sk-title-2">{recipe.title}</h2>
                 <Button
                   variant="icon"
-                  className="sk-btn--soft min-h-12 min-w-12 shrink-0"
+                  className="border-0! min-h-12 min-w-12 shrink-0"
                   aria-label={recipe.favorite ? `Ta bort ${recipe.title} från favoriter` : `Lägg ${recipe.title} till favoriter`}
                   aria-pressed={recipe.favorite}
                   disabled={busyId === recipe.id}

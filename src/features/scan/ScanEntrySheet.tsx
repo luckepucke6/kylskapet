@@ -53,7 +53,7 @@ export function ScanEntrySheet({
   return (
     <BottomSheet label={`Fyll i ${product.name}`} onClose={onClose}>
       {(requestClose) => (
-        <div className="flex flex-col gap-4">
+        <div className="sk-item-form wrap-anywhere">
           <h2 className="sk-title-2">{product.name}</h2>
           <p className="m-0 sk-small">Skanningen är pausad medan du fyller i.</p>
           <AddFields

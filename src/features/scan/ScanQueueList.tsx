@@ -167,8 +167,8 @@ export function ScanQueueList({
   }
 
   return (
-    <section className="sk-card flex flex-col gap-3" aria-labelledby="scan-queue-title">
-      <div>
+    <section className="sk-section flex flex-col gap-4 wrap-anywhere" aria-labelledby="scan-queue-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="sk-title-2" id="scan-queue-title">Skannat</h2>
         <p className="m-0 sk-small">
           {rows.length} {rows.length === 1 ? 'rad' : 'rader'}{scanCount !== rows.length ? `, ${scanCount} ${scanCount === 1 ? 'skanning' : 'skanningar'}` : ''}
@@ -182,7 +182,7 @@ export function ScanQueueList({
       {rowsNeedingDetails.length > 0 && (
         <Button
           variant="secondary"
-          className="min-h-14! self-start"
+          className="self-start"
           disabled={disabled}
           onClick={showFirstIncompleteRow}
         >
@@ -192,7 +192,7 @@ export function ScanQueueList({
       {rows.length > 3 && (
         <Button
           variant="secondary"
-          className="min-h-14! self-start"
+          className="self-start"
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? 'Visa tre senaste' : `Visa alla (${rows.length})`}
@@ -223,17 +223,17 @@ export function ScanQueueList({
                   if (element) rowElements.current.set(row.id, element);
                   else rowElements.current.delete(row.id);
                 }}
-                className={`flex flex-col gap-2 border-b border-border pb-3 last:border-0${row.id === quickPanelRowId
+                className={`flex flex-col gap-3 border-b border-border pb-4 last:border-0${row.id === quickPanelRowId
                   ? ' scroll-mb-[var(--scan-footer-height,var(--space-6))]'
                   : ''}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     {product?.imageUrl && (
-                      <img src={product.imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                      <img src={product.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-md object-cover" />
                     )}
                     <div className="min-w-0">
-                      <p className="m-0 font-medium">
+                      <p className="sk-title-3">
                         {product?.name
                           ?? (lookup?.status === 'unknown'
                             ? 'Okänd streckkod'
@@ -243,7 +243,7 @@ export function ScanQueueList({
                       </p>
                       <p className="m-0 sk-small">{row.barcode}</p>
                       {lookup?.status === 'error' && lookup.error && (
-                        <p className="m-0 sk-small" role="alert">{lookup.error}</p>
+                        <p className="sk-notice" role="alert">{lookup.error}</p>
                       )}
                       {lookup?.status === 'unknown' && (
                         <p className="m-0 sk-small">Produkten kunde inte hittas i katalogen.</p>
@@ -255,13 +255,12 @@ export function ScanQueueList({
                 {isUnknown && (
                   <div className="flex flex-wrap gap-2">
                     {onRetryLookup && (
-                      <Button variant="secondary" className="min-h-14! min-w-12" disabled={disabled} onClick={() => onRetryLookup(row.barcode)}>
+                      <Button variant="secondary" disabled={disabled} onClick={() => onRetryLookup(row.barcode)}>
                         Försök igen
                       </Button>
                     )}
                     <Button
                       variant="secondary"
-                      className="min-h-14! min-w-12"
                       disabled={disabled || !canRescue}
                       onClick={() => onManual ? onManual(row) : onMore(row, lookup.status)}
                     >
@@ -270,11 +269,11 @@ export function ScanQueueList({
                   </div>
                 )}
                 {product && onRename && (
-                  <Button variant="secondary" className="min-h-14! min-w-12 self-start" disabled={disabled} onClick={() => onRename(row)}>
+                  <Button variant="secondary" className="self-start" disabled={disabled} onClick={() => onRename(row)}>
                     Ändra namn
                   </Button>
                 )}
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
                   <div className="min-w-0">
                     <p className="m-0 sk-small">
                       {places.find((place) => place.id === details.placeId)?.name ?? 'Välj plats'}
@@ -285,7 +284,7 @@ export function ScanQueueList({
                     )}
                     <Button
                       variant="secondary"
-                      className="min-h-14! w-full justify-start text-left"
+                      className="mt-2 w-full text-left"
                       disabled={disabled}
                       onClick={() => onOpenRow(openRowId === row.id ? null : row.id)}
                     >
@@ -294,7 +293,6 @@ export function ScanQueueList({
                   </div>
                   <Button
                     variant="secondary"
-                    className="min-h-14!"
                     disabled={disabled}
                     onClick={() => onRemove(row.id)}
                   >

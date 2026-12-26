@@ -95,7 +95,7 @@ export function RowInlineEditor({
 
   return (
     <div
-      className={`sk-quick-entry flex flex-col gap-3 [&_.sk-segctl_button]:min-h-14 [&_.sk-segctl_button]:min-w-12 [&_input]:min-h-14 [&_input]:min-w-12 [&_select]:min-h-14 [&_select]:min-w-12${quickPanel ? '' : ' border-t border-border pt-3'}`}
+      className={`sk-quick-entry sk-item-form${quickPanel ? '' : ' border-t border-border pt-3'}`}
       onFocusCapture={(event) => setTyping(isEditableTarget(event.target))}
       onBlurCapture={(event) => setTyping(
         event.currentTarget.contains(event.relatedTarget) && isEditableTarget(event.relatedTarget),
@@ -111,7 +111,7 @@ export function RowInlineEditor({
         allowNone={!quickPanel}
         onDateKind={(dateKind) => update({ ...details, dateKind })}
         quantity={<>
-          <fieldset className="m-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel && !quickPanel.quantitySelected}>
+          <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel && !quickPanel.quantitySelected}>
             <legend className="sk-field-label">Mängd</legend>
             <SegmentedControl
               label={quickPanel ? `Mängdtyp för ${quickPanel.name}` : 'Mängdtyp'}
@@ -169,7 +169,7 @@ export function RowInlineEditor({
             </fieldset>
           )}
           {quickPanel && !quickPanel.quantitySelected && (
-            <p className="m-0 sk-small text-status-expired" role="alert">Välj mängd</p>
+            <p className="sk-notice" role="alert">Välj mängd</p>
           )}
         </>}
         placement={quickPanel && (
@@ -183,7 +183,7 @@ export function RowInlineEditor({
                 value={details.placeId ?? ''}
                 onChange={(placeId) => update({ ...details, placeId: placeId || null })}
               />
-              {quickPanel.missingPlace && <p className="m-0 sk-small text-status-expired" role="alert">Välj plats</p>}
+              {quickPanel.missingPlace && <p className="sk-notice" role="alert">Välj plats</p>}
             </fieldset>
             <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-invalid={quickPanel.missingCategory}>
               <legend className="sk-field-label">Kategori</legend>
@@ -196,7 +196,7 @@ export function RowInlineEditor({
                   if (category) update({ ...details, category }, undefined, true);
                 }}
               />
-              {quickPanel.missingCategory && <p className="m-0 sk-small text-status-expired" role="alert">Välj kategori</p>}
+              {quickPanel.missingCategory && <p className="sk-notice" role="alert">Välj kategori</p>}
             </fieldset>
           </>
         )}

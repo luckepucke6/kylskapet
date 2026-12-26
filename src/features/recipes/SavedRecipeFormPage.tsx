@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BackButton } from '../../components/BackButton/BackButton';
+import { BackHeader } from '../../components/BackButton/BackButton';
 import { Button } from '../../components/Button';
-import { Chips } from '../../components/Choice';
+import { ChoiceTiles } from '../../components/Choice';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
 import { SkeletonCard } from '../../components/Skeleton/SkeletonCard';
 import { useDelayedFlag } from '../../components/Skeleton/useDelayedFlag';
@@ -204,8 +204,7 @@ export function SavedRecipeFormPage() {
 
   if (id && (householdLoading || recipesLoading)) {
     return (
-      <InventoryFrame back title="Redigera recept" active="recipe">
-        <BackButton className="min-h-12 min-w-12" />
+      <InventoryFrame title="Redigera recept" active="recipe" hero={<BackHeader title="Redigera recept" />}>
         <div className="flex flex-col gap-5" aria-busy="true">
           {[0, 1, 2, 3].map((index) => <SkeletonCard key={index} visible={showFormSkeletons} lines={2} />)}
         </div>
@@ -214,8 +213,7 @@ export function SavedRecipeFormPage() {
   }
   if (id && !recipe) {
     return (
-      <InventoryFrame back title="Recept" active="recipe">
-        <BackButton className="min-h-12 min-w-12" />
+      <InventoryFrame title="Recept" active="recipe" hero={<BackHeader title="Recept" />}>
         {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
         {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
         {!recipesError && !householdError && <ErrorMessage>Receptet kunde inte hittas.</ErrorMessage>}
@@ -224,9 +222,9 @@ export function SavedRecipeFormPage() {
     );
   }
 
+  const pageTitle = id ? 'Redigera recept' : 'Nytt recept';
   return (
-    <InventoryFrame back title={id ? 'Redigera recept' : 'Nytt recept'} active="recipe">
-      <BackButton className="min-h-12 min-w-12" />
+    <InventoryFrame title={pageTitle} active="recipe" hero={<BackHeader title={pageTitle} />}>
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {recipesError && <ErrorMessage>{recipesError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -303,9 +301,9 @@ export function SavedRecipeFormPage() {
             className="sk-input min-w-0 font-normal"
           />
         </label>
-        <div className="[&_button]:min-h-12 [&_button]:min-w-12">
+        <div>
           <span className="sk-field-label">Kategori</span>
-          <Chips scroll label="Kategori" options={categories} value={category} onChange={setCategory} />
+          <ChoiceTiles label="Kategori" options={categories} value={category} onChange={setCategory} />
         </div>
         <label className="flex flex-col gap-2 font-semibold">
           Portioner

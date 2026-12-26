@@ -94,13 +94,21 @@ export function PrintPage() {
   }
 
   return (
-    <InventoryFrame back title="Skriv ut lager" active="pantry">
-      <BackButton />
+    <InventoryFrame
+      title="Skriv ut lager"
+      active="pantry"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <BackButton className="sk-back-button--inline" />
+          <h1>Skriv ut lager</h1>
+        </header>
+      )}
+    >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {itemsError && <ErrorMessage>{itemsError}</ErrorMessage>}
       {placesQuery.error && <ErrorMessage>{placesQuery.error.message}</ErrorMessage>}
       {staplesError && <ErrorMessage>{staplesError}</ErrorMessage>}
-      <section className="sk-card flex flex-col gap-4">
+      <section className="sk-print flex flex-col gap-4">
         <SegmentedControl
           label="Format"
           value={format}
@@ -113,16 +121,16 @@ export function PrintPage() {
             { value: 'json', label: 'JSON' },
           ]}
         />
-        <pre className="inventory-print-preview m-0 min-h-48 overflow-x-auto whitespace-pre-wrap break-words font-mono text-sm">
+        <pre className="inventory-print-preview sk-section min-h-48 whitespace-pre-wrap font-sans wrap-anywhere">
           {loading
             ? <Skeleton visible={showSkeleton} width="100%" height={192} className="block" />
             : preview}
         </pre>
         {canExport && <pre className="inventory-print-content" aria-hidden="true">{exportContent}</pre>}
-        <div className="print-controls flex flex-wrap gap-3">
-          <Button variant="soft" disabled={!canExport} onClick={() => void handleCopy()}>Kopiera</Button>
-          <Button variant="soft" disabled={!canExport} onClick={handleDownload}>Ladda ner</Button>
-          <Button variant="soft" disabled={!canExport} onClick={() => window.print()}>Skriv ut</Button>
+        <div className="print-controls sk-section grid gap-3 sm:grid-cols-3">
+          <Button variant="secondary" disabled={!canExport} onClick={() => void handleCopy()}>Kopiera</Button>
+          <Button variant="secondary" disabled={!canExport} onClick={handleDownload}>Ladda ner</Button>
+          <Button disabled={!canExport} onClick={() => window.print()}>Skriv ut</Button>
         </div>
         {feedback && <p role="status" className="sk-small m-0">{feedback}</p>}
       </section>
@@ -142,12 +150,20 @@ export function PrintPage() {
             overflow: visible;
             color: #000;
             background: #fff;
-            font: 10pt/1.4 monospace;
+            font: 10pt/1.4 var(--font-sans);
+            overflow-wrap: anywhere;
             white-space: pre-wrap;
           }
+          /* Ta bort sidans marginaler och kontroller vid utskrift. */
+          main:has(.sk-print) {
+            min-height: 0;
+            max-width: none;
+            padding: 0;
+          }
+          .sk-print { display: block; }
+          .sk-page-head,
           .sk-nav,
-          .inventory-print-preview,
-          .print-controls { display: none !important; }
+          .sk-print > :not(.inventory-print-content) { display: none !important; }
         }
       `}</style>
     </InventoryFrame>

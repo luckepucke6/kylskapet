@@ -98,11 +98,11 @@ function SettingsList({
           ))}
         </div>
       )}
-      {hint && <p className="m-0 text-sm text-ink-muted">{hint}</p>}
+      {hint && <p className="sk-small">{hint}</p>}
       {quickOptions.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm text-ink-muted">Snabbval</p>
-          <div className="sk-chips sk-chips--scroll" role="group" aria-label={`Snabbval för ${label}`}>
+          <p className="sk-small">Snabbval</p>
+          <div className="sk-chips" role="group" aria-label={`Snabbval för ${label}`}>
             {quickOptions.map((option) => {
               // Redan valt värde: knappen är intryckt och ett nytt klick tar bort det
               const chosen = values.find((item) => item.toLocaleLowerCase('sv') === option.toLocaleLowerCase('sv'));
@@ -111,7 +111,7 @@ function SettingsList({
                   key={option}
                   type="button"
                   aria-pressed={chosen !== undefined}
-                  className={`sk-chip sk-chip--plain${chosen !== undefined ? ' on' : ''}`}
+                  className="sk-quick-chip"
                   onClick={() => (chosen !== undefined ? remove(chosen) : add(option))}
                 >
                   {option}
@@ -121,9 +121,9 @@ function SettingsList({
           </div>
         </div>
       )}
-      {limitError && <p role="alert" className="m-0 text-sm text-status-expired">{MAX_ITEMS_ERROR}</p>}
+      {limitError && <p role="alert" className="sk-notice">{MAX_ITEMS_ERROR}</p>}
       <form
-        className="flex gap-2"
+        className="sk-add-form"
         onSubmit={(event) => {
           event.preventDefault();
           add(input);
@@ -135,9 +135,9 @@ function SettingsList({
           maxLength={60}
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          className="min-h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface px-4 text-ink"
+          className="sk-add-form__input"
         />
-        <Button type="submit" variant="soft" disabled={!input.trim()}>
+        <Button type="submit" variant="secondary" disabled={!input.trim()}>
           <Icon name="plus" />
           Lägg till
         </Button>
@@ -215,24 +215,32 @@ export function SettingsPage() {
   }
 
   return (
-    <InventoryFrame back title="Inställningar" active="home">
-      <BackButton />
+    <InventoryFrame
+      title="Inställningar"
+      active="home"
+      hero={(
+        <header className="sk-form-head sk-item-head sk-page-head">
+          <BackButton className="sk-back-button--inline" />
+          <h1>Inställningar</h1>
+        </header>
+      )}
+    >
       {householdError && <ErrorMessage>{householdError}</ErrorMessage>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {(householdLoading || loading) && (
         <div className="flex flex-col gap-5" aria-busy="true">
-          <section className="sk-card flex flex-col gap-5">
+          <section className="sk-section flex flex-col gap-5">
             <h2 className="sk-title-2">Profil</h2>
             {[0, 1, 2].map((index) => (
               <div key={index} className="flex flex-col gap-3">
                 <Skeleton variant="line" width={100} height={18} visible={showSkeletons} />
-                <div className="flex gap-2">
-                  {[0, 1, 2].map((chip) => <Skeleton key={chip} width={72} height={42} className="rounded-pill" visible={showSkeletons} />)}
+                <div className="flex flex-wrap gap-2">
+                  {[0, 1, 2].map((chip) => <Skeleton key={chip} width={72} height={44} className="rounded-md" visible={showSkeletons} />)}
                 </div>
               </div>
             ))}
           </section>
-          <section className="sk-card flex flex-col gap-4">
+          <section className="sk-section flex flex-col gap-4">
             <h2 className="sk-title-2">Redskap hemma</h2>
             <Skeleton variant="line" width="55%" height={18} visible={showSkeletons} />
             <Skeleton width="100%" height={48} visible={showSkeletons} />
@@ -245,10 +253,10 @@ export function SettingsPage() {
       )}
       {!householdLoading && !loading && ready && (
         <>
-          <Button type="button" variant="soft" onClick={() => navigate('/', { state: { startGuide: true } })}>
+          <Button type="button" variant="secondary" onClick={() => navigate('/', { state: { startGuide: true } })}>
             Visa guiden
           </Button>
-          <section className="sk-card flex flex-col gap-5" aria-labelledby="settings-profile">
+          <section className="sk-section flex flex-col gap-5" aria-labelledby="settings-profile">
             <h2 className="sk-title-2" id="settings-profile">Profil</h2>
             {profileLists.map(({ key, label, quickOptions }) => (
               <div key={key} className="flex flex-col gap-2">
@@ -262,7 +270,7 @@ export function SettingsPage() {
               </div>
             ))}
           </section>
-          <section className="sk-card flex flex-col gap-4" aria-labelledby="settings-tools">
+          <section className="sk-section flex flex-col gap-4" aria-labelledby="settings-tools">
             <h2 className="sk-title-2" id="settings-tools">Redskap hemma</h2>
             <SettingsList
               label="Redskap"
@@ -272,7 +280,7 @@ export function SettingsPage() {
             />
             <button
               type="button"
-              className="self-start text-sm font-bold text-ink"
+              className="sk-soon-link self-start"
               aria-expanded={showAllTools}
               onClick={() => setShowAllTools((current) => !current)}
             >
@@ -282,45 +290,45 @@ export function SettingsPage() {
           <Button type="button" disabled={saving || !householdId || !ready} onClick={() => void saveDraft()}>
             {saving ? 'Sparar…' : 'Spara inställningar'}
           </Button>
-          {savedMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{savedMessage}</p>}
+          {savedMessage && <p role="status" className="sk-small self-start">{savedMessage}</p>}
         </>
       )}
       <RecipeModeSettings />
       <ShortcutSettings />
-      <div className="flex flex-col gap-3">
-        <Link className="sk-card flex items-center justify-between font-bold text-ink" to="/hushall">
+      <div className="sk-home-links">
+        <Link className="justify-between" to="/hushall">
           <span className="flex items-center gap-3"><Icon name="household" />Hushåll</span>
           <Icon name="chevron-right" />
         </Link>
-        <Link className="sk-card flex items-center justify-between font-bold text-ink" to="/lager/utskrift">
+        <Link className="justify-between" to="/lager/utskrift">
           <span className="flex items-center gap-3"><Icon name="receipt" />Skriv ut lager</span>
           <Icon name="chevron-right" />
         </Link>
-        <Link className="sk-card flex items-center justify-between font-bold text-ink" to="/installningar/anvandning">
+        <Link className="justify-between" to="/installningar/anvandning">
           <span className="flex items-center gap-3"><Icon name="receipt" />Användning</span>
           <Icon name="chevron-right" />
         </Link>
       </div>
-      <section className="sk-card flex flex-col gap-4" aria-labelledby="settings-reset-inventory">
+      <section className="sk-section flex flex-col gap-4" aria-labelledby="settings-reset-inventory">
         <h2 className="sk-title-2 m-0" id="settings-reset-inventory">Börja om med lagret</h2>
         {itemsLoading ? (
           <p className="m-0 text-ink-muted">Hämtar antal varor…</p>
         ) : itemsError ? (
-          <p role="alert" className="m-0 text-sm text-status-expired">{itemsError}</p>
+          <p role="alert" className="sk-notice">{itemsError}</p>
         ) : (
           <p className="m-0">
             Tar bort alla {items.length} varor i lagret. Produkter, platser, recept, matsedel och inköpslista ligger kvar.
           </p>
         )}
         {lastResetQuery.error && (
-          <p role="alert" className="m-0 text-sm text-status-expired">
+          <p role="alert" className="sk-notice">
             {lastResetQuery.error instanceof Error
               ? lastResetQuery.error.message
               : 'Kunde inte hämta senaste nollställningen.'}
           </p>
         )}
-        {resetError && <p role="alert" className="m-0 text-sm text-status-expired">{resetError}</p>}
-        {resetMessage && <p role="status" className="sk-pill sk-pill--ok self-start">{resetMessage}</p>}
+        {resetError && <p role="alert" className="sk-notice">{resetError}</p>}
+        {resetMessage && <p role="status" className="sk-small self-start">{resetMessage}</p>}
         <Button
           type="button"
           variant="secondary"
@@ -345,8 +353,8 @@ export function SettingsPage() {
         {lastResetQuery.data && (
           <Button
             type="button"
-            variant="soft"
-            className="min-h-12 h-auto justify-start whitespace-normal py-3 text-left"
+            variant="secondary"
+            className="h-auto whitespace-normal py-3 text-left wrap-anywhere"
             disabled={restoreBusy || !householdId}
             onClick={() => void restoreLastReset()}
           >
@@ -374,7 +382,7 @@ export function SettingsPage() {
 export function RecipeModeSettings() {
   const [mode, setMode] = useRecipeMode();
   return (
-    <section className="sk-card flex flex-col gap-3" aria-labelledby="settings-recipe-mode">
+    <section className="sk-section flex flex-col gap-3" aria-labelledby="settings-recipe-mode">
       <h2 className="sk-title-2" id="settings-recipe-mode">Receptläge</h2>
       <p className="sk-small m-0">
         Kopiera prompt ger en färdig text att klistra in i en annan chatt. Sparas på den här enheten.

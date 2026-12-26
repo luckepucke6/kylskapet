@@ -2,6 +2,15 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../icons';
 import './BackButton.css';
 
+export function BackHeader({ title }: { title: string }) {
+  return (
+    <header className="sk-form-head sk-item-head sk-page-head">
+      <BackButton className="sk-back-button--inline" />
+      <h1>{title}</h1>
+    </header>
+  );
+}
+
 export function BackButton({ className = '', onBack }: { className?: string; onBack?: () => void }) {
   const navigate = useNavigate();
 

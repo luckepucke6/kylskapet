@@ -9,8 +9,6 @@ export interface GuideStep {
   text: string;
   icon?: IconName;
   illustration?: IllustrationName;
-  background?: string;
-  color?: string;
   pad?: number;
   radius?: number;
 }
@@ -116,7 +114,7 @@ export function Guide({ steps: allSteps, onEnd }: GuideProps) {
         top: bounds.top - pad,
         width: bounds.width + pad * 2,
         height: bounds.height + pad * 2,
-        radius: step.radius ?? 24,
+        radius: step.radius ?? 4,
         visible: true,
       });
 
@@ -260,10 +258,10 @@ export function Guide({ steps: allSteps, onEnd }: GuideProps) {
         className={`sk-tour__spot${step.target && spotlight.visible ? ' pulse' : ' center'}`}
         aria-hidden="true"
         style={{
-          left: spotlight.left,
-          top: spotlight.top,
-          width: spotlight.width,
-          height: spotlight.height,
+          left: step.target ? spotlight.left : undefined,
+          top: step.target ? spotlight.top : undefined,
+          width: step.target ? spotlight.width : undefined,
+          height: step.target ? spotlight.height : undefined,
           borderRadius: spotlight.radius,
           visibility: spotlight.visible ? 'visible' : 'hidden',
         }}
@@ -278,38 +276,34 @@ export function Guide({ steps: allSteps, onEnd }: GuideProps) {
         style={cardPosition.centered ? undefined : { top: cardPosition.top }}
       >
         {step.illustration && (
-          <div
-            className="sk-tour__ill"
-            aria-hidden="true"
-            style={{ backgroundColor: `var(--color-${step.background ?? 'place-pantry-soft'})` }}
-          >
+          <div className="sk-tour__ill" aria-hidden="true">
             <Illustration name={step.illustration} />
           </div>
         )}
         <div className="sk-tour__head">
           {step.icon && (
-            <span className="sk-tour__icon" aria-hidden="true" style={{ backgroundColor: `var(--color-${step.color ?? 'place-pantry-soft'})` }}>
+            <span className="sk-tour__icon" aria-hidden="true">
               <Icon name={step.icon} size={20} />
             </span>
           )}
           <span className="sk-tour__step">{stepLabel}</span>
           <div className="sk-tour__dots" aria-hidden="true">
-            {/* Prickar bara för numrerade steg, så de stämmer med "Steg N av M". */}
+            {/* Streck bara för numrerade steg, så de stämmer med "Steg N av M". */}
             {steps.map((item, index) => item.target && <span className={index === stepIndex ? 'on' : ''} key={`${item.title}-${index}`} />)}
           </div>
         </div>
-        <h2 id="sk-tour-title">{step.title}</h2>
+        <h2 id="sk-tour-title" className="sk-title-2">{step.title}</h2>
         <p id="sk-tour-text">{step.text}</p>
         <div className="sk-tour__foot">
-          {last ? <span /> : <button type="button" className="sk-tour__skip" onClick={finish}>Hoppa över</button>}
+          {last ? <span /> : <button type="button" className="sk-soon-link" onClick={finish}>Hoppa över</button>}
           <div className="sk-tour__actions">
             {stepIndex > 0 && !last && (
-              <button type="button" className="sk-btn sk-btn--soft sk-btn--sm" onClick={() => advance(-1)}>Tillbaka</button>
+              <button type="button" className="sk-btn sk-btn--secondary" onClick={() => advance(-1)}>Tillbaka</button>
             )}
             <button
               ref={nextRef}
               type="button"
-              className="sk-btn sk-btn--primary sk-btn--sm"
+              className="sk-btn sk-btn--primary"
               onClick={() => advance(1)}
             >
               {last ? 'Klar' : 'Nästa'}

@@ -227,37 +227,37 @@ export function KeyboardShortcutsController() {
             aria-modal="true"
             aria-labelledby="shortcuts-title"
             data-no-spatial-nav="true"
-            className="w-full max-w-md rounded-lg bg-bg p-6 shadow-card"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-md border border-ink bg-bg p-4 wrap-anywhere"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 id="shortcuts-title" className="sk-title-2">Tangentbordsgenvägar</h2>
-              <Button variant="soft" onClick={() => setHelpOpen(false)}>Stäng</Button>
+              <Button variant="secondary" onClick={() => setHelpOpen(false)}>Stäng</Button>
             </div>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            <ul className="divide-y divide-border">
               {SHORTCUT_DEFINITIONS.map((shortcut) => (
-                <li key={shortcut.id} className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5">
+                <li key={shortcut.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span className="text-ink">{shortcut.label}</span>
-                  <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                  <kbd className="sk-keycap">
                     {formatShortcutBinding(bindings[shortcut.id])}
                   </kbd>
                 </li>
               ))}
-              <li className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5">
+              <li className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="text-ink">Navigera på sidan / ändra antal</span>
-                <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                <kbd className="sk-keycap">
                   ↑ ↓ ← →
                 </kbd>
               </li>
-              <li className="flex items-center justify-between gap-4 border-b border-border/60 py-1.5">
+              <li className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="text-ink">Öppna eller välj markerat</span>
-                <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                <kbd className="sk-keycap">
                   Mellanslag / Enter
                 </kbd>
               </li>
-              <li className="flex items-center justify-between gap-4 py-1.5">
+              <li className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="text-ink">Stäng panel eller lämna textfält</span>
-                <kbd className="rounded bg-surface px-2.5 py-1 text-sm font-bold text-ink shadow-sm">
+                <kbd className="sk-keycap">
                   Esc
                 </kbd>
               </li>

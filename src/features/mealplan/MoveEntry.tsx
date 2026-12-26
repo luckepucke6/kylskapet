@@ -67,8 +67,8 @@ export function MoveEntry({
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-bold">
-      <label className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="flex min-w-0 flex-[1_1_10rem] flex-col gap-1 text-sm font-bold">
         Flytta till
         <input
           type="date"
@@ -83,7 +83,7 @@ export function MoveEntry({
             setShowError(false);
           }}
           onBlur={() => void commit()}
-          className="min-h-11 rounded-lg border border-border bg-surface px-2 text-ink"
+          className="sk-add-form__input w-full"
         />
       </label>
       <Button
@@ -94,7 +94,7 @@ export function MoveEntry({
         Flytta
       </Button>
       {showError && (
-        <p id={errorId} role="alert" className="m-0 w-full text-status-expired">
+        <p id={errorId} role="alert" className="sk-notice w-full">
           Välj ett datum inom ett år från idag.
         </p>
       )}
